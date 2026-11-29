@@ -27,6 +27,9 @@ for (const f of files) { const m = (await import(f)).default;
   for (const s of m.sections || []) { const t = strip((s.body || "") + " " + (s.body2 || ""));
     for (const x of t.matchAll(TOK)) { const k = x[1]; if (PLAIN[k] && G[PLAIN[k]]) { tapped++; continue; } if (k in ALLOW) continue;
       (miss[k] ||= []).push(f.split("/text/")[1] + "#" + s.id); } } }
+// Checkride oral prompts (data/oral.js) render through autoTerms too.
+{ const { ORAL } = await import("../data/oral.js"); for (const o of ORAL) { const t = strip([o.q, ...o.pts].join(" "));
+  for (const x of t.matchAll(TOK)) { const k = x[1]; if (PLAIN[k] && G[PLAIN[k]]) { tapped++; continue; } if (k in ALLOW) continue; (miss[k] ||= []).push("oral#" + o.id); } } }
 for (const [k, v] of Object.entries(PLAIN)) if (!G[v]) { console.log("NO GLOSSARY ENTRY for auto term", k, "->", v); bad++; }
 for (const [k, w] of Object.entries(miss)) { console.log("UNWRAPPED", k, "in", [...new Set(w)].join(", ")); bad++; }
 console.log("abbreviations tapped in prose:", tapped, "| auto terms:", Object.keys(PLAIN).length, "| glossary:", Object.keys(G).length);

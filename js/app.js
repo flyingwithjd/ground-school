@@ -1,9 +1,11 @@
-import { whenUnlocked } from "./gate.js?v=b1b6928393";
-import { initPopovers } from "./core/rich.js?v=b1b6928393";
-import { destroyAll } from "./viz/index.js?v=b1b6928393";
-import * as pages from "./views/pages.js?v=b1b6928393";
-import { lessonView } from "./views/lesson.js?v=b1b6928393";
-import { figures } from "./views/figview.js?v=b1b6928393";
+import { whenUnlocked } from "./gate.js?v=bfac8d551d";
+import { initPopovers } from "./core/rich.js?v=bfac8d551d";
+import { destroyAll } from "./viz/index.js?v=bfac8d551d";
+import * as pages from "./views/pages.js?v=bfac8d551d";
+import { lessonView } from "./views/lesson.js?v=bfac8d551d";
+import { figures } from "./views/figview.js?v=bfac8d551d";
+import { oral } from "./views/oral.js?v=bfac8d551d";
+import { acs } from "./views/acs.js?v=bfac8d551d";
 const main = document.getElementById("main");
 let cleanup = [];
 const routes = [
@@ -22,7 +24,8 @@ const routes = [
   [/^#\/drill\/([\w.-]+)$/, (m) => pages.drill(main, m[1]), "map"],
   [/^#\/map$/, () => pages.map(main), "map"],
   [/^#\/tools$/, () => pages.tools(main), "tools"],
-  [/^#\/oral(?:\/([\w-]+))?$/, () => pages.tools(main), "tools"],   // oral practice was retired; old links land on Tools
+  [/^#\/oral(?:\/([\w.-]+))?$/, (m) => oral(main, m[1]), "tools"],   // checkride oral by ACS task (the old say-it items were retired)
+  [/^#\/acs$/, () => acs(main), "tools"],
   [/^#\/figures(?:\/(\d+))?$/, (m) => figures(main, m[1] == null ? null : +m[1]), "tools"],
   [/^#\/sim$/, () => pages.sim(main), "tools"],
   [/^#\/sim\/(s[1-4])$/, (m) => pages.check(main, m[1]), "tools"],

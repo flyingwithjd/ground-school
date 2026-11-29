@@ -1,6 +1,6 @@
 // Prints every route: top-level pages, every lesson section with its first quick check and wrap-up, every module, stage checks.
 import { LESSONS } from "../data/index.js"; import { MODULES } from "../data/course.js";
-const out = ["#/", "#/course", "#/review", "#/map", "#/tools", "#/glossary", "#/settings", "#/about", "#/sim", "#/coverage", "#/presolo", "#/blindspots", "#/blindspots/quiz", "#/figures", "#/figures/20", "#/figures/32",
+const out = ["#/", "#/course", "#/review", "#/map", "#/tools", "#/glossary", "#/settings", "#/about", "#/sim", "#/coverage", "#/presolo", "#/blindspots", "#/blindspots/quiz", "#/figures", "#/oral", "#/oral/PA.I.A", "#/oral/mix", "#/acs", "#/figures/20", "#/figures/32",
   ...["s1", "s2", "s3", "s4"].flatMap((s) => [`#/check/${s}`, `#/check/${s}/written`])];
 for (const id of Object.keys(LESSONS)) { out.push("#/lesson/" + id);
   try { const m = await import(`../data/text/${id}.js`); const t = m.default || m; let n = (t.sections || []).length; try { n += ((await import(`../data/text/x/${id}.js`)).default.sections || []).length; } catch {}
