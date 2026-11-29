@@ -523,5 +523,7 @@ export const GLOSSARY = {
   "ATP": { def: "Airline transport pilot: the highest pilot certificate, required for airline captains and first officers. At least 23 years old (21 for a restricted ATP) and 1,500 hours for airplanes.", src: "14 CFR 61.153, 61.159, 61.160" },
   "NASA": { def: "National Aeronautics and Space Administration. For pilots, it runs the Aviation Safety Reporting System (ASRS) for the FAA as a neutral third party.", src: "AC 00-46F" },
   "WINGS": { def: "The FAA WINGS Pilot Proficiency Program: phases of ground and flight training with an instructor. Completing a phase counts in place of a flight review.", src: "14 CFR 61.56(e) · AC 61-91" },
+  "RVR": { def: "Runway visual range: how far down the runway a pilot can see, measured by instruments beside it and reported in feet (in a METAR as R, the runway, a slash and the distance).", src: "AIM 7-1 · PHAK 13" },
+  "SPECI": { def: "A special, unscheduled weather report issued between routine METARs when conditions change significantly. It uses the METAR code.", src: "AIM 7-1 · PHAK 13" },
 };
 export default GLOSSARY;
