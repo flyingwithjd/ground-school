@@ -3,14 +3,14 @@
 // areas of operation whose tasks its page teaches (data/acspages.js), and each area gets a share of the 60 in proportion to its
 // knowledge and risk management elements in FAA-S-ACS-6C (data/acs.js). About 30% of each area's questions are FAA figure questions where the area has them.
 // Only pages you have read are asked (as in every check). Static page, no animation.
-import { h, esc, shuffle } from "../core/util.js?v=145b3b0201";
-import { S, save } from "../core/store.js?v=145b3b0201";
-import { QUESTIONS } from "../../data/index.js?v=145b3b0201";
-import { ACS_AREAS, ACS_EL } from "../../data/acs.js?v=145b3b0201";
-import { TP } from "../../data/acspages.js?v=145b3b0201";
-import { reachedSet, isReached } from "../core/progress.js?v=145b3b0201";
-import { session } from "./quiz.js?v=145b3b0201";
-import { autoTerms } from "../core/rich.js?v=145b3b0201";
+import { h, esc, shuffle } from "../core/util.js?v=d6cb7921f5";
+import { S, save } from "../core/store.js?v=d6cb7921f5";
+import { QUESTIONS } from "../../data/index.js?v=d6cb7921f5";
+import { ACS_AREAS, ACS_EL } from "../../data/acs.js?v=d6cb7921f5";
+import { TP } from "../../data/acspages.js?v=d6cb7921f5";
+import { reachedSet, isReached } from "../core/progress.js?v=d6cb7921f5";
+import { session } from "./quiz.js?v=d6cb7921f5";
+import { autoTerms } from "../core/rich.js?v=d6cb7921f5";
 export const KT = { n: 60, minutes: 120, pass: 0.7, title: "FAA-style knowledge test" };
 // area -> number of K and R elements (the weight); page -> its areas
 const W = {}; for (const k of Object.keys(ACS_EL)) { const a = k.split(".")[1]; W[a] = (W[a] || 0) + 1; }
