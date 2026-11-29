@@ -1,12 +1,12 @@
 // The practice engine UI: multiple choice and ordered sequences, each followed by a one-tap confidence rating; learn/review/exam modes.
-import { h, esc, shuffle, fmtDue, toast } from "../core/util.js?v=eb00616c11";
-import { review, get, CONF, isBlind, MISS_DELAY } from "../core/srs.js?v=eb00616c11";
-import { nextDue, buildQueue, nextChunk, onlyReached } from "../core/progress.js?v=eb00616c11";
-import { S, save } from "../core/store.js?v=eb00616c11";
-import { item } from "../../data/index.js?v=eb00616c11";
-import { TOPICS, LESSONS } from "../../data/index.js?v=eb00616c11";
-import { rich, autoTerms } from "../core/rich.js?v=eb00616c11";
-import { figViewer } from "./figview.js?v=eb00616c11";
+import { h, esc, shuffle, fmtDue, toast } from "../core/util.js?v=e6a81f1b38";
+import { review, get, CONF, isBlind, MISS_DELAY } from "../core/srs.js?v=e6a81f1b38";
+import { nextDue, buildQueue, nextChunk, onlyReached } from "../core/progress.js?v=e6a81f1b38";
+import { S, save } from "../core/store.js?v=e6a81f1b38";
+import { item } from "../../data/index.js?v=e6a81f1b38";
+import { TOPICS, LESSONS } from "../../data/index.js?v=e6a81f1b38";
+import { rich, autoTerms } from "../core/rich.js?v=e6a81f1b38";
+import { figViewer } from "./figview.js?v=e6a81f1b38";
 const KEYS = "ABCDEFG";
 // Each question is asked at most once per sitting (`seen` is shared by chained "Keep going" sessions). A miss is never
 // re-asked in the same session: it is scheduled 12 hours out and opens a blind spot that comes back in later sessions.
