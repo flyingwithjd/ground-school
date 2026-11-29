@@ -13,18 +13,18 @@ export function figViewer(nums, { compact = false } = {}) {
   if (!nums.length) return wrap;
   let F = FIGS[nums[0]], z = 1, fit = 1, boxW = 0;
   const bar = h("div", { class: "figv-bar", role: "group", "aria-label": "Figure controls" });
-  const tabs = h("div", { class: "figv-tabs" }); const tabBtns = nums.map((n) => { const b = h("button", { type: "button", class: "chip" + (n === F.n ? " on" : "") }, "Figure " + n); b.onclick = () => show(n); tabs.append(b); return b; });
+  const tabs = h("div", { class: "figv-tabs" }); const tabBtns = nums.length < 2 ? [] : nums.map((n) => { const b = h("button", { type: "button", class: "chip" + (n === F.n ? " on" : "") }, "Figure " + n); b.onclick = () => show(n); tabs.append(b); return b; });
   if (nums.length < 2) tabs.append(h("span", { class: "figv-name" }, "Figure " + F.n));
-  const out = h("button", { type: "button", class: "chip figv-z", "aria-label": "Zoom out" }, "−"), lvl = h("span", { class: "figv-lvl", "aria-live": "polite" }, "Fit"), inn = h("button", { type: "button", class: "chip figv-z", "aria-label": "Zoom in" }, "+"), fitB = h("button", { type: "button", class: "chip figv-fit" }, "Fit");
+  const out = h("button", { type: "button", class: "chip figv-z", "aria-label": "Zoom out" }, "−"), lvl = h("span", { class: "figv-lvl", "aria-live": "polite" }, "1×"), inn = h("button", { type: "button", class: "chip figv-z", "aria-label": "Zoom in" }, "+"), fitB = h("button", { type: "button", class: "chip figv-fit" }, "Fit");
   const zg = h("div", { class: "figv-zoom" }, out, lvl, inn, fitB); bar.append(tabs, zg);
   const img = h("img", { alt: "", decoding: "async", draggable: "false" }); const box = h("div", { class: "figv-box", tabindex: "0" }, img);
   const cap = h("p", { class: "src figv-cap" }); wrap.append(bar, box, cap);
   const maxZ = () => Math.max(2, (F.w * 1.6) / (F.w * fit));
   function layout() { boxW = box.clientWidth || wrap.clientWidth || 340; const vh = window.innerHeight || 800;
-    const maxH = Math.min(compact ? vh * 0.56 : vh * 0.66, compact ? 560 : 820); fit = Math.min(boxW / F.w, maxH / F.h);
-    box.style.height = Math.floor(F.h * fit) + "px"; size(); }
+    const maxH = Math.min(compact ? vh * 0.56 : vh * 0.66, compact ? 560 : 820); fit = Math.min(boxW / F.w, maxH / F.h); box.classList.toggle("zoomed", z > 1.001);
+    box.style.height = Math.floor(F.h * fit) + (box.offsetHeight - box.clientHeight) + "px"; size(); }
   function size() { const w = Math.floor(F.w * fit * z), hh = Math.floor(F.h * fit * z); img.style.width = w + "px"; img.style.height = hh + "px";
-    box.classList.toggle("zoomed", z > 1.001); lvl.textContent = z > 1.001 ? Math.round(z * 100) + "%" : "Fit"; out.disabled = z <= 1.001; fitB.disabled = z <= 1.001; inn.disabled = z >= maxZ() - 0.001; }
+    box.classList.toggle("zoomed", z > 1.001); lvl.textContent = z > 1.001 ? (Math.round(z * 10) / 10) + "×" : "1×"; out.disabled = z <= 1.001; fitB.disabled = z <= 1.001; inn.disabled = z >= maxZ() - 0.001; }
   // zoom to z2 keeping the content point under (cx, cy) (box coordinates) fixed
   function zoomTo(z2, cx = box.clientWidth / 2, cy = box.clientHeight / 2) { z2 = Math.max(1, Math.min(maxZ(), z2)); if (Math.abs(z2 - z) < 1e-3) return;
     const w0 = img.offsetWidth || 1, h0 = img.offsetHeight || 1, ox = img.offsetLeft, oy = img.offsetTop;
