@@ -1,7 +1,7 @@
 // FAA-style simulated knowledge test (#/ktest): 60 questions, 2 hours, 70% to pass, like the FAA Private Pilot Airplane (PAR)
 // test, alongside the 80% stage checks. The question mix comes from the ACS areas: each multiple-choice question belongs to the
 // areas of operation whose tasks its page teaches (data/acspages.js), and each area gets a share of the 60 in proportion to its
-// knowledge and risk management elements in FAA-S-ACS-6C (data/acs.js). FAA figure questions are favored within each area.
+// knowledge and risk management elements in FAA-S-ACS-6C (data/acs.js). About 30% of each area's questions are FAA figure questions where the area has them.
 // Only pages you have read are asked (as in every check). Static page, no animation.
 import { h, esc, shuffle } from "../core/util.js?v=145b3b0201";
 import { S, save } from "../core/store.js?v=145b3b0201";
@@ -12,7 +12,6 @@ import { reachedSet, isReached } from "../core/progress.js?v=145b3b0201";
 import { session } from "./quiz.js?v=145b3b0201";
 import { autoTerms } from "../core/rich.js?v=145b3b0201";
 export const KT = { n: 60, minutes: 120, pass: 0.7, title: "FAA-style knowledge test" };
-const FIG_W = 3;   // a figure question is three times as likely to be picked within its area
 // area -> number of K and R elements (the weight); page -> its areas
 const W = {}; for (const k of Object.keys(ACS_EL)) { const a = k.split(".")[1]; W[a] = (W[a] || 0) + 1; }
 const PA = {}; for (const [t, pgs] of Object.entries(TP)) for (const pg of pgs) (PA[pg] ||= new Set()).add(t.split(".")[1]);
@@ -31,18 +30,22 @@ export function plan(P, n = KT.n) { const live = Object.keys(ACS_AREAS).filter((
     left -= given; open = open.filter((a) => out[a] < cap[a]); }
   for (const a of live) if (!out[a] && avail >= live.length) { const big = live.reduce((m, b) => (out[b] > out[m] ? b : m), live[0]); out[big]--; out[a]++; }
   return out; }
-const wkey = (id) => Math.pow(Math.random(), 1 / (QUESTIONS[id].fig ? FIG_W : 1));
+// Within each area about 30% of its slots go to FAA figure questions when it has them (the real test leans on the figures).
+const FIG_SHARE = 0.3;
 export function draw(P, out) { const used = new Set(), byArea = {};
-  for (const a of Object.keys(out).sort((x, y) => P[x].length - P[y].length)) { const c = P[a].filter((id) => !used.has(id)).map((id) => [wkey(id), id]).sort((x, y) => y[0] - x[0]).slice(0, out[a]).map((x) => x[1]);
-    c.forEach((id) => { used.add(id); byArea[id] = a; }); }
+  for (const a of Object.keys(out).sort((x, y) => P[x].length - P[y].length)) { const free = shuffle(P[a].filter((id) => !used.has(id)));
+    const figs = free.filter((id) => QUESTIONS[id].fig), nf = Math.min(figs.length, Math.round(out[a] * FIG_SHARE));
+    const pick = [...figs.slice(0, nf), ...free.filter((id) => !QUESTIONS[id].fig)].slice(0, out[a]);
+    if (pick.length < out[a]) pick.push(...figs.slice(nf, nf + out[a] - pick.length));
+    pick.forEach((id) => { used.add(id); byArea[id] = a; }); }
   return { queue: shuffle([...used]), byArea }; }
 const page = (host) => { const p = h("div", { class: "page" }); host.append(p); window.scrollTo(0, 0); return p; };
 const roman = (a) => `Area ${a}`;
 export function ktest(host) { const p = page(host); const P = pools(), out = plan(P), n = Object.values(out).reduce((s, k) => s + k, 0), full = pools(true);
-  const minutes = n >= KT.n ? KT.minutes : Math.max(10, n * 2), hist = (S().sims || []).filter((x) => x.title === KT.title).slice(-5).reverse();
+  const minutes = n >= KT.n || !n ? KT.minutes : Math.max(10, n * 2), hist = (S().sims || []).filter((x) => x.title === KT.title).slice(-5).reverse();
   p.innerHTML = `<section class="hero"><span class="label">FAA-style knowledge test · Private Pilot Airplane</span><h1>60 questions, 2 hours, 70%</h1><p>A full-length practice of the FAA knowledge test: no hints, no feedback until the end, figures from the FAA's own testing supplement, and the FAA's 70% passing score. Take it near the end of the course. The stage checks stay at 80%, because a lesson standard should be higher than the test's minimum.</p></section>
-  <div class="kt-sum"><div><span class="label">Questions</span><b>${n}</b><small>${n < KT.n ? `of ${KT.n}: only pages you have read are asked` : "drawn fresh each attempt"}</small></div><div><span class="label">Time</span><b>${minutes} min</b><small>${n < KT.n ? "2 minutes a question" : "same as the FAA test"}</small></div><div><span class="label">To pass</span><b>70%</b><small>${Math.ceil(n * KT.pass)} of ${n} correct</small></div></div>
-  <h3 class="mt2">Questions by ACS area</h3><p class="dim" style="font-size:15px">The FAA doesn't publish how many test questions come from each area. This practice test splits its questions in proportion to each area's knowledge and risk management elements in the Private Pilot ACS (FAA-S-ACS-6C), so the mix below is our method, not the FAA's. Figure questions are favored within each area.</p>
+  <div class="kt-sum"><div><span class="label">Questions</span><b>${n}</b><small>${n < KT.n ? `of ${KT.n}: only pages you have read are asked` : "drawn fresh each attempt"}</small></div><div><span class="label">Time</span><b>${minutes} min</b><small>${n && n < KT.n ? "2 minutes a question" : "same as the FAA test"}</small></div><div><span class="label">To pass</span><b>70%</b><small>${Math.ceil((n || KT.n) * KT.pass)} of ${n || KT.n} correct</small></div></div>
+  <h3 class="mt2">Questions by ACS area</h3><p class="dim" style="font-size:15px">The FAA doesn't publish how many test questions come from each area. This practice test splits its questions in proportion to each area's knowledge and risk management elements in the Private Pilot ACS (FAA-S-ACS-6C), so the mix below is our method, not the FAA's. About 30% of each area's questions use the FAA test figures where it has them.</p>
   <div class="kt-areas">${Object.keys(ACS_AREAS).filter((a) => W[a] && (full[a] || []).length).map((a) => `<div class="kt-row"><span class="code">${esc(a)}</span><span class="kt-name">${esc(ACS_AREAS[a])}</span><b>${out[a] || 0}</b></div>`).join("")}</div>`;
   const b = h("button", { class: "btn pri arrow", type: "button" }, "Begin the test"); p.append(h("div", { class: "btns mt2" }, ...(n ? [b] : []), h("a", { class: "btn ghost", href: "#/sim" }, "Stage checks")));
   if (!n) p.append(h("p", { class: "dim" }, "Read a few lessons first: questions come only from pages you have read."));
