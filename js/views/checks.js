@@ -1,11 +1,11 @@
 // Stage checks (timed written), the pre-solo written practice exam, and the syllabus coverage checklist.
-import { h, esc, shuffle } from "../core/util.js?v=75728bad21";
-import { S, save } from "../core/store.js?v=75728bad21";
-import { STAGES, STAGE_CHECK } from "../../data/course.js?v=75728bad21";
-import { LESSONS, QUESTIONS, TOPICS, lessonItems } from "../../data/index.js?v=75728bad21";
-import { stats, reachedSet, isReached } from "../core/progress.js?v=75728bad21";
-import { session } from "./quiz.js?v=75728bad21";
-import { rich } from "../core/rich.js?v=75728bad21";
+import { h, esc, shuffle } from "../core/util.js?v=145b3b0201";
+import { S, save } from "../core/store.js?v=145b3b0201";
+import { STAGES, STAGE_CHECK } from "../../data/course.js?v=145b3b0201";
+import { LESSONS, QUESTIONS, TOPICS, lessonItems } from "../../data/index.js?v=145b3b0201";
+import { stats, reachedSet, isReached } from "../core/progress.js?v=145b3b0201";
+import { session } from "./quiz.js?v=145b3b0201";
+import { rich } from "../core/rich.js?v=145b3b0201";
 const page = (host) => { const p = h("div", { class: "page" }); host.append(p); return p; };
 const foot = `<div class="footer">Squawk School is a study aid. Your school's syllabus, your instructor and the FAA sources decide what a stage check covers and how it is graded.</div>`;
 const sid = (k) => STAGES.find((s) => s.id === k);
