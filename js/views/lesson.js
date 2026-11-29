@@ -10,6 +10,7 @@ import { practiceSet, allLabel, session } from "./quiz.js?v=75728bad21";
 import { mergeSections } from "./merge-sections.js?v=75728bad21";
 import { PAGE_ORDER } from "../../data/order.js?v=75728bad21";
 import { figLinks } from "./figview.js?v=75728bad21";
+import { accLinks } from "./accidents.js?v=75728bad21";
 export { mergeSections };
 const KIND = { ground: "Ground lesson", flight: "Flight lesson briefing", module: "Module unit" };
 // Lesson text is code-split: question banks load up front (the review engine needs them); prose loads when the lesson opens.
@@ -30,7 +31,7 @@ export function renderPage(sec, S0, terms = autoTerms, lesson = null) {
     anchor = vh; mountViz(vh, v); });
   if (S0.body2) { const p2 = h("div", { class: "prose mt" }); p2.innerHTML = rich(S0.body2); sec.append(p2); }
   if (S0.kdr) { const k = h("div", { class: "kdr" }); k.innerHTML = [["Know it", S0.kdr.k], ["Do it", S0.kdr.d], ["Manage the risk", S0.kdr.r]].map(([t, x]) => `<div><span class="label">${t}</span><p>${rich(x || "")}</p></div>`).join(""); sec.append(k); if (S0.kdr.codes) sec.append(h("p", { class: "src", style: "margin-top:10px;white-space:normal" }, "ACS " + [].concat(S0.kdr.codes).join(", "))); }
-  terms(sec); const fl = lesson && figLinks(lesson, S0.id); if (fl) sec.append(fl); }
+  terms(sec); const fl = lesson && figLinks(lesson, S0.id); if (fl) sec.append(fl); const al = lesson && accLinks(lesson, S0.id); if (al) sec.append(al); }
 export function lessonView(host, id, secIdx) {
   const L0 = LESSONS[id]; const p = h("div", { class: "page" }); host.append(p);
   if (!L0) { p.innerHTML = `<h2>Lesson not found.</h2>`; return; }

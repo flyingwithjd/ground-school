@@ -30,6 +30,9 @@ for (const f of files) { const m = (await import(f)).default;
 // Checkride oral prompts (data/oral.js) render through autoTerms too.
 { const { ORAL } = await import("../data/oral.js"); for (const o of ORAL) { const t = strip([o.q, ...o.pts].join(" "));
   for (const x of t.matchAll(TOK)) { const k = x[1]; if (PLAIN[k] && G[PLAIN[k]]) { tapped++; continue; } if (k in ALLOW) continue; (miss[k] ||= []).push("oral#" + o.id); } } }
+// Accident-lesson library (data/accidents.js) renders through autoTerms too.
+{ const { ACCIDENTS } = await import("../data/accidents.js"); for (const a of ACCIDENTS) { const t = strip([a.title, a.pattern, ...a.story, ...a.breaks].join(" "));
+  for (const x of t.matchAll(TOK)) { const k = x[1]; if (PLAIN[k] && G[PLAIN[k]]) { tapped++; continue; } if (k in ALLOW) continue; (miss[k] ||= []).push("accidents#" + a.id); } } }
 for (const [k, v] of Object.entries(PLAIN)) if (!G[v]) { console.log("NO GLOSSARY ENTRY for auto term", k, "->", v); bad++; }
 for (const [k, w] of Object.entries(miss)) { console.log("UNWRAPPED", k, "in", [...new Set(w)].join(", ")); bad++; }
 console.log("abbreviations tapped in prose:", tapped, "| auto terms:", Object.keys(PLAIN).length, "| glossary:", Object.keys(G).length);

@@ -6,6 +6,7 @@ import { lessonView } from "./views/lesson.js?v=75728bad21";
 import { figures } from "./views/figview.js?v=75728bad21";
 import { oral } from "./views/oral.js?v=75728bad21";
 import { acs } from "./views/acs.js?v=75728bad21";
+import { accidents } from "./views/accidents.js?v=75728bad21";
 const main = document.getElementById("main");
 let cleanup = [];
 const routes = [
@@ -26,6 +27,7 @@ const routes = [
   [/^#\/tools$/, () => pages.tools(main), "tools"],
   [/^#\/oral(?:\/([\w.-]+))?$/, (m) => oral(main, m[1]), "tools"],   // checkride oral by ACS task (the old say-it items were retired)
   [/^#\/acs$/, () => acs(main), "tools"],
+  [/^#\/accidents(?:\/([\w-]+))?$/, (m) => accidents(main, m[1]), "tools"],   // accident-lesson library (real NTSB reports)
   [/^#\/figures(?:\/(\d+))?$/, (m) => figures(main, m[1] == null ? null : +m[1]), "tools"],
   [/^#\/sim$/, () => pages.sim(main), "tools"],
   [/^#\/sim\/(s[1-4])$/, (m) => pages.check(main, m[1]), "tools"],

@@ -1186,3 +1186,13 @@ html.locked #gate { display: flex; }
   .acs-ms { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
   .acs-bar { max-width: none; }
 }
+/* Accident-lesson library (#/accidents) */
+.acc-list { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.acc-row { display: flex; flex-direction: column; gap: 4px; padding: 16px 0; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink); }
+.acc-row:hover .acc-t { text-decoration: underline; }
+.acc-t { font: 700 19px/1.3 var(--sans); }
+.acc-m { font-size: 14.5px; }
+.acc-chain { padding-left: 1.3em; }
+.acc-chain li + li, .acc-breaks li + li { margin-top: 10px; }
+.acc-cause { margin-top: 22px; border-left: 3px solid var(--ink); padding: 4px 0 4px 16px; }
+.acc-cause p { margin: 6px 0 0; font-size: 17px; line-height: 1.55; }
