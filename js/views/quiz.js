@@ -6,6 +6,7 @@ import { S, save } from "../core/store.js?v=eb00616c11";
 import { item } from "../../data/index.js?v=eb00616c11";
 import { TOPICS, LESSONS } from "../../data/index.js?v=eb00616c11";
 import { rich, autoTerms } from "../core/rich.js?v=eb00616c11";
+import { figViewer } from "./figview.js?v=eb00616c11";
 const KEYS = "ABCDEFG";
 // Each question is asked at most once per sitting (`seen` is shared by chained "Keep going" sessions). A miss is never
 // re-asked in the same session: it is scheduled 12 hours out and opens a blind spot that comes back in later sessions.
@@ -39,6 +40,7 @@ export function session(host, opts) {
   function mc(it) {
     body.append(h("p", { class: "qtext" })); body.lastChild.innerHTML = rich(it.q);
     if (it.img) { const f = h("div", { class: "mb" }); f.innerHTML = it.img; body.append(f); }
+    if (it.fig) body.append(figViewer(it.fig, { compact: true }));   // FAA-CT-8080-2H figure(s), zoomable
     const order = shuffle(it.c.map((_, k) => k)); let sel = null; const list = h("div", { class: "choices", role: "radiogroup" });
     const btns = order.map((k, n) => { const b = h("button", { class: "choice", type: "button", role: "radio", "aria-checked": "false" }, h("span", { class: "k" }, KEYS[n]), h("span", {})); b.lastChild.innerHTML = rich(it.c[k]); b.onclick = (e) => { if (e.target.closest(".gl")) return; sel = k; btns.forEach((x) => { x.classList.toggle("sel", x === b); x.setAttribute("aria-checked", x === b); }); confBox.hidden = false; check.disabled = false; }; list.append(b); return b; });
     body.append(list);

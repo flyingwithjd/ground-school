@@ -3,6 +3,7 @@ import { initPopovers } from "./core/rich.js?v=eb00616c11";
 import { destroyAll } from "./viz/index.js?v=eb00616c11";
 import * as pages from "./views/pages.js?v=eb00616c11";
 import { lessonView } from "./views/lesson.js?v=eb00616c11";
+import { figures } from "./views/figview.js?v=eb00616c11";
 const main = document.getElementById("main");
 let cleanup = [];
 const routes = [
@@ -22,6 +23,7 @@ const routes = [
   [/^#\/map$/, () => pages.map(main), "map"],
   [/^#\/tools$/, () => pages.tools(main), "tools"],
   [/^#\/oral(?:\/([\w-]+))?$/, () => pages.tools(main), "tools"],   // oral practice was retired; old links land on Tools
+  [/^#\/figures(?:\/(\d+))?$/, (m) => figures(main, m[1] == null ? null : +m[1]), "tools"],
   [/^#\/sim$/, () => pages.sim(main), "tools"],
   [/^#\/sim\/(s[1-4])$/, (m) => pages.check(main, m[1]), "tools"],
   [/^#\/glossary(?:\/([^/]+))?$/, (m) => pages.glossary(main, m[1] ? decodeURIComponent(m[1]) : null), "tools"],

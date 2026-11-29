@@ -1106,3 +1106,32 @@ html.locked #gate { display: flex; }
 .hero172 figcaption { font: 500 11px/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink2, #999); padding: 8px 12px; border-top: 1px solid var(--line, #222); }
 @media (max-width: 700px) { .hero172-stage { aspect-ratio: 16 / 9; } }
 .hero-start:has(+ .hero172-slot) { margin-bottom: 20px; }
+/* FAA figure viewer (js/views/figview.js): a native scroll box, white figure on the ink page, controls right above it */
+.figv { margin: 18px 0 8px; }
+.figv-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: nowrap; margin-bottom: 8px; min-height: 40px; }
+.figv-tabs { display: flex; gap: 6px; min-width: 0; flex-wrap: nowrap; overflow: hidden; }
+.figv-tabs .chip { padding: 0 12px; white-space: nowrap; }
+.figv-name { font-family: var(--mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink2); white-space: nowrap; }
+.figv-zoom { display: flex; align-items: center; gap: 6px; flex: none; }
+.figv-zoom .chip { min-width: 44px; min-height: 40px; justify-content: center; padding: 0 12px; font-size: 18px; }
+.figv-zoom .figv-fit { font-size: 14px; }
+.figv-zoom .chip:disabled { opacity: .35; cursor: default; }
+.figv-lvl { width: 46px; text-align: center; font: 500 13px/1 var(--mono); color: var(--ink2); font-variant-numeric: tabular-nums; }
+.figv-box { position: relative; overflow: auto; overscroll-behavior: auto; touch-action: pan-x pan-y; background: #fff; border: 1px solid var(--line2); border-radius: 12px; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+.figv-box img { display: block; margin: 0 auto; max-width: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.figv-box.zoomed { cursor: grab; } .figv-box.drag { cursor: grabbing; }
+.figv-cap { margin: 8px 0 0; white-space: normal; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.figv-cap a { color: var(--ink2); }
+.figpage .figh { font-size: clamp(26px, 4vw, 40px); line-height: 1.15; }
+.figgroup .label { display: block; margin-bottom: 4px; }
+.figrow { grid-template-columns: 76px 1fr auto; }
+.figlinks { border: 1px solid var(--line2); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+.figlink { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; text-decoration: none; color: var(--ink); border-top: 1px solid var(--line); font-size: 16px; }
+.figlink:first-of-type { border-top: 0; }
+@media (max-width:700px) {
+  .figv-tabs .chip { padding: 0 10px; font-size: 13px; }
+  .figv-zoom { gap: 4px; } .figv-zoom .chip { min-width: 40px; padding: 0 10px; }
+  .figv-lvl { width: 40px; font-size: 12px; }
+  .figrow { grid-template-columns: 60px 1fr auto; gap: 12px; }
+  .figlink { flex-direction: column; gap: 2px; }
+}
