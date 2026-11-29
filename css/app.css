@@ -1135,3 +1135,5 @@ html.locked #gate { display: flex; }
   .figrow { grid-template-columns: 60px 1fr auto; gap: 12px; }
   .figlink { flex-direction: column; gap: 2px; }
 }
+.viz.px.chartrd .stage { aspect-ratio: 16 / 11; }
+@media (max-width: 700px) { .viz.px.chartrd .stage { aspect-ratio: 3 / 3.3; } }

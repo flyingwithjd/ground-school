@@ -1,0 +1,15 @@
+// Phase 3 batches (Nov 2026): questions for the new Phase 3 tools. Ids are permanent; add new ones only.
+const Q = (id, t, sec, q, c, why, src) => ({ id, t, sec, q, c, a: 0, why, src });
+export default {
+  topics: { gl14: { "gl14.reader": "Chart reading, diversion and lost drills" } },
+  questions: {
+    gl14: [
+      Q("gl14r-1", "gl14.reader", "lost", "On a sectional, an open magenta circle with no runway drawn inside it marks an airport that", ["has no tower and no hard-surfaced runway", "has a tower that is open only part-time", "is closed to all aircraft except in an emergency", "has a hard-surfaced runway under 1,500 ft long"], "Magenta means no control tower. An open circle without a runway inside means the runways are not hard-surfaced (turf or gravel).", "FAA Aeronautical Chart User's Guide"),
+      Q("gl14r-2", "gl14.reader", "lost", "A tower on the chart is labeled 2049 (1105). Which statement is true?", ["Its top is 2,049 ft MSL, 1,105 ft above the ground", "Its top is 2,049 ft AGL, 1,105 ft above sea level", "The ground there is 2,049 ft and the tower is 1,105 ft MSL", "It is 1,105 ft tall and must be cleared by 2,049 ft"], "The bold number is the top of the obstacle in feet MSL; the number in parentheses is its height above the ground. 1,000 ft or more AGL gets the taller symbol.", "FAA Aeronautical Chart User's Guide"),
+      Q("gl14r-3", "gl14.reader", "lost", "In flight, you must divert to an alternate airport now. What should you do first?", ["Turn toward the alternate, then work out the details", "Finish computing heading, time and fuel before turning", "Climb to a higher altitude and file a new flight plan", "Continue on course until you reach the next checkpoint"], "PHAK 16: turn toward the alternate promptly, then estimate the course, note the time, and work out heading, groundspeed, ETA and fuel. Starting over a prominent landmark helps.", "PHAK 16"),
+      Q("gl14r-4", "gl14.reader", "lost", "The true course to your diversion airport measures 218° and the isogonic line reads 6°E. With no wind, the magnetic course is", ["212°", "224°", "218°", "206°"], "East is least: subtract easterly variation from true. 218° − 6° = 212° magnetic.", "PHAK 16"),
+      Q("gl14r-5", "gl14.reader", "lost", "A diversion airport is 22 NM away. At a 110 kt groundspeed and 8.5 gal/h, about how long and how much fuel will it take?", ["12 min and 1.7 gal", "20 min and 2.8 gal", "8 min and 1.1 gal", "15 min and 2.2 gal"], "Time = 22 ÷ 110 × 60 = 12 min. Fuel = 0.2 h × 8.5 gal/h = 1.7 gal. Add your POH's reserve and any climb allowance.", "PHAK 16"),
+      Q("gl14r-6", "gl14.reader", "lost", "You're uncertain of your position. Which action is best?", ["Climb, hold your heading, and ask ATC for help", "Descend for a closer look at the ground and keep searching", "Circle until you spot a familiar landmark below", "Turn back toward the last town you think you passed"], "PHAK 16: climbing improves visual, radio and radar range; holding a heading avoids wandering; ATC can give radar help. Use VOR radials, GPS and landmarks together.", "PHAK 16 · AIM 6-2"),
+    ],
+  },
+};
