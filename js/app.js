@@ -7,6 +7,7 @@ import { figures } from "./views/figview.js?v=145b3b0201";
 import { oral } from "./views/oral.js?v=145b3b0201";
 import { acs } from "./views/acs.js?v=145b3b0201";
 import { accidents } from "./views/accidents.js?v=145b3b0201";
+import { ktest } from "./views/ktest.js?v=145b3b0201";
 const main = document.getElementById("main");
 let cleanup = [];
 const routes = [
@@ -30,6 +31,7 @@ const routes = [
   [/^#\/accidents(?:\/([\w-]+))?$/, (m) => accidents(main, m[1]), "tools"],   // accident-lesson library (real NTSB reports)
   [/^#\/figures(?:\/(\d+))?$/, (m) => figures(main, m[1] == null ? null : +m[1]), "tools"],
   [/^#\/sim$/, () => pages.sim(main), "tools"],
+  [/^#\/ktest$/, () => ktest(main), "tools"],   // FAA-style 60-question knowledge test, mix by ACS area
   [/^#\/sim\/(s[1-4])$/, (m) => pages.check(main, m[1]), "tools"],
   [/^#\/glossary(?:\/([^/]+))?$/, (m) => pages.glossary(main, m[1] ? decodeURIComponent(m[1]) : null), "tools"],
   [/^#\/settings$/, () => pages.settings(main), "tools"],

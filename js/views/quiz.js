@@ -31,7 +31,7 @@ export function session(host, opts) {
     if (it.type === "order") return order(it); return mc(it); }
   // An answer to a question that is not due yet counts as practice ahead: it never stretches the schedule (misses always count).
   function record(it, ok, conf, quality, pick) { const before = get(it.id); const now = Date.now(); const src = !exam && before && before.n && before.due > now ? "ahead" : mode;
-    const r = review(it.id, { ok, conf, q: quality, source: src, now }); seen.add(it.id); results.push({ id: it.id, ok, conf, q: quality, t: it.t, pick }); onAnswer && onAnswer(it.id); return { r, before }; }
+    const r = review(it.id, { ok, conf, q: quality, source: src, now }); seen.add(it.id); results.push({ id: it.id, ok, conf, q: quality, t: it.t, pick }); onAnswer && onAnswer(it.id, ok); return { r, before }; }
   function scheduleNote(r, ok, guessed) { const back = `back ${fmtDue(r.due)}`; return !ok ? `Blind spot · ${back}` : guessed ? `${guessed === true ? "Guessed" : guessed} · ${back}` : `Next review ${fmtDue(r.due)}`; }
   function verdict(it, ok, r, extraHtml = "", guessed = false) { if (exam) return next();
     const v = h("div", { class: "verdict", "aria-live": "polite" }); v.innerHTML = `<div class="big">${ok ? "Correct." : "Not quite."}</div>${extraHtml}<div class="prose"><p>${rich(it.why || "")}</p>${it.src ? `<p class="src">${esc(it.src)}</p>` : ""}</div><p class="label">${esc(scheduleNote(r, ok, guessed))}</p>`; autoTerms(v.querySelector(".prose"));
