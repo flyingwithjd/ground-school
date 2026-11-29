@@ -1,9 +1,9 @@
-import { whenUnlocked } from "./gate.js?v=b95e576b28";
-import { initPopovers } from "./core/rich.js?v=b95e576b28";
-import { destroyAll } from "./viz/index.js?v=b95e576b28";
-import * as pages from "./views/pages.js?v=b95e576b28";
-import { lessonView } from "./views/lesson.js?v=b95e576b28";
-import { figures } from "./views/figview.js?v=b95e576b28";
+import { whenUnlocked } from "./gate.js?v=b1b6928393";
+import { initPopovers } from "./core/rich.js?v=b1b6928393";
+import { destroyAll } from "./viz/index.js?v=b1b6928393";
+import * as pages from "./views/pages.js?v=b1b6928393";
+import { lessonView } from "./views/lesson.js?v=b1b6928393";
+import { figures } from "./views/figview.js?v=b1b6928393";
 const main = document.getElementById("main");
 let cleanup = [];
 const routes = [

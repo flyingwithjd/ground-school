@@ -1137,3 +1137,10 @@ html.locked #gate { display: flex; }
 }
 .viz.px.chartrd .stage { aspect-ratio: 16 / 11; }
 @media (max-width: 700px) { .viz.px.chartrd .stage { aspect-ratio: 3 / 3.3; } }
+.xcp-log { width: 100%; max-width: 460px; border-collapse: collapse; font: 500 13px/1.4 var(--mono); margin: 8px 0 4px; }
+.xcp-log th, .xcp-log td { text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.xcp-log th:first-child, .xcp-log td:first-child { text-align: left; }
+.xcp-log th { font-weight: 600; color: var(--dim, #9a9a9a); }
+.xcp-log tr.tot td { font-weight: 700; border-bottom: 0; }
+@media (max-width: 700px) { .xcp-log { font-size: 12px; } .xcp-log th, .xcp-log td { padding: 4px 3px; } }
+@media (max-width: 700px) { .viz.xcp > .ctrl .chips { gap: 4px; } .viz.xcp > .ctrl .chip { min-width: 34px; } }
