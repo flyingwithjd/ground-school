@@ -216,7 +216,7 @@ export function mount(host, opts = {}) {
     const ln = (x1, y1, x2, y2, c = "sf-faint") => add(s("line", { x1, y1, x2, y2, class: c }));
     const rc = (x, y, w, hh, c = "sf-faint", rx = 3) => s("rect", { x, y, width: w, height: hh, rx, class: c });
     ln(4, 26, 356, 26, "sf-edge");   // glareshield
-    if (floor) { ln(4, 198, 356, 198, "sf-faint"); add(T({ x: 352, y: 210, class: "sf-dim", style: "text-anchor:end" }, "BELOW THE PANEL")); }
+    if (floor) { ln(4, 198, 356, 198, "sf-faint"); }
     if (P === "g") { add(rc(182, 40, 16, 70)); }   // audio panel
     CT.eng.x = P === "g" ? 220 : 38; CT.inst.x = P === "g" ? 122 : 135; CT.inst.y = P === "g" ? 75 : 72;
     CT.inst.l = P === "g" ? "PFD" : "INSTRUMENTS"; CT.inst.in = P === "g" ? 1 : 0; CT.inst.ly = P === "g" ? 0 : 124; CT.key.l = P === "g" ? "MAGNETOS" : "IGNITION"; CT.key.n = P === "g" ? "the magnetos switch" : "the ignition switch";
