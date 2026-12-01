@@ -156,7 +156,7 @@ const FLOWS = {
 // ---------- panel controls (viewBox 360 wide). Panel row labels on two lines (176 / 188), floor row on 254 / 266 ----------
 const CT = {
   prop: { x: 180, y: 13, l: "PROP AREA", side: 1, n: "the propeller area" }, ckl: { x: 21, y: 12, l: "CHECKLIST", side: 1, n: "the checklist" },
-  ann: { x: 38, y: 31, l: "ANNUNCIATORS", top: 1, n: "the annunciator panel", hmin: 14 },
+  ann: { x: 38, y: 20, l: "ANNUNCIATORS", top: 1, n: "the annunciator panel", hmin: 14 },
   eng: { x: 38, y: 71, l: "ENGINE", ly: 124, n: "the engine gauges" }, inst: { x: 135, y: 72, l: "INSTRUMENTS", ly: 124, n: "the flight instruments" },
   rad: { x: 250, y: 73, l: "RADIOS", ly: 124, n: "the radios" }, mfd: { x: 285, y: 75, l: "MFD", in: 1, n: "the MFD" },
   key: { x: 22, y: 152, l: "IGNITION", ly: 176, n: "the ignition switch" }, mst: { x: 55, y: 152, l: "MASTER", ly: 188, n: "the master switch" },
@@ -223,7 +223,7 @@ export function mount(host, opts = {}) {
     const D = {
       prop: (g) => g.append(s("ellipse", { cx: 180, cy: 13, rx: 44, ry: 6, class: "sf-body" }), s("circle", { cx: 180, cy: 13, r: 3, class: "sf-body" })),
       ckl: (g) => g.append(s("rect", { x: 14, y: 3, width: 14, height: 18, rx: 2, class: "sf-body" }), s("line", { x1: 17, y1: 10, x2: 25, y2: 10, class: "sf-mark" }), s("line", { x1: 17, y1: 14, x2: 25, y2: 14, class: "sf-mark" })),
-      ann: (g) => g.append(s("rect", { x: 14, y: 28, width: 48, height: 6, rx: 1, class: "sf-body" })),
+      ann: (g) => g.append(s("rect", { x: 14, y: 16, width: 48, height: 7, rx: 1, class: "sf-body" })),
       inst: (g) => { if (P === "g") g.append(s("rect", { x: 70, y: 34, width: 104, height: 82, rx: 3, class: "sf-body" })); else for (const [x, y] of [[95, 52], [135, 52], [175, 52], [95, 92], [135, 92], [175, 92]]) g.append(s("circle", { cx: x, cy: y, r: 16, class: "sf-body" })); },
       mfd: (g) => g.append(s("rect", { x: 206, y: 34, width: 112, height: 82, rx: 3, class: "sf-body" })),
       eng: (g) => { if (P === "g") g.append(s("rect", { x: 208, y: 38, width: 24, height: 74, rx: 2, class: "sf-body" }), ...[50, 64, 78, 92].map((y) => s("line", { x1: 212, y1: y, x2: 228, y2: y, class: "sf-mark" })));
@@ -257,7 +257,7 @@ export function mount(host, opts = {}) {
       const c = CT[id], g = s("g", { class: "sf-c", tabindex: "0", role: "button", "aria-label": c.n }); D[id](g); svg.append(g);
       if (c.in) g.append(T({ x: c.x, y: 79, class: "sf-lab" }, c.l));
       else if (c.side) g.append(T({ x: c.x + (id === "prop" ? 52 : 13), y: c.y + 4, class: "sf-lab", style: "text-anchor:start" }, c.l));
-      else if (c.top) g.append(T({ x: 14, y: 20, class: "sf-lab", style: "text-anchor:start" }, c.l));
+      else if (c.top) g.append(T({ x: 68, y: 23, class: "sf-lab", style: "text-anchor:start" }, c.l));
       else { const y0 = c.floor ? 240 : 165; if (c.ly > 170) g.append(s("line", { x1: c.x, y1: y0, x2: c.x, y2: c.ly - 9, class: "sf-tick" })); g.append(T({ x: c.x, y: c.ly, class: "sf-lab" }, c.l)); }
       hook(g, id); } }
   function drawAll() { svg.innerHTML = ""; for (const k in G) delete G[k];
