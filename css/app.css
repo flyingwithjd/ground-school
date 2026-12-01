@@ -1252,3 +1252,12 @@ html.locked #gate { display: flex; }
 .sf-opt .ctrl-lab { margin: 0; }
 .viz.startflow .ctrl-row > .ctrl-lab { flex-basis: auto; min-width: 56px; }
 .viz.startflow .ctrl:has(> .ctrl-row) { gap: 8px; }
+.sf-phases.n5 .sf-pn { font-size: 11.5px; }
+.sf-phases.n5 .sf-pc { font-size: 9.5px; letter-spacing: 0; }
+.sf-phases.n5 .sf-ph { padding: 5px 4px 4px; }
+.sf-panel .sf-off .sf-body, .sf-panel .sf-off .sf-mark { fill: none; stroke: rgba(242,241,236,.22); stroke-width: 1; }
+.sf-panel .sf-air { fill: #111113; stroke: rgba(242,241,236,.55); stroke-width: 1; }
+.sf-panel .sf-num { fill: #F2F1EC; font: 700 9px var(--mono); text-anchor: middle; pointer-events: none; }
+.sf-panel .sf-c.on .sf-num { fill: #fff; }
+.sf-panel.nonum .sf-num { visibility: hidden; }
+.sf-chk { font-size: 14px; line-height: 1.45; color: var(--ink); }
