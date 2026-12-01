@@ -22,16 +22,22 @@ if (!process.argv.includes("--audit-only")) {
   // GL2 "The numbers on the dial": swipe up starting on the dial face
   await open("#/lesson/gl2/limits", ".viz.vspd .stage");
   let r = await pg.locator(".viz.vspd .stage").boundingBox(); ok((await swipeFrom(r.x + r.width / 2, r.y + Math.min(r.height * 0.45, 500))) > 100, "GL2 airspeed dial (vspeeds): swipe on the dial scrolls the page");
-  // Before start: blank stage area right of the item buttons
-  await open("#/lesson/fw1/start", ".viz.chairfly .stage");
+  // EM1 engine failure (chair-fly): blank stage area right of the item buttons
+  await open("#/lesson/em1/to", ".viz.chairfly .stage");
   const pt = await pg.evaluate(() => { const st = document.querySelector(".viz.chairfly .stage"), R = st.getBoundingClientRect();
     for (let y = R.top + 20; y < Math.min(R.bottom, innerHeight) - 20; y += 12) for (let x = R.right - 20; x > R.left + 20; x -= 12) { const e = document.elementFromPoint(x, y); if (e && !e.closest("button,a,input,[role=slider]")) return [x, y]; } return null; });
-  ok(!!pt, "Before start: found blank area in the chair-fly visual"); if (pt) ok((await swipeFrom(pt[0], pt[1])) > 100, `Before start: swipe on blank area (${pt.map(Math.round)}) scrolls the page`);
+  ok(!!pt, "EM1 chair-fly: found blank area in the chair-fly visual"); if (pt) ok((await swipeFrom(pt[0], pt[1])) > 100, `EM1 chair-fly: swipe on blank area (${pt.map(Math.round)}) scrolls the page`);
   // GL1 engine-start flow: swipe on the panel picture (on a control and between controls) scrolls the page
   await open("#/lesson/gl1/ground", ".viz.startflow .sf-panel");
   r = await pg.locator(".viz.startflow .sf-panel").boundingBox(); ok((await swipeFrom(r.x + r.width * 0.42, r.y + r.height * 0.4)) > 100, "GL1 start flow: swipe on the panel scrolls the page");
   await open("#/lesson/gl1/ground", ".viz.startflow .sf-panel");
   r = await pg.locator('.viz.startflow .sf-c[aria-label="the throttle"]').boundingBox(); ok((await swipeFrom(r.x + r.width / 2, r.y + r.height / 2)) > 100, "GL1 start flow: swipe starting on a control scrolls the page");
+  // The other flow trainers (FW1 Before start and Securing, GL1 run-up and walk-around): swipe from the middle of the picture
+  for (const [route, name] of [["#/lesson/fw1/start", "FW1 before start flow"], ["#/lesson/fw1/sec", "FW1 securing flow"], ["#/lesson/gl1/runup", "GL1 run-up flow"], ["#/lesson/gl1/walk", "GL1 walk-around flow"]]) {
+    await open(route, ".viz.startflow .sf-panel"); r = await pg.locator(".viz.startflow .sf-panel").boundingBox();
+    ok((await swipeFrom(r.x + r.width * 0.5, r.y + r.height * 0.45)) > 100, `${name}: swipe on the picture scrolls the page`);
+    await open(route, ".viz.startflow .sf-panel"); const c = await pg.locator(".viz.startflow .sf-c").first().boundingBox();
+    ok((await swipeFrom(c.x + c.width / 2, c.y + c.height / 2)) > 100, `${name}: swipe starting on a control scrolls the page`); }
   // Pitot-static trainer gauges
   await open("#/lesson/gl2/pitot", ".viz.px .stage");
   r = await pg.locator(".viz.px .stage").boundingBox(); ok((await swipeFrom(r.x + r.width / 2, r.y + r.height * 0.3)) > 100, "GL2 pitot-static: swipe on the gauges scrolls the page");
