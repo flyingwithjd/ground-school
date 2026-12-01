@@ -30,7 +30,7 @@ const WHY = {
   rad: "Set your frequencies and listen to the [[ATIS]] before you taxi.",
   flp: "The flaps went down for the preflight walk-around. Bring them up for the taxi.",
   stby: "Proves the [[standby battery]] can run the [[PFD]] if main power fails: TEST for 10 seconds with the lamp on, then ARM.",
-  eis: "Before power-up: no red X's on the engine page, BUS E at least 24 volts, M BUS 1.5 volts or less, BATT S discharging, STBY BATT [[annunciator]] shown.",
+  eis: "Confirms the engine display and the standby battery work before the main battery comes on: no red X's, BUS E at least 24 volts.",
   amps: "The [[alternator]] is now charging: amps positive, and the LOW VOLTS [[annunciator]] gone.",
 };
 const SEQ = {
@@ -40,8 +40,8 @@ const SEQ = {
 // Simplified panel (viewBox 360 x 196). Labels alternate between two lines (y 176 / 188) so neighbours never overlap.
 const CT = {
   prop: { x: 180, y: 13, l: "PROP AREA", ly: 0 }, eng: { x: 38, y: 71, l: "ENGINE", ly: 124 }, rad: { x: 250, y: 73, l: "RADIOS", ly: 124 },
-  key: { x: 22, y: 152, l: "IGNITION", ly: 176 }, mst: { x: 55, y: 152, l: "MASTER", ly: 188 }, stby: { x: 86, y: 152, l: "STBY BATT", ly: 176 },
-  pump: { x: 104, y: 152, l: "FUEL PUMP", ly: 188 }, bcn: { x: 124, y: 152, l: "BEACON", ly: 176 }, nav: { x: 184, y: 152, l: "NAV", ly: 188 },
+  key: { x: 22, y: 152, l: "IGNITION", ly: 176 }, mst: { x: 55, y: 152, l: "MASTER", ly: 188 }, stby: { x: 82, y: 152, l: "STBY BATT", ly: 176 },
+  pump: { x: 108, y: 152, l: "FUEL PUMP", ly: 188 }, bcn: { x: 130, y: 152, l: "BEACON", ly: 176 }, nav: { x: 188, y: 152, l: "NAV", ly: 188 },
   avn: { x: 233, y: 152, l: "AVIONICS", ly: 176 }, thr: { x: 262, y: 152, l: "THROTTLE", ly: 188 }, mix: { x: 296, y: 152, l: "MIXTURE", ly: 176 }, flp: { x: 336, y: 147, l: "FLAPS", ly: 188 },
 };
 const NAMES = { prop: "the propeller area", eng: "the engine gauges", rad: "the radios", key: "the ignition switch", mst: "the master switch", stby: "the STBY BATT switch", pump: "the fuel pump switch", bcn: "the beacon switch", nav: "the nav light switch", avn: "the avionics switch", thr: "the throttle", mix: "the mixture", flp: "the flap lever" };
@@ -61,22 +61,25 @@ export function mount(host) {
     for (const [x, y] of [[95, 52], [135, 52], [175, 52], [95, 92], [135, 92], [175, 92]]) if (panel === "r") add(s("circle", { cx: x, cy: y, r: 16, class: "sf-faint" }));
     if (panel === "g") { add(rc(70, 34, 104, 82)); add(T({ x: 122, y: 80, class: "sf-dim" }, "PFD")); add(rc(206, 34, 112, 82)); add(T({ x: 272, y: 80, class: "sf-dim" }, "MFD")); add(rc(182, 40, 16, 70)); }
     const ctl = (id, draw) => { if (panel === "r" && id === "stby") return; if (panel === "g" && id === "rad") return;
-      const g = s("g", { class: "sf-c", tabindex: "0", role: "button", "aria-label": NAMES[id] }); draw(g); const c = CT[id];
-      if (c.ly) { if (c.ly > 170) g.append(s("line", { x1: c.x, y1: 165, x2: c.x, y2: c.ly - 9, class: "sf-tick" })); g.append(T({ x: c.x, y: c.ly, class: "sf-lab" }, c.l)); }
-      else g.append(T({ x: c.x + 52, y: c.y + 4, class: "sf-lab", "text-anchor": "start" }, c.l));
-      g.addEventListener("click", () => tap(id)); g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tap(id); } }); G[id] = svg.appendChild(g); };
-    ctl("prop", (g) => { g.append(s("rect", { x: 128, y: 2, width: 104, height: 22, rx: 4, class: "sf-hit" }), s("ellipse", { cx: 180, cy: 13, rx: 44, ry: 6, class: "sf-body" }), s("circle", { cx: 180, cy: 13, r: 3, class: "sf-body" })); });
+      const g = s("g", { class: "sf-c", tabindex: "0", role: "button", "aria-label": NAMES[id] }); draw(g); const c = CT[id]; svg.append(g);
+      // a generous invisible touch target around the drawn control (at least 28 x 32 units)
+      const bb = g.getBBox(), w = Math.max(28, bb.width + 8), hh = Math.max(32, bb.height + 8); g.prepend(s("rect", { x: bb.x + bb.width / 2 - w / 2, y: bb.y + bb.height / 2 - hh / 2, width: w, height: hh, class: "sf-hit" }));
+      const lab = id === "key" && panel === "g" ? "MAGNETOS" : c.l; g.setAttribute("aria-label", id === "key" && panel === "g" ? "the magnetos switch" : NAMES[id]);
+      if (c.ly) { if (c.ly > 170) g.append(s("line", { x1: c.x, y1: 165, x2: c.x, y2: c.ly - 9, class: "sf-tick" })); g.append(T({ x: c.x, y: c.ly, class: "sf-lab" }, lab)); }
+      else g.append(T({ x: c.x + 52, y: c.y + 4, class: "sf-lab", style: "text-anchor:start" }, c.l));
+      g.addEventListener("click", () => tap(id)); g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tap(id); } }); G[id] = g; };
+    ctl("prop", (g) => { g.append(s("ellipse", { cx: 180, cy: 13, rx: 44, ry: 6, class: "sf-body" }), s("circle", { cx: 180, cy: 13, r: 3, class: "sf-body" })); });
     CT.eng.x = panel === "g" ? 220 : 38;
     ctl("eng", (g) => { if (panel === "g") g.append(s("rect", { x: 208, y: 38, width: 24, height: 74, rx: 2, class: "sf-body" }), ...[50, 64, 78, 92].map((y) => s("line", { x1: 212, y1: y, x2: 228, y2: y, class: "sf-faint" })));
       else g.append(...[36, 54, 72, 90].map((y) => s("rect", { x: 14, y, width: 48, height: 14, rx: 3, class: "sf-body" }))); });
     ctl("rad", (g) => { g.append(...[34, 54, 74, 94].map((y) => s("rect", { x: 220, y, width: 60, height: 16, rx: 2, class: "sf-body" }))); });
     ctl("key", (g) => { g.append(s("circle", { cx: 22, cy: 152, r: 10, class: "sf-body" }), s("line", { x1: 22, y1: 146, x2: 22, y2: 158, class: "sf-mark" })); });
     ctl("mst", (g) => { g.append(s("rect", { x: 46, y: 141, width: 8, height: 22, rx: 2, class: "sf-body" }), s("rect", { x: 56, y: 141, width: 8, height: 22, rx: 2, class: "sf-body" })); });
-    ctl("stby", (g) => { g.append(s("rect", { x: 81, y: 142, width: 10, height: 20, rx: 2, class: "sf-body" })); });
-    for (const x of [144, 164, 204]) add(rc(x - 5, 142, 10, 20));   // LAND, TAXI, STROBE
-    ctl("pump", (g) => { g.append(s("rect", { x: 99, y: 142, width: 10, height: 20, rx: 2, class: "sf-body" })); });
-    ctl("bcn", (g) => { g.append(s("rect", { x: 119, y: 142, width: 10, height: 20, rx: 2, class: "sf-body" })); });
-    ctl("nav", (g) => { g.append(s("rect", { x: 179, y: 142, width: 10, height: 20, rx: 2, class: "sf-body" })); });
+    ctl("stby", (g) => { g.append(s("rect", { x: 77, y: 142, width: 10, height: 20, rx: 2, class: "sf-body" })); });
+    for (const x of [150, 169, 207]) add(rc(x - 5, 142, 10, 20));   // LAND, TAXI, STROBE
+    ctl("pump", (g) => { g.append(s("rect", { x: 103, y: 142, width: 10, height: 20, rx: 2, class: "sf-body" })); });
+    ctl("bcn", (g) => { g.append(s("rect", { x: 125, y: 142, width: 10, height: 20, rx: 2, class: "sf-body" })); });
+    ctl("nav", (g) => { g.append(s("rect", { x: 183, y: 142, width: 10, height: 20, rx: 2, class: "sf-body" })); });
     ctl("avn", (g) => { g.append(s("rect", { x: 223, y: 141, width: panel === "g" ? 9 : 18, height: 22, rx: 2, class: "sf-body" })); if (panel === "g") g.append(s("rect", { x: 234, y: 141, width: 9, height: 22, rx: 2, class: "sf-body" })); });
     ctl("thr", (g) => { g.append(s("line", { x1: 262, y1: 132, x2: 262, y2: 144, class: "sf-faint" }), s("circle", { cx: 262, cy: 152, r: 8, class: "sf-body" })); });
     ctl("mix", (g) => { g.append(s("line", { x1: 296, y1: 132, x2: 296, y2: 144, class: "sf-faint" }), s("circle", { cx: 296, cy: 152, r: 8, class: "sf-body" }), s("circle", { cx: 296, cy: 152, r: 4, class: "sf-mark" })); });
@@ -84,7 +87,7 @@ export function mount(host) {
     add(s("line", { class: "sf-path", x1: 0, y1: 0, x2: 0, y2: 0, "marker-end": "url(#sfarr)", visibility: "hidden" }));
     const defs = s("defs"); const m = s("marker", { id: "sfarr", viewBox: "0 0 8 8", refX: 7, refY: 4, markerWidth: 6, markerHeight: 6, orient: "auto" }); m.append(s("path", { d: "M0,0 L8,4 L0,8 z", class: "sf-arrhead" })); defs.append(m); svg.prepend(defs); }
   const nb = (label, fn, cls = "btn") => { const b = h("button", { type: "button", class: cls }, label); b.onclick = fn; return b; };
-  function reset() { i = 0; miss = 0; tries = 0; firstOk = 0; missed = []; t0 = 0; done = false; drawPanel(); render(); }
+  function reset() { i = 0; miss = 0; tries = 0; firstOk = 0; missed = []; t0 = 0; done = false; drawPanel(); fitCard(); render(); }
   function tap(id) { if (mode === "learn" || done) return; const L = list(), it = L[i]; if (!t0) t0 = performance.now();
     if (id === it.c) { if (!tries) firstOk++; else missed.push(it.t); tries = 0; i++; if (i >= L.length) done = true; render(it); return; }
     miss++; tries++; const g = G[id]; if (g) { g.classList.remove("bad"); void g.getBBox(); g.classList.add("bad"); setTimeout(() => g.classList.remove("bad"), 450); }
@@ -93,7 +96,7 @@ export function mount(host) {
     svg.classList.toggle("nolab", mode === "recall");
     // phases
     phases.innerHTML = PH.map((p, k) => { const n = L.filter((x) => x.p === k).length, skip = warm && k === 1, cur = !done && it.p === k, past = done || L.findIndex((x) => x.p === k) < i && !cur;
-      return `<div class="sf-ph${cur ? " cur" : ""}${past && !skip ? " past" : ""}${skip ? " skip" : ""}"><span class="sf-pn">${esc(p)}</span><span class="sf-pc">${skip ? "warm: skip" : n + (n === 1 ? " item" : " items")}</span></div>`; }).join("");
+      return `<div class="sf-ph${cur ? " cur" : ""}${past && !skip ? " past" : ""}${skip ? " sf-skip" : ""}"><span class="sf-pn">${esc(p)}</span><span class="sf-pc">${skip ? "warm: skip" : n + (n === 1 ? " item" : " items")}</span></div>`; }).join("");
     // controls
     const show = !done && (mode === "learn" || (mode === "practice" && tries2 >= 2)) ? it.c : null;
     for (const [id, g] of Object.entries(G)) { g.classList.toggle("on", id === show); g.classList.toggle("was", mode !== "recall" && !done && prev && id === prev.c && id !== show); }
@@ -110,17 +113,24 @@ export function mount(host) {
     if (mode === "learn") { card.innerHTML = `${head}<p class="sf-item">${esc(it.t)}</p><p class="sf-why">${rich(WHY[it.w])}</p>`;
       const back = nb("← Back", () => { if (i > 0) { i--; render(); } }, "btn ghost"); back.disabled = i === 0; btns.append(back, nb(i === L.length - 1 ? "Finish →" : "Next →", () => { i++; if (i >= L.length) { i = L.length; done = true; } render(); }, "btn pri")); return; }
     const last = justDone ? `<p class="sf-ok">✓ ${esc(justDone.t)}${mode === "practice" ? ` <span class="sf-why">${rich(WHY[justDone.w])}</span>` : ""}</p>` : "";
-    const hint = tries2 === 1 && mode === "practice" ? `<p class="sf-why">Not that one. You're in ${esc(PH[it.p])}: what comes next?</p>` : tries2 >= 2 && mode === "practice" ? `<p class="sf-why">It's ${esc(NAMES[it.c])}, lit in blue.</p>` : tries2 && mode === "recall" ? `<p class="sf-why">Not that one.</p>` : "";
+    const hint = tries2 === 1 && mode === "practice" ? `<p class="sf-why">Not that one. You're in ${esc(PH[it.p])}: what comes next?</p>` : tries2 >= 2 && mode === "practice" ? `<p class="sf-why">It's ${esc(G[it.c] ? G[it.c].getAttribute("aria-label") : NAMES[it.c])}, lit in blue.</p>` : tries2 && mode === "recall" ? `<p class="sf-why">Not that one.</p>` : "";
     card.innerHTML = `${head}<p class="sf-item">${mode === "practice" ? "Tap the control for the next item." : "From memory: tap the next control."}</p>${hint || last}`;
     btns.append(nb("Start over", reset, "btn ghost"), nb(mode === "practice" ? "Show me" : "Skip", () => { if (mode === "practice") render(null, 2); else { missed.push(it.t); tries = 0; i++; if (i >= L.length) done = true; render(); } }, "btn ghost")); }
+  // The card keeps the height of its tallest possible content, so the buttons under it never move.
+  function fitCard() { const L = ["r", "g"].flatMap((pn) => SEQ[pn].map(([c, p, w], k) => ({ w, t: (pn === "g" ? DRILLS.start.steps : DRILLS.start.r)[k] }))), keep = card.innerHTML; card.style.minHeight = "0"; let mx = 0;
+    for (const it of L) { card.innerHTML = `<span class="label">Step 10 of 16 · After start</span><p class="sf-item">${esc(it.t)}</p><p class="sf-why">${rich(WHY[it.w])}</p>`; mx = Math.max(mx, card.offsetHeight); }
+    card.innerHTML = `<span class="label">Flow complete · 15 of 16 first try · 99 s</span><p class="sf-item">Now verify with the printed checklist.</p><p class="sf-why">Read each item and confirm it's set, then say "checklist complete." Missed: Mixture, Fuel pump, Magnetos.</p>`; mx = Math.max(mx, card.offsetHeight);
+    card.innerHTML = keep; card.style.minHeight = mx + "px"; }
+  let rz = 0; const onRz = () => { clearTimeout(rz); rz = setTimeout(fitCard, 150); }; addEventListener("resize", onRz); F.on(() => removeEventListener("resize", onRz));
   function setMode(m) { mode = m; reset(); }
   const r1 = row(F.ctrl, "Mode"); const modeChips = chips(r1, [["learn", "Learn"], ["practice", "Practice"], ["recall", "Recall"]], mode, (v) => setMode(v || "learn"), { label: "Mode" });
-  const r2 = row(F.ctrl, "Panel"); chips(r2, [["r", "Round gauges"], ["g", "G1000"]], panel, (v) => { panel = v || "r"; try { localStorage.setItem("sqs.panel", panel); } catch (e) {} reset(); explain(); }, { label: "Panel" });
-  const r3 = row(F.ctrl, "Engine"); chips(r3, [["cold", "Cold"], ["warm", "Warm"]], "cold", (v) => { warm = v === "warm"; reset(); }, { label: "Engine" });
+  const r2 = row(F.ctrl, null); r2.classList.add("sf-opts"); const o1 = h("div", { class: "sf-opt" }, h("span", { class: "label ctrl-lab" }, "Panel")), o2 = h("div", { class: "sf-opt" }, h("span", { class: "label ctrl-lab" }, "Engine")); r2.append(o1, o2);
+  chips(o1, [["r", "Round"], ["g", "G1000"]], panel, (v) => { panel = v || "r"; try { localStorage.setItem("sqs.panel", panel); } catch (e) {} reset(); explain(); }, { label: "Panel" });
+  chips(o2, [["cold", "Cold"], ["warm", "Warm"]], "cold", (v) => { warm = v === "warm"; reset(); }, { label: "Engine" });
   function explain() { F.caption("Engine start flow", "Starting engine · " + (panel === "g" ? "G1000" : "round gauges"));
-    F.explain(`<b>Learn it, practice it, then recall it.</b> Each item lights its control in the order your hand moves, with a one-line reason: knowing why makes a procedure easier to remember (AIH 3). Say each item out loud and touch the control; saying and touching makes a missed item less likely (PHAK 2). <b>Flow, then verify:</b> once the flow is solid, do it from memory, then read the printed checklist to confirm every item (AFH 1). Until then, read each item and do it. Before you crank: brakes held, a hand on the throttle, "Clear!" out the window (AFH 2). `
+    F.explain(rich(`<b>Learn it, practice it, then recall it.</b> Each item lights its control in the order your hand moves, with a one-line reason: knowing why makes a procedure easier to remember (the FAA's Aviation Instructor's Handbook). Say each item out loud and touch the control; saying and touching makes a missed item less likely ([[PHAK]] 2). <b>Flow, then verify:</b> once the flow is solid, do it from memory, then read the printed checklist to confirm every item ([[AFH]] 1). Until then, read each item and do it. Before you crank: brakes held, a hand on the throttle, "Clear!" out the window ([[AFH]] 2). `
       + (panel === "g" ? "Items are from the Cessna 172S NAV III (G1000) POH, which adds the standby battery and bus checks before power-up." : "Items are from the round-gauge Cessna 172S POH: an ignition switch and one avionics master, no standby battery.")
-      + ` ${esc(DRILLS.start.note)} The panel is simplified; switch positions vary between airplanes. <b>Confirm with your CFI and your airplane's POH.</b> <span class="src">C172S POH 4${panel === "g" ? " (NAV III)" : ""} · AFH 1, 2 · PHAK 2 · AC 120-71B</span>`); }
+      + ` ${esc(DRILLS.start.note)} The panel is simplified; switch positions vary between airplanes. <b>Confirm with your [[CFI]] and your airplane's [[POH]].</b> <span class="src">C172S POH 4${panel === "g" ? " (NAV III)" : ""} · AFH 1, 2 · PHAK 2 · AIH 3 · AC 120-71B</span>`)); }
   explain(); reset();
   return { destroy: () => F.destroy() };
 }
