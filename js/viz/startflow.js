@@ -76,7 +76,7 @@ const FLOWS = {
       ST("door", 0, "Cabin doors: CLOSED and LOCKED", "A door that pops open on takeoff is loud and distracting. If it happens, fly the airplane first."),
       ST("yoke", 0, "Flight controls: FREE and CORRECT", "Full travel every way, and each surface moves the right way. It also catches a forgotten [[control lock]]."),
       ST("inst", 1, "Flight instruments (PFD): CHECK, no red X's", "A red X on the [[PFD]] means a sensor or display has failed."),
-      ST("inst", 1, "Altimeters (PFD and standby): SET; standby instruments: CHECK", "Both [[altimeter|altimeters]] set to the local setting should read close to field elevation."),
+      ST("inst", 1, "Altimeters (PFD and standby): SET; standby instruments: CHECK", "Both [[altimeters|altimeter]] set to the local setting should read close to field elevation."),
       ST("eng", 1, "Fuel quantity: CHECK", "The gauges should match what you saw in the tanks. The POH advises against flying with both in the yellow band."),
       ST("mix", 1, "Mixture: RICH", "Full rich for the run-up and takeoff at most airports; your POH covers leaning at high elevation."),
       ST("fsel", 1, "Fuel selector: SET BOTH", "Take off and land with the [[fuel selector]] on BOTH."),
@@ -84,30 +84,30 @@ const FLOWS = {
       ST("thr", 2, "Throttle: 1800 RPM", "The POH's run-up power: enough load to test the [[magnetos]] and engine."),
       ST("key", 2, "Magnetos: CHECK (175 RPM max drop, 50 RPM difference)", "R, BOTH, L, BOTH: the engine must run smoothly on each magneto alone, within the POH limits."),
       ST("eng", 2, "VAC, engine indicators, ammeters and voltmeters: CHECK", "Vacuum in range for the standby gyro, engine readings in the green, both batteries charging."),
-      ST("inst", 2, "Annunciators: CHECK, none shown", "The G1000 shows [[annunciator|annunciators]] on the PFD. None should be showing before takeoff."),
+      ST("inst", 2, "Annunciators: CHECK, none shown", "The G1000 shows [[annunciators|annunciator]] on the PFD. None should be showing before takeoff."),
       ST("thr", 2, "Throttle: CHECK IDLE, then 1000 RPM or LESS", "A smooth idle shows the engine won't quit when you pull power to land."),
       ST("thr", 2, "Throttle friction lock: ADJUST", "Snug enough that the throttle stays put on takeoff, loose enough to move."),
       ST(["inst", "mfd"], 3, "COM, NAV, flight plan, XPDR and CDI source: SET", "Frequencies, flight plan and [[transponder]] set, and the [[CDI]] on the right source so the needle means what you think.", "the PFD and MFD"),
       ST("flp", 3, "Wing flaps: UP to 10° (10° preferred)", "Up to 10° for a normal takeoff; the POH prefers 10°."),
       ST("door", 3, "Cabin windows: CLOSED and LOCKED", "Windows shut before the takeoff roll."),
-      ST("strb", 3, "STROBE lights: ON", "[[strobe lights|Strobes]] make you easier to see on the runway and in the air."),
+      ST("strb", 3, "STROBE lights: ON", "[[Strobes|strobe lights]] make you easier to see on the runway and in the air."),
       ST("brk", 3, "Brakes: RELEASE", "Ready to taxi to the runway. Brief the takeoff out loud first (AFH 2)."),
     ] : [
       ST("brk", 0, "Parking brake: SET", "Holds the airplane for the [[run-up]]. Still look outside between items in case it creeps (AFH 2)."),
       ST("seat", 0, "Seat backs, seats and seat belts: UPRIGHT and SECURE", "Seat backs upright and every belt fastened for takeoff."),
       ST("door", 0, "Cabin doors: CLOSED and LOCKED", "A door that pops open on takeoff is loud and distracting. If it happens, fly the airplane first."),
       ST("yoke", 0, "Flight controls: FREE and CORRECT", "Full travel every way, and each surface moves the right way. It also catches a forgotten [[control lock]]."),
-      ST("inst", 1, "Flight instruments: CHECK and SET", "[[altimeter|Altimeter]] set to the local setting, close to field elevation; heading indicator matched to the compass."),
+      ST("inst", 1, "Flight instruments: CHECK and SET", "[[Altimeter|altimeter]] set to the local setting, close to field elevation; heading indicator matched to the compass."),
       ST("eng", 1, "Fuel quantity: CHECK", "The gauges should match what you saw in the tanks."),
       ST("mix", 1, "Mixture: RICH", "Full rich for the run-up and takeoff at most airports; your POH covers leaning at high elevation."),
       ST("fsel", 1, "Fuel selector: RECHECK BOTH", "Take off and land with the [[fuel selector]] on BOTH."),
       ST("thr", 2, "Throttle: 1800 RPM", "The POH's run-up power: enough load to test the [[magnetos]] and engine."),
       ST("key", 2, "Magnetos: CHECK (150 RPM max drop, 50 RPM difference)", "R, BOTH, L, BOTH: the engine must run smoothly on each magneto alone, within the POH limits."),
-      ST("eng", 2, "Vacuum gage, engine instruments and ammeter: CHECK", "[[suction gauge|Suction]] in the green for the gyros, engine readings in the green, the [[ammeter]] showing a charge."),
+      ST("eng", 2, "Vacuum gage, engine instruments and ammeter: CHECK", "[[Suction|suction gauge]] in the green for the gyros, engine readings in the green, the [[ammeter]] showing a charge."),
       ST("ann", 2, "Annunciator panel: none lit", "A lit [[annunciator]] (low fuel, oil pressure, vacuum or volts) needs attention before takeoff."),
       ST("thr", 2, "Throttle: CHECK IDLE, then 1000 RPM or LESS", "A smooth idle shows the engine won't quit when you pull power to land."),
       ST("thr", 2, "Throttle friction lock: ADJUST", "Snug enough that the throttle stays put on takeoff, loose enough to move."),
-      ST("strb", 3, "Strobe lights: AS DESIRED", "[[strobe lights|Strobes]] make you easier to see on the runway and in the air."),
+      ST("strb", 3, "Strobe lights: AS DESIRED", "[[Strobes|strobe lights]] make you easier to see on the runway and in the air."),
       ST("rad", 3, "Radios and avionics: SET", "Tower or CTAF frequency, [[transponder]] and navigation set before you roll."),
       ST("trim", 3, "Elevator trim: SET for takeoff", "Mis-set trim can make the nose rise sharply or feel heavy at liftoff."),
       ST("flp", 3, "Wing flaps: SET for takeoff (0° to 10°)", "0° to 10° for a normal takeoff, per the POH."),
@@ -137,17 +137,17 @@ const FLOWS = {
       ST("yoke", 2, "Control lock: INSTALL", "Locks the [[ailerons|Ailerons]] and [[elevator|Elevator]] so wind can't slam them against their stops ([[control lock]])."),
       ST("fsel", 2, "Fuel selector: LEFT or RIGHT", "Prevents fuel crossfeeding between the tanks while parked (POH)."),
     ]),
-    text: (pn) => LEARN + `Then outside: [[tiedown|tiedowns]] (chains snug but not taut, ropes cinched), pitot cover, cowl plugs and gust locks ([[AFH]] 2). ` + (pn === "g" ? "Items are from the Cessna 172S NAV III (G1000) POH, which adds throttle idle and the standby battery." : "Items are from the round-gauge Cessna 172S POH: an ignition switch and one avionics master, no standby battery."),
+    text: (pn) => LEARN + `Then outside: [[tiedowns|tiedown]] (chains snug but not taut, ropes cinched), pitot cover, cowl plugs and gust locks ([[AFH]] 2). ` + (pn === "g" ? "Items are from the Cessna 172S NAV III (G1000) POH, which adds throttle idle and the standby battery." : "Items are from the round-gauge Cessna 172S POH: an ignition switch and one avionics master, no standby battery."),
     src: (pn) => `C172S POH 4 Securing Airplane${pn === "g" ? " (NAV III)" : ""} · AFH 1, 2 · PHAK 2 · AC 120-71B` },
-  walk: { cap: "Walk-around flow", title: () => "Preflight inspection · 8 stations", ph: ["Cabin", "Tail", "Right wing", "Nose", "Left wing"], walk: true,
+  walk: { cap: "Walk-around flow", title: () => "Preflight inspection · 8 stations", ph: ["Cabin", "Tail", "R wing", "Nose", "L wing"], phFull: ["Cabin", "Empennage", "Right wing", "Nose", "Left wing"], walk: true,
     steps: () => [
       { c: "s1", p: 0, t: "Cabin", k: "Pitot cover off · POH and weight and balance aboard · control lock off · ignition off · master on: fuel gauges, flaps down, [[pitot heat]] warm · master off · trim set", w: "Setting up inside first means the flaps are down to inspect and you know what fuel the gauges show." },
       { c: "s2", p: 1, t: "Empennage", k: "Gust lock and tail tie-down off · [[elevator|Elevator]] and [[rudder|Rudder]] free and secure · [[trim tab]] secure · antennas", w: "A loose hinge or a forgotten tie-down at the tail can't be fixed once you're rolling." },
-      { c: "s3", p: 2, t: "Right wing trailing edge", k: "[[ailerons|Aileron]] free and secure · [[flaps|Flap]] secure, in good condition", w: "With the flaps down you can see their tracks and hinges." },
-      { c: "s4", p: 2, t: "Right wing", k: "Tie-down off · main tire · drain the [[fuel sump|fuel sumps]] · fuel level by eye · cap secure, vent clear", w: "Sampling catches water, dirt and the wrong grade: [[100LL]] is blue. Gauges can be wrong, so look in the tank." },
+      { c: "s3", p: 2, t: "Right wing trailing edge", k: "[[Aileron|Ailerons]] free and secure · [[Flap|flaps]] secure, in good condition", w: "With the flaps down you can see their tracks and hinges." },
+      { c: "s4", p: 2, t: "Right wing", k: "Tie-down off · main tire · drain the [[fuel sumps|fuel sump]] · fuel level by eye · cap secure, vent clear", w: "Sampling catches water, dirt and the wrong grade: [[100LL]] is blue. Gauges can be wrong, so look in the tank." },
       { c: "s5", p: 3, t: "Nose", k: "Fuel strainer drain · oil 5 quarts minimum, cap secure · cooling inlets clear · prop and [[spinner]] free of nicks · air filter · nose [[strut]] and tire · left [[static port]] clear", w: "Below 5 quarts of oil is a no-go (POH); a nick in the prop can grow into a crack." },
       { c: "s6", p: 4, t: "Left wing", k: "Fuel level by eye · cap secure, vent clear · drain the fuel sumps · main tire", w: "Same as the right side: the fuel you planned on is really there, and free of water." },
-      { c: "s7", p: 4, t: "Left wing leading edge", k: "[[fuel vent|Fuel vent]] clear · [[stall warning]] opening clear · tie-down off · landing light", w: "A blocked fuel vent can starve the engine; the stall warning opening feeds the stall horn." },
+      { c: "s7", p: 4, t: "Left wing leading edge", k: "[[Fuel vent|fuel vent]] clear · [[stall warning]] opening clear · tie-down off · landing light", w: "A blocked fuel vent can starve the engine; the stall warning opening feeds the stall horn." },
       { c: "s8", p: 4, t: "Left wing trailing edge", k: "Aileron free and secure · flap secure, in good condition", w: "Last station. Before you get in, one more look: tie-downs, chocks and covers all off." },
     ],
     text: () => `<b>Walk the same path every time.</b> The C172S POH goes counterclockwise from the cabin: tail, right wing, nose, left wing. Each station lights in order with its key checks and why. Practice hides the numbers; Recall hides the names too. Start looking as you walk up: drips, puddles, and whether the airplane sits level ([[AFH]] 2). <b>Flow, then verify:</b> the stations here carry the key checks only, so do the walk-around with the printed POH checklist in hand and read every item ([[AFH]] 1). The 3D walk-around below shows what good and bad findings look like. `,
@@ -209,7 +209,7 @@ export function mount(host, opts = {}) {
     add(s("path", { d: "M172,22 Q180,16 188,22 L196,48 L198,128 L186,206 L174,206 L162,128 L164,48 Z", class: "sf-air" }));   // fuselage
     add(s("rect", { x: 178, y: 168, width: 4, height: 40, rx: 1, class: "sf-air" }));                                  // fin
     add(s("line", { x1: 156, y1: 16, x2: 204, y2: 16, class: "sf-edge" }));                                             // propeller
-    for (const id of Object.keys(STN)) { const c = STN[id], n = id.slice(1), g = s("g", { class: "sf-c", tabindex: "0", role: "button", "aria-label": "station: " + c.l.toLowerCase().replace(/^r /, "right ").replace(/^l /, "left ") });
+    for (const id of Object.keys(STN)) { const c = STN[id], n = id.slice(1), g = s("g", { class: "sf-c", tabindex: "0", role: "button", "aria-label": "the " + c.l.toLowerCase().replace(/^r /, "right ").replace(/^l /, "left ") + " station" });
       g.append(s("circle", { cx: c.x, cy: c.y, r: 9, class: "sf-body" }), T({ x: c.x, y: c.y + 3, class: "sf-num" }, n), T(Object.assign({ x: c.lx, y: c.ly, class: "sf-lab" }, c.a ? { style: "text-anchor:" + c.a } : {}), c.l));
       svg.append(g); hook(g, id); } }
   function drawPanel() { const P = pn(), add = (el) => (svg.append(el), el), used = new Set(list().flatMap((x) => ids(x.c)));
@@ -297,9 +297,9 @@ export function mount(host, opts = {}) {
     btns.append(nb("Start over", reset, "btn ghost"), nb(mode === "practice" ? "Show me" : "Skip", () => { if (mode === "practice") render(null, 2); else { missed.push(it.t); tries = 0; i++; if (i >= L.length) done = true; render(); } }, "btn ghost")); }
   // The card keeps the height of its tallest possible content (both panels, every step, the finish), so the buttons never move.
   function fitCard() { const L = ["r", "g"].flatMap((p) => allSteps(p)), keep = card.innerHTML; card.style.minHeight = "0"; let mx = 0;
-    for (const it of L) { card.innerHTML = `<span class="label">Step 10 of 25 · ${esc(PHF[it.p])}</span>${itemHtml(it)}<p class="sf-why">${rich(it.w)}</p>`; mx = Math.max(mx, card.offsetHeight);
-      card.innerHTML = `<span class="label">Step 10 of 25 · ${esc(PHF[it.p])}</span><p class="sf-item">From memory: tap the next control.</p><p class="sf-ok">✓ ${esc(it.t)} <span class="sf-why">${rich(it.w)}</span></p>`; mx = Math.max(mx, card.offsetHeight); }
-    card.innerHTML = `<span class="label">Flow complete · 15 of 25 first try · 99 s</span><p class="sf-item">Now verify with the printed checklist.</p><p class="sf-why">Walk it again with the POH checklist in hand and read every item at each station. Missed: Mixture, Fuel pump, Magnetos.</p>`; mx = Math.max(mx, card.offsetHeight);
+    for (const it of L) { card.innerHTML = `<span class="label">Step 10 of 25 · ${esc(PHF[it.p])}</span>${itemHtml(it)}<p class="sf-why">${rich(it.w)}</p>`; mx = Math.max(mx, Math.ceil(card.getBoundingClientRect().height));
+      card.innerHTML = `<span class="label">Step 10 of 25 · ${esc(PHF[it.p])}</span><p class="sf-item">From memory: tap the next control.</p><p class="sf-ok">✓ ${esc(it.t)} <span class="sf-why">${rich(it.w)}</span></p>`; mx = Math.max(mx, Math.ceil(card.getBoundingClientRect().height)); }
+    card.innerHTML = `<span class="label">Flow complete · 15 of 25 first try · 99 s</span><p class="sf-item">Now verify with the printed checklist.</p><p class="sf-why">Walk it again with the POH checklist in hand and read every item at each station. Missed: Mixture, Fuel pump, Magnetos.</p>`; mx = Math.max(mx, Math.ceil(card.getBoundingClientRect().height));
     card.innerHTML = keep; card.style.minHeight = mx + "px"; }
   let rz = 0; const onRz = () => { clearTimeout(rz); rz = setTimeout(fitCard, 150); }; addEventListener("resize", onRz); F.on(() => { clearTimeout(rz); removeEventListener("resize", onRz); });
   function setMode(m) { mode = m; reset(); }
