@@ -1206,3 +1206,42 @@ html.locked #gate { display: flex; }
 .kt-row b { font-variant-numeric: tabular-nums; }
 .kt-row.miss b { color: var(--warn, #f5a524); }
 @media (max-width: 420px) { .kt-sum { gap: 8px; } .kt-sum > div { padding: 10px; } .kt-sum b { font-size: 22px; } }
+/* Engine-start flow trainer (startflow): phases strip, simplified panel, a fixed-height card and a fixed button row */
+.viz.startflow .stage { aspect-ratio: auto; min-height: 0; display: block; touch-action: auto; }
+.sf-wrap { padding: 12px clamp(12px, 3vw, 28px) 16px; display: flex; flex-direction: column; gap: 10px; }
+.sf-phases { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.sf-ph { border: 1px solid var(--line); border-radius: 8px; padding: 6px 6px 5px; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.sf-pn { font: 600 13px/1.2 var(--sans); color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sf-pc { font: 500 10.5px/1.3 var(--mono); color: var(--ink2); letter-spacing: .04em; white-space: nowrap; }
+.sf-ph.past .sf-pn { color: var(--ink); }
+.sf-ph.cur { border-color: var(--acc); }
+.sf-ph.cur .sf-pn, .sf-ph.cur .sf-pc { color: var(--acc); }
+.sf-ph.skip { opacity: .45; }
+.sf-ph.skip .sf-pn { text-decoration: line-through; }
+.sf-panel { width: 100%; height: auto; display: block; border: 1px solid var(--line); border-radius: 12px; background: #0d0d0f; }
+.sf-panel .sf-faint { fill: none; stroke: rgba(242,241,236,.22); stroke-width: 1; }
+.sf-panel .sf-edge { stroke: rgba(242,241,236,.5); stroke-width: 1.2; }
+.sf-panel .sf-dim { fill: rgba(242,241,236,.3); font: 500 9px var(--mono); text-anchor: middle; letter-spacing: .1em; }
+.sf-panel .sf-c { cursor: pointer; outline: none; }
+.sf-panel .sf-body { fill: #111113; stroke: #F2F1EC; stroke-width: 1.1; transition: stroke .15s, fill .15s; }
+.sf-panel .sf-mark { fill: none; stroke: #F2F1EC; stroke-width: 1.1; }
+.sf-panel .sf-hit { fill: transparent; stroke: none; }
+.sf-panel .sf-tick { stroke: rgba(242,241,236,.25); stroke-width: .8; }
+.sf-panel .sf-lab { fill: rgba(242,241,236,.75); font: 500 8px var(--mono); text-anchor: middle; letter-spacing: .04em; }
+.sf-panel.nolab .sf-lab, .sf-panel.nolab .sf-tick { visibility: hidden; }
+.sf-panel .sf-c.was .sf-body { stroke: rgba(59,130,246,.55); }
+.sf-panel .sf-c.on .sf-body { fill: rgba(59,130,246,.28); stroke: #3B82F6; stroke-width: 2; }
+.sf-panel .sf-c.on .sf-mark { stroke: #3B82F6; }
+.sf-panel .sf-c.on .sf-lab { fill: #3B82F6; font-weight: 700; }
+.sf-panel .sf-c.bad .sf-body { stroke: #D9493E; }
+.sf-panel .sf-c:focus-visible .sf-body { stroke-dasharray: 2 2; }
+.sf-panel .sf-path { stroke: #3B82F6; stroke-width: 1.4; stroke-dasharray: 4 3; opacity: .8; }
+.sf-panel .sf-arrhead { fill: #3B82F6; }
+.sf-card { min-height: 128px; border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 4px; }
+.sf-card p { margin: 0; }
+.sf-item { font: 600 17px/1.35 var(--sans); color: var(--ink); }
+.sf-why, .sf-ok { font-size: 15px; line-height: 1.45; color: var(--ink2); }
+.sf-ok { color: var(--ink); }
+.sf-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sf-btns .btn { justify-content: center; min-height: 46px; }
+@media (max-width: 420px) { .sf-card { min-height: 150px; } .sf-item { font-size: 16px; } }
