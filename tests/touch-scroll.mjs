@@ -27,6 +27,11 @@ if (!process.argv.includes("--audit-only")) {
   const pt = await pg.evaluate(() => { const st = document.querySelector(".viz.chairfly .stage"), R = st.getBoundingClientRect();
     for (let y = R.top + 20; y < Math.min(R.bottom, innerHeight) - 20; y += 12) for (let x = R.right - 20; x > R.left + 20; x -= 12) { const e = document.elementFromPoint(x, y); if (e && !e.closest("button,a,input,[role=slider]")) return [x, y]; } return null; });
   ok(!!pt, "Before start: found blank area in the chair-fly visual"); if (pt) ok((await swipeFrom(pt[0], pt[1])) > 100, `Before start: swipe on blank area (${pt.map(Math.round)}) scrolls the page`);
+  // GL1 engine-start flow: swipe on the panel picture (on a control and between controls) scrolls the page
+  await open("#/lesson/gl1/ground", ".viz.startflow .sf-panel");
+  r = await pg.locator(".viz.startflow .sf-panel").boundingBox(); ok((await swipeFrom(r.x + r.width * 0.42, r.y + r.height * 0.4)) > 100, "GL1 start flow: swipe on the panel scrolls the page");
+  await open("#/lesson/gl1/ground", ".viz.startflow .sf-panel");
+  r = await pg.locator('.viz.startflow .sf-c[aria-label="the throttle"]').boundingBox(); ok((await swipeFrom(r.x + r.width / 2, r.y + r.height / 2)) > 100, "GL1 start flow: swipe starting on a control scrolls the page");
   // Pitot-static trainer gauges
   await open("#/lesson/gl2/pitot", ".viz.px .stage");
   r = await pg.locator(".viz.px .stage").boundingBox(); ok((await swipeFrom(r.x + r.width / 2, r.y + r.height * 0.3)) > 100, "GL2 pitot-static: swipe on the gauges scrolls the page");
