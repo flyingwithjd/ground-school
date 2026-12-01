@@ -1,11 +1,11 @@
 // Accident-lesson library (#/accidents, #/accidents/<id>): real NTSB final reports retold generically (no names, registrations
 // or airports), each with the NTSB's probable cause quoted, where the chain could have been broken (FAA-cited), and links to
 // the course pages that teach it. Lesson pages listed in a case's "at" link back here. Static page, no animation.
-import { h, esc } from "../core/util.js?v=1aa953d9b1";
-import { rich, autoTerms } from "../core/rich.js?v=1aa953d9b1";
-import { ACCIDENTS, ACC_AT } from "../../data/accidents.js?v=1aa953d9b1";
-import { pagesOf } from "../core/flow.js?v=1aa953d9b1";
-import { LESSONS } from "../../data/index.js?v=1aa953d9b1";
+import { h, esc } from "../core/util.js?v=9ad0442ecc";
+import { rich, autoTerms } from "../core/rich.js?v=9ad0442ecc";
+import { ACCIDENTS, ACC_AT } from "../../data/accidents.js?v=9ad0442ecc";
+import { pagesOf } from "../core/flow.js?v=9ad0442ecc";
+import { LESSONS } from "../../data/index.js?v=9ad0442ecc";
 const pgName = (x) => { const [l, s] = x.split("/"), pg = pagesOf(l).find((q) => q.id === s), L = LESSONS[l]; return `${L ? L.code || l.toUpperCase() : l} · ${pg ? String(pg.title || pg.label).split(" · ")[0] : s}`; };
 const meta = (a) => `${a.year} · ${esc(a.state)} · ${esc(a.type)} · ${esc(a.hurt)}`;
 const NOTE = `These are real accidents, taken from the NTSB's final reports and retold without names, registration numbers or airports. Each one is here so the rest of us can learn from it. Read them with respect for the people involved and their families.`;
