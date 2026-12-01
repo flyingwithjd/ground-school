@@ -6,10 +6,10 @@
 //   Recall   no labels and no hints: tap the controls from memory, scored at the end.
 // It ends with "flow, then verify with the printed checklist" (AFH 1, AC 120-71B 5.1.2). Warm engine skips Prime (POH note).
 // Static: draws only on a tap (no animation loop). Sources: C172S POH 4 (round-gauge and NAV III), AFH 1 and 2, PHAK 2.
-import { frame, chips, row } from "./base.js?v=d1f1b37244";
-import { h, s, esc } from "../core/util.js?v=d1f1b37244";
-import { rich } from "../core/rich.js?v=d1f1b37244";
-import { DRILLS } from "./chairfly.js?v=d1f1b37244";
+import { frame, chips, row } from "./base.js?v=1aa953d9b1";
+import { h, s, esc } from "../core/util.js?v=1aa953d9b1";
+import { rich } from "../core/rich.js?v=1aa953d9b1";
+import { DRILLS } from "./chairfly.js?v=1aa953d9b1";
 const T = (attrs, str) => { const e = s("text", attrs); e.textContent = str; return e; };
 const PH = ["Set up", "Prime", "Start", "After start"];
 // [control, phase, why] for each POH item, in order (text comes from DRILLS.start)

@@ -3,14 +3,14 @@
 // areas of operation whose tasks its page teaches (data/acspages.js), and each area gets a share of the 60 from our estimate of
 // the real test's emphasis (W below; JD approved weighting toward Area I, Dec 2026). About 11 FAA figure questions per test.
 // Only pages you have read are asked (as in every check). Static page, no animation.
-import { h, esc, shuffle } from "../core/util.js?v=d1f1b37244";
-import { S, save } from "../core/store.js?v=d1f1b37244";
-import { QUESTIONS } from "../../data/index.js?v=d1f1b37244";
-import { ACS_AREAS } from "../../data/acs.js?v=d1f1b37244";
-import { TP } from "../../data/acspages.js?v=d1f1b37244";
-import { reachedSet, isReached } from "../core/progress.js?v=d1f1b37244";
-import { session } from "./quiz.js?v=d1f1b37244";
-import { autoTerms } from "../core/rich.js?v=d1f1b37244";
+import { h, esc, shuffle } from "../core/util.js?v=1aa953d9b1";
+import { S, save } from "../core/store.js?v=1aa953d9b1";
+import { QUESTIONS } from "../../data/index.js?v=1aa953d9b1";
+import { ACS_AREAS } from "../../data/acs.js?v=1aa953d9b1";
+import { TP } from "../../data/acspages.js?v=1aa953d9b1";
+import { reachedSet, isReached } from "../core/progress.js?v=1aa953d9b1";
+import { session } from "./quiz.js?v=1aa953d9b1";
+import { autoTerms } from "../core/rich.js?v=1aa953d9b1";
 export const KT = { n: 60, minutes: 120, pass: 0.7, title: "FAA-style knowledge test" };
 // Target questions per area out of 60: our estimate, not an FAA number. The written test leans heavily on Area I (regulations,
 // weather, airspace, performance and W&B, aeromedical, ADM) and navigation, and much less on flight maneuvers. Page -> its areas.
