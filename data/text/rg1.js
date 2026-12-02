@@ -10,7 +10,7 @@ export default {
 <p><b>Endorsement.</b> Your logbook gets an endorsement for the make and model from an instructor who trained you within the last 90 days. It must be renewed every 90 days. Night solo needs its own training and endorsement. <span class="src">61.87(n), (o), (p)</span></p>`,
       kdr: { k: "Solo requirements and endorsements.", d: "Check that your endorsements are current.", r: "Proficiency versus currency.", codes: ["PA.I.A.K1", "PA.I.A.K2", "PA.I.A.R1"] } },
     { id: "lim", label: "Limits · 14 CFR 61.89", title: "What a student can't do",
-      body: `<p>Tap each item. In Recall mode, say the item before you tap it. <span class="src">14 CFR 61.89(a)</span></p>`,
+      body: `<p>Read each limit a student pilot in command may not do. Switch to Practice and put them in order. <span class="src">14 CFR 61.89(a)</span></p>`,
       viz: { type: "mnemo", opts: { set: "limits" } },
       body2: `<p>On a solo cross-country, carry your logbook and your student pilot certificate. The FAA, the NTSB and law enforcement may ask to see them. <span class="src">14 CFR 61.51(i)</span></p>`,
       kdr: { k: "Student privileges and limitations.", d: "Plan flights that stay within your limits.", r: "Flying outside your endorsed limits.", codes: ["PA.I.A.K2", "PA.I.A.K4", "PA.I.A.R1"] } },

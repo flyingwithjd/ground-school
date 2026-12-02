@@ -1,7 +1,7 @@
 // Memory drills: Learn is a clean list (each item plus why). Practice is tap-the-items-in-order, with feedback.
 // Letter sets show the actual acronym; numbered or named lists do not pretend to be a mnemonic. HTML only; every set is cited.
-import { frame, chips } from "./base.js?v=1fa5c338d0";
-import { h, esc, shuffle } from "../core/util.js?v=1fa5c338d0";
+import { frame, chips } from "./base.js?v=30088bfdf4";
+import { h, esc, shuffle } from "../core/util.js?v=30088bfdf4";
 export const SETS = {
   handprop: { list: true, name: "Hand propping", what: "Steps and safeguards, in order", src: "AFH 2", items: [
     ["1", "Assume the ignition is on", "A faulty magneto switch can read OFF and still let the engine fire."],
@@ -162,8 +162,8 @@ export function mount(host, opts = {}) {
       }
     }
     const tip = list
-      ? "Learn each item and the reason behind it."
-      : "A mnemonic is a memory aid, not the rule itself. Learn the reason behind each letter.";
+      ? (practice ? "Put them in order, then confirm the details with the source below." : "Learn each item and the reason behind it.")
+      : (practice ? "A mnemonic is a memory aid, not the rule itself. The source below is the authority." : "A mnemonic is a memory aid, not the rule itself. Learn the reason behind each letter.");
     F.explain(`${tip} <span class="src">${esc(S.src)}</span>`);
   }
   if (keys.length > 1) chips(F.ctrl, keys.map((k) => [k, SETS[k].name]), key, (v) => { key = v; practice = false; resetPractice(); }, { label: "Set" });

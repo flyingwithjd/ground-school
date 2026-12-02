@@ -100,7 +100,7 @@ export default {
 <p>The same problem can rate differently depending on context. The PHAK's example is a cabin door popping open: minor on a clear VFR day, serious in IMC with a new clearance coming. <span class="src">PHAK 2</span></p>`,
       kdr: { k: "Analytical (DECIDE) and automatic decision-making.", d: "Pick the right model for the time available.", r: "Acting before detecting the real problem.", codes: ["PA.I.H.K4"] } },
     { id: "pit", label: "Operational pitfalls · PHAK 2, Fig 2-15", title: "Traps that catch experienced pilots",
-      body: `<p>The PHAK lists classic behavioral traps. Experienced pilots fall into them most, because they want to finish as planned, please passengers and meet schedules. Tap each one, then try recalling the list. <span class="src">PHAK 2</span></p>`,
+      body: `<p>The PHAK lists classic behavioral traps. Experienced pilots fall into them most, because they want to finish as planned, please passengers and meet schedules. Read each trap and why it happens, then switch to Practice and put the list in order. <span class="src">PHAK 2</span></p>`,
       viz: { type: "mnemo", opts: { set: "pitfalls" } },
       body2: `<p>Examiners like scenario questions such as "the ceiling's lowering, you're 20 minutes from home and your passenger has a dinner reservation". Name the pitfall (get-there-itis, scud running, continued VFR into IMC), then give your alternative. <span class="src">PHAK 2</span></p>`,
       kdr: { k: "Operational pitfalls.", d: "Name the pitfall in a scenario and the way out.", r: "Scud running and continued VFR into IMC.", codes: ["PA.I.H.K4", "PA.I.D.R4"] } },

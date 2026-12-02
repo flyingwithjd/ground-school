@@ -1,7 +1,7 @@
 export default {
   sections: [
     { id: "eq", label: "Equipment · 14 CFR 91.205", title: "Day: ATOMATOFLAMES. Night: FLAPS.",
-      body: `<p>For day VFR, 91.205(b) lists the required instruments and equipment. Night VFR adds 91.205(c). Several items apply only to some airplanes, like manifold pressure for altitude engines or a gear indicator for retractable gear. Tap through both lists. <span class="src">14 CFR 91.205</span></p>`,
+      body: `<p>For day VFR, 91.205(b) lists the required instruments and equipment. Night VFR adds 91.205(c). Several items apply only to some airplanes, like manifold pressure for altitude engines or a gear indicator for retractable gear. Use the buttons to switch between the two lists, and read each item. <span class="src">14 CFR 91.205</span></p>`,
       viz: { type: "mnemo", opts: { sets: ["atomato", "flaps"] } },
       body2: `<p>If something isn't working and it isn't on these lists, you still need a legal way to fly without it: an approved MEL, or the inoperative-equipment rules. Ask your CFI how your school handles this. <span class="src">ACS PA.I.B.K3a</span></p>`,
       kdr: { k: "Equipment requirements for day and night VFR.", d: "Determine whether required equipment works.", r: "Inoperative equipment.", codes: ["PA.I.B.K3", "PA.I.B.K3a", "PA.II.B.R2"] } },

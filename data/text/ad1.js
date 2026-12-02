@@ -1,7 +1,7 @@
 export default {
   sections: [
     { id: "fit", label: "IMSAFE · PHAK Ch 2", title: "Are you fit to fly?",
-      body: `<p>You're one of the risk factors in every flight. Before each one, run IMSAFE. Tap each letter, then switch to Recall and say them from memory. <span class="src">PHAK Ch 2</span></p>
+      body: `<p>You're one of the risk factors in every flight. Before each one, run IMSAFE. Read what each letter stands for, then switch to Practice and put them in order from memory. <span class="src">PHAK Ch 2</span></p>
 <p>Ask yourself each question. Illness: am I sick? Medication: am I taking any medicine that might affect my judgment or make me drowsy? Stress: am I under pressure from work, or worried about money, health or family? Alcohol: have I been drinking within 8 hours? Within 24 hours? Alcohol also makes you more prone to disorientation and [[hypoxia|Hypoxia]]. Fatigue: am I tired and not adequately rested? Emotion: am I emotionally upset? <span class="src">PHAK Ch 2</span></p>`,
       viz: { type: "mnemo", opts: { set: "imsafe" } },
       kdr: { k: "Stress, fatigue and alcohol effects.", d: "Perform a self-assessment.", r: "Aeromedical issues.", codes: ["PA.I.H.K1g", "PA.I.H.K1h", "PA.I.H.S2", "PA.I.H.R1"] } },

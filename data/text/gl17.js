@@ -43,7 +43,7 @@ export default {
       kdr: { k: "Hypoxia symptoms, TUC, 91.211, and AIM recommendations.", d: "Recognize and correct hypoxia; plan oxygen.", r: "Euphoria hides the problem; night flying above 5,000 ft.", codes: ["PA.I.H.K1a", "PA.I.H.R1", "PA.I.H.S1"] } },
 
     { id: "types", label: "Four kinds of hypoxia · PHAK 17", title: "Same symptom, four causes",
-      body: `<p>The PHAK sorts hypoxia by where the oxygen supply breaks down. Tap each one. <span class="src">PHAK 17</span></p>`,
+      body: `<p>The PHAK sorts hypoxia by where the oxygen supply breaks down. Read each type and what causes it. <span class="src">PHAK 17</span></p>`,
       viz: { type: "mnemo", opts: { set: "hypoxia" } },
       body2: `<p>The same pilot can stack them: a smoker (hypemic, from CO) who had a drink last night (histotoxic) and flies at 10,000 ft (hypoxic) reaches a high physiological altitude well below the 12,500 ft rule. Smoking at sea level can produce effects similar to flying at <strong>8,000 ft</strong>. <span class="src">PHAK 17</span></p>`,
       kdr: { k: "Hypoxic, hypemic, stagnant and histotoxic hypoxia.", d: "Identify the type from a cause.", r: "Underestimating how factors add up.", codes: ["PA.I.H.K1a"] } },
