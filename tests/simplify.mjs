@@ -16,7 +16,9 @@ const BAN = /study plan|test date|minutes a day|min a day|daily goal|goal settin
   ok(await pg.evaluate(() => [...document.querySelectorAll("main a.btn, main button")].filter((e) => e.offsetParent).length) <= 3, "home has at most 3 buttons");
   if (shots) await pg.screenshot({ path: shots + "/home-new.png" });
   await pg.goto(BASE + "#/tools"); await pg.waitForTimeout(700); t = await text(pg);
-  ok(!/Test your knowledge|FAA-style|Stage check|Pre-solo|Figure practice/i.test(t), "Tools: no test tiles before the first lesson");
+  ok(/FAA-style/i.test(t) && /Unlocks after your first lesson/i.test(t), "Tools: FAA-style test is visible and locked before the first lesson");
+  const k = await pg.locator("#ktest-tile"); ok((await k.count()) === 1 && /lesson/i.test(await k.getAttribute("href")), "Tools: locked FAA-style tile goes to the next lesson, not the test");
+  ok((await pg.locator("#tools-practice .cell.locked").count()) >= 6, "Tools: practice tiles are locked before the first lesson");
   for (const r of ["#/ktest", "#/sim", "#/check/s1"]) { await pg.goto(BASE + r); await pg.waitForTimeout(600); ok(/Finish a lesson first/i.test(await text(pg)), `${r} is gated: Finish a lesson first`); }
   await pg.goto(BASE + "#/course"); await pg.waitForTimeout(700); ok((await pg.locator("main a.btn, main button").filter({ hasText: /Pre-solo|knowledge test/i }).count()) === 0, "Find a Lesson: no test button before the first lesson");
   ok((await pg.locator("#cf-stage").count()) === 0 && (await pg.locator(".finder .chip").count()) > 3, "Find a Lesson: subject buttons only");
@@ -34,6 +36,8 @@ const BAN = /study plan|test date|minutes a day|min a day|daily goal|goal settin
   ok(await pg.evaluate(() => [...document.querySelectorAll("main a.btn, main button")].filter((e) => e.offsetParent).length) <= 4, "home with progress: at most 4 buttons");
   if (shots) await pg.screenshot({ path: shots + "/home-progress.png" });
   await pg.goto(BASE + "#/tools"); await pg.waitForTimeout(700); t = await text(pg); ok(/FAA-style/i.test(t) && /Figure practice/i.test(t), "Tools: tests appear after a finished lesson");
+  ok((await pg.locator("#ktest-tile").getAttribute("href")) === "#/ktest", "Tools: unlocked FAA-style tile goes to the test");
+  ok((await pg.locator("#tools-practice .cell.locked").count()) === 0, "Tools: no locked practice tiles after a finished lesson");
   // blind spots page
   await pg.goto(BASE + "#/map"); await pg.waitForTimeout(800); t = await text(pg); ok(!/Never seen/i.test(t), "Blind spots: no 'Never seen'"); ok(!!(await pg.$("#up-next")), "Blind spots: one gentle Up next card"); ok(!!(await pg.$("#blind-open")), "Blind spots: missed-questions card");
   const topics = await pg.evaluate(() => document.querySelectorAll("main .tile, main .cell").length); ok(topics < 30, "Blind spots: short page (" + topics + " tiles)");
