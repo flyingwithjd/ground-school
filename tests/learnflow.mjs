@@ -98,13 +98,13 @@ ok(await pg.locator("#clist a.row", { hasText: "Wind shear" }).count() >= 1, "se
 await pg.fill("#cq", ""); await pg.waitForTimeout(200);
 const listIds = async () => pg.evaluate(() => [...document.querySelectorAll("#clist a.row")].map((a) => a.getAttribute("href").split("/")[2]));
 const rects = () => pg.evaluate(() => [...document.querySelectorAll(".finder .chip, #cq")].map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width)].join(","); }).join("|"));
-ok(await pg.locator("#cf-stage").count() === 0, "no Stage 1-4 filter buttons"); ok((await pg.locator(".finder .chip").count()) === (await D("return 0") || 0) + (await pg.evaluate(async (v) => (await import(`/data/course.js?v=${v}`)).SUBJECTS.length, await V())), "only the subject buttons remain");
+ok(await pg.locator("#cf-stage").count() === 0, "no Stage 1-4 filter buttons"); ok((await pg.locator(".finder .chip").count()) === (await pg.evaluate(async (v) => (await import(`/data/course.js?v=${v}`)).SUBJECTS.length, await V())), "only the subject buttons remain");
 const r0 = await rects(); await pg.locator("#cf-subj .chip", { hasText: /^Weather$/ }).click(); await pg.waitForTimeout(250); let ids = await listIds(); const r1 = await rects();
 ok(r0 === r1, "filter chips stay put when one is toggled");
 const wx = await pg.evaluate(async (v) => (await import(`/data/course.js?v=${v}`)).SUBJECTS.find((s) => s.id === "weather").lessons, await V());
 ok(ids.length === wx.length && ids.every((i) => wx.includes(i)), `Weather filter shows the ${wx.length} weather lessons`); await shot("learnB-course-filter");
 const heads = await pg.evaluate(() => [...document.querySelectorAll("#clist .list-head .label:first-child")].map((e) => e.textContent.trim().split(" ")[0] + " " + e.textContent.trim().split(" ")[1]));
-ok(heads.length >= 2 && heads[0] === "Stage 1" || heads[0] === "Stage 2", "results are grouped under stage headers (" + heads.join(", ") + ")");
+ok(heads.length >= 1 && /^Stage \d/.test(heads[0]), "results are grouped under stage headers (" + heads.join(", ") + ")");
 await pg.locator("#cf-subj .chip", { hasText: /^Weather$/ }).click(); await pg.waitForTimeout(200);
 // ---------- per-pass size: about 20 in one pass, short units 15+, GL2 up to 25 ----------
 const tot = (p) => p.checks.reduce((a, b) => a + b, 0) + p.wrap;

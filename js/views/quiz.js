@@ -17,7 +17,11 @@ export function session(host, opts) {
   const exam = mode === "exam"; let i = 0; const q = [...new Set(queue)].filter((id) => !seen.has(id)); const results = []; let t0 = Date.now(), timerI = null;
   const base = count ? count.base : 0, total = count ? count.total : q.length;
   const wrap = h("div", { class: "quiz" }); host.append(wrap);
-  const top = h("div", { class: "qhead" }); const lab = h("span", { class: "label" }, label || title); const right = h("span", { class: "label" }); top.append(lab, right);
+  const top = h("div", { class: "qhead" }); const lab = h("span", { class: "label" }, label || title); const right = h("span", { class: "label" });
+  // "End session" lives in the top corner, far from Next, and asks for a second tap, so it can't end a session by accident.
+  const endBtn = h("button", { class: "qend", type: "button" }, exam ? "Stop and grade" : "End session"); let endT = 0;
+  endBtn.onclick = () => { if (endBtn.dataset.sure) { clearTimeout(endT); finish(); return; } endBtn.dataset.sure = "1"; endBtn.textContent = "Tap again to end"; endT = setTimeout(() => { delete endBtn.dataset.sure; endBtn.textContent = exam ? "Stop and grade" : "End session"; }, 3000); };
+  top.append(lab, h("span", { class: "qright" }, right, endBtn));
   const bar = h("div", { class: "progress-line" }, h("i", { style: "width:0" })); const body = h("div"); wrap.append(top, bar, body);
   if (exam && minutes) { timerI = setInterval(() => { const left = minutes * 60e3 - (Date.now() - t0); if (left <= 0) { clearInterval(timerI); toast("Time. Grading what you finished."); finish(); return; } const m = Math.floor(left / 6e4), s = Math.floor((left % 6e4) / 1e3); right.textContent = `${m}:${String(s).padStart(2, "0")} left`; }, 500); }
   const keyH = (e) => { if (!body.isConnected) return document.removeEventListener("keydown", keyH); const n = KEYS.indexOf(e.key.toUpperCase()); const idx = /^[1-7]$/.test(e.key) ? +e.key - 1 : n; const ch = body.querySelectorAll(".choice:not([disabled])"); if (idx >= 0 && ch[idx] && !e.metaKey && !e.ctrlKey && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) { ch[idx].click(); } else if (e.key === "Enter") { const b = body.querySelector("[data-primary]:not([disabled])"); if (b && document.activeElement.tagName !== "BUTTON") { e.preventDefault(); b.click(); } } };
@@ -35,8 +39,7 @@ export function session(host, opts) {
   function scheduleNote(r, ok, guessed) { const back = `back ${fmtDue(r.due)}`; return !ok ? `Blind spot · ${back}` : guessed ? `${guessed === true ? "Guessed" : guessed} · ${back}` : `Next review ${fmtDue(r.due)}`; }
   function verdict(it, ok, r, extraHtml = "", guessed = false) { if (exam) return next();
     const v = h("div", { class: "verdict", "aria-live": "polite" }); v.innerHTML = `<div class="big">${ok ? "Correct." : "Not quite."}</div>${extraHtml}<div class="prose"><p>${rich(it.why || "")}</p>${it.src ? `<p class="src">${esc(it.src)}</p>` : ""}</div><p class="label">${esc(scheduleNote(r, ok, guessed))}</p>`; autoTerms(v.querySelector(".prose"));
-    const nb = h("button", { class: "btn pri arrow", "data-primary": "", type: "button" }, i + 1 >= q.length ? "Finish" : "Next"); nb.onclick = next; v.append(h("div", { class: "btns mt" }, nb, quitBtn())); body.append(v); nb.focus({ preventScroll: true }); v.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
-  function quitBtn() { const b = h("button", { class: "btn ghost", type: "button" }, exam ? "Stop and grade" : "End session"); b.onclick = () => finish(); return b; }
+    const nb = h("button", { class: "btn pri arrow", "data-primary": "", type: "button" }, i + 1 >= q.length ? "Finish" : "Next"); nb.onclick = next; v.append(h("div", { class: "btns mt" }, nb)); body.append(v); nb.focus({ preventScroll: true }); v.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
   function mc(it) {
     body.append(h("p", { class: "qtext" })); body.lastChild.innerHTML = rich(it.q);
     if (it.img) { const f = h("div", { class: "mb" }); f.innerHTML = it.img; body.append(f); }
@@ -46,8 +49,8 @@ export function session(host, opts) {
     body.append(list);
     const useConf = true;   // confidence is asked on every answer, timed checks included (no feedback there until the end)
     const confBox = h("div", { class: "conf", hidden: true }); const check = h("button", { class: "btn pri", type: "button", "data-primary": "", disabled: true }, exam ? "Next" : "Check");
-    if (useConf) { confBox.append(h("span", { class: "label" }, "How sure are you?")); const cc = h("div", { class: "chips" }); Object.entries(CONF).forEach(([k, v]) => { const b = h("button", { class: "chip", type: "button" }, v.label); b.onclick = () => submit(k); cc.append(b); }); confBox.append(cc); body.append(confBox); if (exam) body.append(h("div", { class: "btns mt" }, quitBtn())); }
-    else { confBox.append(h("div", { class: "btns" }, check, quitBtn())); body.append(confBox); check.onclick = () => submit(null); }
+    if (useConf) { confBox.append(h("span", { class: "label" }, "How sure are you?")); const cc = h("div", { class: "chips" }); Object.entries(CONF).forEach(([k, v]) => { const b = h("button", { class: "chip", type: "button" }, v.label); b.onclick = () => submit(k); cc.append(b); }); confBox.append(cc); body.append(confBox); }
+    else { confBox.append(h("div", { class: "btns" }, check)); body.append(confBox); check.onclick = () => submit(null); }
     function submit(conf) { if (sel == null) return; const ok = sel === it.a; const { r } = record(it, ok, conf, null, sel); confBox.remove(); btns.forEach((b, n) => { b.disabled = true; const k = order[n]; if (k === it.a) b.classList.add("right"); else if (k === sel) b.classList.add("wrong"); else b.classList.add("mute"); });
       if (exam) return next(); verdict(it, ok, r, "", ok && conf === "guess"); }
   }
@@ -61,11 +64,11 @@ export function session(host, opts) {
     const go = (conf) => { const ok = items.every((o, n) => o.k === n); const { r } = record(it, ok, conf, null, items.map((o) => o.k)); [...list.children].forEach((row, n) => { row.classList.add(items[n].k === n ? "ok" : "bad"); row.querySelectorAll("button").forEach((b) => (b.disabled = true)); }); ctl.remove();
       verdict(it, ok, r, ok ? "" : `<ol class="prose mt">${it.items.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>`, ok && conf === "guess"); };
     const ctl = h("div", { class: "conf" });
-    if (useConf) { ctl.append(h("span", { class: "label" }, "How sure are you?")); const cc = h("div", { class: "chips" }); Object.entries(CONF).forEach(([k, v]) => { const b = h("button", { class: "chip", type: "button" }, v.label); b.onclick = () => go(k); cc.append(b); }); ctl.append(cc); if (exam) ctl.append(h("div", { class: "btns mt" }, quitBtn())); }
+    if (useConf) { ctl.append(h("span", { class: "label" }, "How sure are you?")); const cc = h("div", { class: "chips" }); Object.entries(CONF).forEach(([k, v]) => { const b = h("button", { class: "chip", type: "button" }, v.label); b.onclick = () => go(k); cc.append(b); }); ctl.append(cc); }
     else { const b = h("button", { class: "btn pri", type: "button", "data-primary": "" }, "Check order"); b.onclick = () => go(null); ctl.append(h("div", { class: "btns" }, b)); }
     body.append(ctl);
   }
-  function finish() { destroy(); bar.firstChild.style.width = "100%"; body.innerHTML = ""; right.textContent = "";
+  function finish() { destroy(); clearTimeout(endT); endBtn.remove(); bar.firstChild.style.width = "100%"; body.innerHTML = ""; right.textContent = "";
     const firstTry = new Map(); results.forEach((r) => { if (!firstTry.has(r.id)) firstTry.set(r.id, r); }); const fr = [...firstTry.values()];
     const total = exam ? q.length : fr.length; const correct = fr.filter((r) => r.ok).length; const sc = total ? correct / total : 0;
     const el = h("div", { class: "verdict" }); const pass = sc >= passMark; onFinish && onFinish({ correct, total, score: sc });
@@ -97,7 +100,7 @@ export function session(host, opts) {
     if (nx.length) { const k = h("button", { class: "btn pri arrow", type: "button", "data-primary": "" }, `Keep going · ${nx.length} more`); k.onclick = () => { host.innerHTML = ""; session(host, { ...opts, queue: nx, seen, mode: mode === "ahead" ? "learn" : mode, count: count ? { base: base + results.length, total } : null }); }; b.append(k); }
     if (all) { const a = h("button", { class: "btn" + (nx.length ? "" : " pri"), type: "button" }, all.label); a.onclick = () => { host.innerHTML = ""; all.start(); }; b.append(a); }
     const d = h("button", { class: "btn" + (nx.length || all ? " ghost" : " pri"), type: "button" }, afterSession ? "Done" : "Back"); d.onclick = () => onExit && onExit(); b.append(d); return b; }
-  if (!q.length) { body.innerHTML = `<h3>Nothing due here right now.</h3><p class="dim mt">${intro || "Everything in this set is scheduled for later."}</p>`; body.append(opts.endButtons ? opts.endButtons({ correct: 0, total: 0, results: [] }) : nextButtons(false)); destroy(); return { destroy }; }
+  if (!q.length) { endBtn.remove(); body.innerHTML = `<h3>Nothing due here right now.</h3><p class="dim mt">${intro || "Everything in this set is scheduled for later."}</p>`; body.append(opts.endButtons ? opts.endButtons({ correct: 0, total: 0, results: [] }) : nextButtons(false)); destroy(); return { destroy }; }
   show(); return { destroy };
 }
 
