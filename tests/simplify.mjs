@@ -17,12 +17,13 @@ const BAN = /study plan|test date|minutes a day|min a day|daily goal|goal settin
   if (shots) await pg.screenshot({ path: shots + "/home-new.png" });
   await pg.goto(BASE + "#/tools"); await pg.waitForTimeout(700); t = await text(pg);
   ok(/FAA-style/i.test(t) && /#\/ktest/.test(await pg.locator("#ktest-tile").getAttribute("href") || ""), "Tools: FAA-style test is open before the first lesson");
-  ok((await pg.locator("#tools-practice .cell.locked").count()) === 0, "Tools: no locked practice tiles before the first lesson");
-  ok(!(await pg.locator("#tools-practice").innerText()).match(/Unlocks after/i), "Tools: no unlock notes");
-  ok((await pg.locator("#tools-practice a.cell[href='#/sim']").count()) === 1, "Tools: stage checks tile is open");
-  ok((await pg.locator("#tools-practice a.cell[href='#/figures']").count()) === 1, "Tools: figure practice tile is open");
-  ok((await pg.locator("#tools-practice a.cell[href='#/oral']").count()) === 1, "Tools: oral tile is open");
-  ok((await pg.locator("#tools-practice a.cell[href='#/presolo']").count()) === 1, "Tools: pre-solo tile is open");
+  ok((await pg.locator(".cell.locked, .tool-row.locked, .unlock").count()) === 0, "Tools: no locked items or unlock notes");
+  ok((await pg.locator("#tools-practice a[href='#/sim']").count()) === 1, "Tools: stage checks is in Practice");
+  ok((await pg.locator("#tools-practice a[href='#/figures']").count()) === 1, "Tools: figure practice is in Practice");
+  ok((await pg.locator("#tools-practice a[href='#/today']").count()) === 1, "Tools: quick practice is in Practice");
+  ok((await pg.locator("#tools-lookup a[href='#/oral']").count()) === 1, "Tools: oral is in Look things up");
+  ok((await pg.locator("#tools-lookup a[href='#/presolo']").count()) === 1, "Tools: pre-solo is in Look things up");
+  ok((await pg.locator("#tools-more a[href='#/settings']").count()) === 1, "Tools: settings is in More");
   await pg.goto(BASE + "#/"); await pg.waitForSelector("#begin"); ok(await pg.locator("a[href='#/ktest']").count(), "new-user home has a quiet practice-test link");
   await pg.goto(BASE + "#/sim"); await pg.waitForTimeout(700); t = await text(pg);
   ok(/Stage 1 check/i.test(t) && !/Finish a lesson first/i.test(t) && (await pg.locator("a[href='#/check/s1/written']").count()) > 0, "#/sim is open before the first lesson");
@@ -46,7 +47,8 @@ const BAN = /study plan|test date|minutes a day|min a day|daily goal|goal settin
   if (shots) await pg.screenshot({ path: shots + "/home-progress.png" });
   await pg.goto(BASE + "#/tools"); await pg.waitForTimeout(700); t = await text(pg); ok(/FAA-style/i.test(t) && /Figure practice/i.test(t), "Tools: tests still appear after a finished lesson");
   ok((await pg.locator("#ktest-tile").getAttribute("href")) === "#/ktest", "Tools: unlocked FAA-style tile goes to the test");
-  ok((await pg.locator("#tools-practice .cell.locked").count()) === 0, "Tools: no locked practice tiles after a finished lesson");
+  ok((await pg.locator(".cell.locked, .tool-row.locked, .unlock").count()) === 0, "Tools: no locked items after a finished lesson");
+  ok(/Last: 78%/.test(t), "Tools: last FAA-style score is on the featured card");
   // blind spots page
   await pg.goto(BASE + "#/map"); await pg.waitForTimeout(800); t = await text(pg); ok(!/Never seen/i.test(t), "Blind spots: no 'Never seen'"); ok(!!(await pg.$("#up-next")), "Blind spots: one gentle Up next card"); ok(!!(await pg.$("#blind-open")), "Blind spots: missed-questions card");
   const topics = await pg.evaluate(() => document.querySelectorAll("main .tile, main .cell").length); ok(topics < 30, "Blind spots: short page (" + topics + " tiles)");

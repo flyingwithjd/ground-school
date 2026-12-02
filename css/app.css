@@ -1288,3 +1288,29 @@ details.more[open] > summary::after { content: "–"; }
 .kt-rec .n { font: 500 12px/1.6 var(--mono); letter-spacing: .1em; color: var(--ink2); padding-top: 3px; }
 .kt-rec .t { font-weight: 600; }
 .kt-rec .s { color: var(--ink2); font-size: 15px; margin-top: 2px; }
+
+/* Tools: one featured test, then compact tappable rows. Section labels align with the lists; no rule line. */
+.page:has(.tools-group) > .hero { margin-bottom: clamp(28px, 4.5vw, 48px); }
+.page:has(.tools-group) > .hero h1 { font-size: clamp(34px, 5vw, 64px); }
+.tools-group + .tools-group { margin-top: clamp(36px, 5.5vw, 56px); }
+.tools-head { display: block; margin: 0 0 12px; padding: 0; border: 0; }
+.tool-feat { display: flex; flex-direction: column; align-items: flex-start; gap: 0; border: 1px solid var(--line); border-radius: 18px; padding: 22px 22px 20px; text-decoration: none; transition: background .4s var(--ease); }
+.tool-feat:hover { background: #0e0e10; }
+.tool-feat .label { display: block; margin-bottom: 8px; }
+.tool-feat h3 { margin: 0; }
+.tool-feat p { margin: 8px 0 0; color: var(--ink2); font-size: 16px; line-height: 1.45; }
+.tool-feat .go { margin-top: 18px; width: max-content; }
+.tool-feat + .tool-list { margin-top: 10px; }
+.tool-list { border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+a.tool-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px 16px; padding: 16px 20px; text-decoration: none; border-bottom: 1px solid var(--line); transition: background .35s var(--ease); min-height: 72px; }
+a.tool-row:last-child { border-bottom: 0; }
+a.tool-row:hover { background: #0e0e10; }
+a.tool-row > span:first-child { min-width: 0; }
+.tool-row .t { font-weight: 600; font-size: 17px; line-height: 1.3; letter-spacing: -.01em; }
+.tool-row .s { color: var(--ink2); font-size: 15px; margin-top: 2px; line-height: 1.4; }
+.tool-row .chev { color: var(--ink2); font-size: 20px; line-height: 1; justify-self: end; }
+@media (max-width: 620px) {
+  .tool-feat { padding: 18px 16px 16px; }
+  a.tool-row { padding: 14px 16px; min-height: 68px; }
+  .tool-row .t { font-size: 16px; }
+}
