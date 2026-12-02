@@ -111,7 +111,7 @@ function build(p, L, id, secIdx) {
     sec.innerHTML = `<span class="label">Quick check ${s.n} · ${range}</span><h2>Quick check</h2>`;
     const intro = h("div", { class: "cp-intro" }); sec.append(intro);
     const msg = ids.length ? `${ids.length} question${ids.length > 1 ? "s" : ""} on ${esc(titles.join(", "))}. After each answer, tap how sure you are.${st && st.done ? ` Last time: ${st.ok} of ${st.n} right.` : ""}`
-      : unread.length ? `Read ${unread.length > 1 ? "these pages" : "this page"} first: only pages you've opened are asked.` : "You answered these in the last hour; they come back on their schedule. Carry on reading.";
+      : unread.length ? `Read ${unread.length > 1 ? "these pages" : "this page"} first: only pages you've opened are asked.` : "You answered these a moment ago. They'll come back later. Carry on reading.";
     intro.innerHTML = `<p class="dim mt cp-msg">${msg}</p>`;
     const startB = h("button", { class: "btn pri arrow", type: "button", "data-primary": "" }, "Start");
     startB.onclick = () => { const box = startSession(sec);
@@ -123,7 +123,7 @@ function build(p, L, id, secIdx) {
   function finishedCard() { const st = lessonStats(id); const nl = nextLesson(); const N = nl && nl !== id ? LESSONS[nl] : null;
     const weak = sections.map((S0, si) => ({ S0, si, n: pageIds(id, S0.id).length, st: pageStats(id, S0.id) })).filter((x) => x.n && ls.read.includes(x.S0.id) && x.st.readiness < 0.75).sort((a, b) => a.st.readiness - b.st.readiness).slice(0, 3);
     const el = h("div", { class: "card finished mt2" }); el.innerHTML = `<span class="label">Lesson finished</span><div class="num mt">${pct(st.readiness)}<small>readiness</small></div>${meter(st.readiness)}
-      <p class="dim mt" style="font-size:16px">Finished counts once you have been through the pages. Readiness grows as you answer Certain and correct over spaced reviews; the questions come back on their own.</p>
+      <p class="dim mt" style="font-size:16px">A lesson counts as finished once you have been through the pages. Readiness grows as you answer correctly and with confidence over several reviews; the questions come back on their own.</p>
       ${weak.length ? `<span class="label mt2" style="display:block">Weakest pages</span><div class="plist">${weak.map((w) => `<button type="button" class="prow" data-si="${w.si}"><span class="n">${String(w.si + 1).padStart(2, "0")}</span><span class="t">${esc(w.S0.title || w.S0.label)}</span><span class="r"><span class="meter"><i style="width:${Math.round(w.st.readiness * 100)}%"></i></span><span class="pr">${pct(w.st.readiness)}</span></span></button>`).join("")}</div>` : ""}`;
     el.querySelectorAll("[data-si]").forEach((b) => (b.onclick = () => go(steps.findIndex((s) => s.kind === "sec" && s.si === +b.dataset.si))));
     const b = h("div", { class: "btns mt2 next-btns" }); if (N) b.append(h("a", { class: "btn pri arrow", href: `#/lesson/${N.id}` }, `Next · ${N.code} ${N.title}`));
@@ -134,7 +134,7 @@ function build(p, L, id, secIdx) {
     sec.innerHTML = `<span class="label">Wrap-up · ${esc(L.code)}</span><h2>Wrap-up</h2>`;
     const intro = h("div", { class: "cp-intro" }); sec.append(intro);
     const scope = reached.length < all.length ? `${reached.length} of ${all.length} questions so far: only pages you've opened are asked` : `${all.length} questions in this lesson`;
-    intro.innerHTML = `<p class="dim mt cp-msg" style="max-width:48rem">${!reached.length ? "Open the pages of this lesson first; their questions show up here." : ids.length ? `${ids.length} questions mixed across the lesson, weighted toward the ones you missed or weren't sure about. After each answer, tap how sure you are.` : "Nothing to ask right now: you answered these recently and they come back on their schedule."} ${reached.length ? `${scope} · readiness ${pct(lessonStats(id).readiness)}. Finishing the lesson never depends on the score.` : ""}</p>`;
+    intro.innerHTML = `<p class="dim mt cp-msg" style="max-width:48rem">${!reached.length ? "Open the pages of this lesson first; their questions show up here." : ids.length ? `${ids.length} questions mixed across the lesson, weighted toward the ones you missed or weren't sure about. After each answer, tap how sure you are.` : "Nothing to ask right now: you answered these recently. They'll come back later."} ${reached.length ? `${scope} · readiness ${pct(lessonStats(id).readiness)}. Finishing the lesson never depends on the score.` : ""}</p>`;
     const bt = h("div", { class: "btns mt cp-btns" });
     const done = () => { finish(id); mark(); };
     if (ids.length) { const sb = h("button", { class: "btn pri arrow", type: "button", "data-primary": "" }, "Start"); bt.append(sb);
