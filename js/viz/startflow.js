@@ -8,10 +8,10 @@
 // (takeoff, climb, cruise, descent, preland, landing, goaround, afterland).
 // Only the controls a flow uses are labeled and tappable; the rest of the panel is drawn faint for context.
 // Static: draws only on a tap (no animation loop). Sources: C172S POH 4 (round-gauge and NAV III), AFH 1 and 2, PHAK 2.
-import { frame, chips, row } from "./base.js?v=ea0bbe7c39";
-import { h, s, esc } from "../core/util.js?v=ea0bbe7c39";
-import { rich } from "../core/rich.js?v=ea0bbe7c39";
-import { DRILLS } from "./chairfly.js?v=ea0bbe7c39";
+import { frame, chips, row } from "./base.js?v=bab87505b9";
+import { h, s, esc } from "../core/util.js?v=bab87505b9";
+import { rich } from "../core/rich.js?v=bab87505b9";
+import { DRILLS } from "./chairfly.js?v=bab87505b9";
 const T = (attrs, str) => { const e = s("text", attrs); e.textContent = str; return e; };
 const LIGHTS = ["bcn", "lts", "nav", "strb"];
 // ---------- engine start (shared by GL1 Start and taxi and FW1 Before start) ----------
@@ -402,7 +402,27 @@ export function mount(host, opts = {}) {
       if (c.in) g.append(T({ x: c.x, y: 79, class: cls }, c.l));
       else if (c.side) g.append(T({ x: c.x + (id === "prop" ? 52 : 13), y: c.y + 4, class: cls, style: "text-anchor:start" }, c.l));
       else if (c.top) g.append(T({ x: 68, y: 23, class: cls, style: "text-anchor:start" }, c.l));
-      else { const y0 = c.floor ? 240 : 165; if (c.ly > 170) g.append(s("line", { x1: c.x, y1: y0, x2: c.x, y2: c.ly - 9, class: "sf-tick" })); g.append(T({ x: c.x, y: c.ly, class: cls }, c.l)); }
+      else {
+        const y0 = c.floor ? 240 : 165;
+        if (c.ly > 170) {
+          // Land the tick on the control's actual ink. A pair (LAND/TAXI, MASTER, etc.)
+          // gets a short bracket across both bodies so the line doesn't point at the gap.
+          let cx = c.x, left = c.x, right = c.x, multi = false;
+          const bodies = [...g.querySelectorAll(".sf-body")];
+          if (bodies.length) {
+            let x1 = Infinity, x2 = -Infinity;
+            for (const el of bodies) {
+              const b = el.getBBox();
+              x1 = Math.min(x1, b.x);
+              x2 = Math.max(x2, b.x + b.width);
+            }
+            if (isFinite(x1) && x2 > x1) { left = x1; right = x2; cx = (x1 + x2) / 2; multi = bodies.length > 1; }
+          }
+          if (multi) g.append(s("line", { x1: left, y1: y0, x2: right, y2: y0, class: "sf-tick sf-bracket" }));
+          g.append(s("line", { x1: cx, y1: y0, x2: cx, y2: c.ly - 9, class: "sf-tick" }));
+        }
+        g.append(T({ x: c.x, y: c.ly, class: cls }, c.l));
+      }
     };
     for (const id of order) {
       if (!has(id) || skipGroup(id) || (FLOOR.includes(id) && !floor)) continue;

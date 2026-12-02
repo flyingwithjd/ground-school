@@ -35,7 +35,33 @@ async function measure(p) {
         if (hits(L, S, PAD)) labShape.push(`${L.t} vs ${S.tag} ${S.w.toFixed(0)}x${S.h.toFixed(0)} @${S.x.toFixed(0)},${S.y.toFixed(0)} [${S.id||"bare"}]`);
       }
     }
-    return { labLab, labShape, eyebrow: eyebrow.map((l) => `${l.t}[${l.x.toFixed(1)},${l.y.toFixed(1)} ${l.w.toFixed(1)}x${l.h.toFixed(1)}]`) };
+    // Leader lines: the end nearer the control must sit on that control's ink.
+    // Paired bodies with the tick in the gap (LAND/TAXI) need a bracket that spans them.
+    const ticks = [];
+    for (const grp of svg.querySelectorAll(".sf-c")) {
+      const id = grp.getAttribute("aria-label") || "";
+      const bodies = [...grp.querySelectorAll(".sf-body")];
+      if (!bodies.length) continue;
+      let x1 = Infinity, x2 = -Infinity;
+      const boxes = bodies.map((el) => el.getBBox());
+      for (const b of boxes) { x1 = Math.min(x1, b.x); x2 = Math.max(x2, b.x + b.width); }
+      const vertical = [...grp.querySelectorAll("line.sf-tick")].filter((el) => Math.abs(+el.getAttribute("x1") - +el.getAttribute("x2")) < 0.25);
+      const brackets = [...grp.querySelectorAll("line.sf-tick, line.sf-bracket")].filter((el) => Math.abs(+el.getAttribute("x1") - +el.getAttribute("x2")) > 0.25);
+      for (const el of vertical) {
+        const x = +el.getAttribute("x1");
+        if (x < x1 - 0.25 || x > x2 + 0.25) ticks.push(`${id}: tick x=${x.toFixed(1)} outside body ${x1.toFixed(1)}–${x2.toFixed(1)}`);
+        const onBody = boxes.some((b) => x >= b.x - 0.25 && x <= b.x + b.width + 0.25);
+        if (!onBody && boxes.length > 1) {
+          const covers = brackets.some((br) => {
+            const a = Math.min(+br.getAttribute("x1"), +br.getAttribute("x2"));
+            const c = Math.max(+br.getAttribute("x1"), +br.getAttribute("x2"));
+            return a <= x1 + 0.5 && c >= x2 - 0.5;
+          });
+          if (!covers) ticks.push(`${id}: tick points at a gap and has no bracket across the pair`);
+        }
+      }
+    }
+    return { labLab, labShape, ticks, eyebrow: eyebrow.map((l) => `${l.t}[${l.x.toFixed(1)},${l.y.toFixed(1)} ${l.w.toFixed(1)}x${l.h.toFixed(1)}]`) };
   }, PAD);
 }
 
@@ -60,9 +86,9 @@ for (const [route, name] of jobs) {
         const chip = p.locator(`.viz.startflow .chip[data-v="${mode}"]`);
         if (await chip.count()) { await chip.first().click(); await p.waitForTimeout(150); }
         const m = await measure(p);
-        const bad = [...(m.labLab||[]), ...(m.labShape||[])];
+        const bad = [...(m.labLab||[]), ...(m.labShape||[]), ...(m.ticks||[])];
         const tag = `${name} ${pn} ${mode} ${w}`;
-        if (bad.length) { fail++; console.log("FAIL", tag, "lab/lab=", m.labLab, "lab/shape=", m.labShape, m.eyebrow); }
+        if (bad.length) { fail++; console.log("FAIL", tag, "lab/lab=", m.labLab, "lab/shape=", m.labShape, "ticks=", m.ticks, m.eyebrow); }
         else ok++;
       }
       await ctx.close();
