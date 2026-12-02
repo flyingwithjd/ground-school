@@ -123,6 +123,7 @@ export const GLOSSARY = {
   "Spark plug": { def: "The plug in the cylinder head that makes the spark that lights the fuel-air mixture. Aircraft engines have two per cylinder, one fired by each magneto.", src: "PHAK Ch 7" },
   "Reciprocating engine": { def: "A piston engine that turns the back-and-forth motion of pistons into rotation of the crankshaft. The 172S uses one with four cylinders.", src: "PHAK Ch 7" },
   "Magnetos": { def: "Self-contained engine-driven generators that fire the spark plugs, independent of the airplane's electrical system. There are normally two per engine.", src: "PHAK Ch 7; Glossary" },
+  "Ignition switch": { def: "The key switch that controls the magnetos: OFF, R, L, BOTH and START. The Cessna 172S POH calls it the ignition switch; some checklists say magnetos. It is the same switch.", src: "C172S POH 4, 7 · PHAK Ch 7" },
   "Detonation": { def: "Uncontrolled, explosive combustion of the fuel-air mixture in the cylinder instead of a smooth burn, when the mixture reaches its critical pressure and temperature. It can damage the engine.", src: "PHAK Ch 7; Glossary" },
   "Preignition": { def: "Ignition of the fuel-air mixture before the normal spark, often from a hot spot in the cylinder.", src: "PHAK Ch 7; Glossary" },
   "Alternator": { def: "The engine-driven unit that produces electrical power and keeps the battery charged.", src: "PHAK Ch 7" },

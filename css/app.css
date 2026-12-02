@@ -1236,6 +1236,8 @@ html.locked #gate { display: flex; }
 .sf-panel .sf-hit { fill: transparent; stroke: none; }
 .sf-panel .sf-tick { stroke: rgba(242,241,236,.25); stroke-width: .8; }
 .sf-panel .sf-lab { fill: rgba(242,241,236,.75); font: 500 8px var(--mono); text-anchor: middle; letter-spacing: .04em; }
+.sf-panel .sf-qlab { fill: rgba(242,241,236,.42); }
+.sf-panel .sf-ilab { font-size: 7px; letter-spacing: .02em; }
 .sf-panel.nolab .sf-lab, .sf-panel.nolab .sf-tick { visibility: hidden; }
 .sf-panel .sf-c.was .sf-body { stroke: rgba(59,130,246,.55); }
 .sf-panel .sf-c.on .sf-body { fill: rgba(59,130,246,.28); stroke: #3B82F6; stroke-width: 2; }

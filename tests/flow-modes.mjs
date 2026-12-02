@@ -34,13 +34,22 @@ await pg.locator(".viz.startflow .chip, .viz.startflow button").filter({ hasText
 await pg.waitForTimeout(300);
 s = await modes();
 ok(!s.hasRecall, "Climb Practice: still no Recall");
-ok(s.labels.includes("AIRSPEED") || s.labels.includes("THROTTLE") || s.labels.includes("MIXTURE"), "Climb Practice: panel labels stay visible");
-ok(/Tap the control for the next item/.test(s.body), "Climb Practice: clear tap prompt");
-ok(!/from memory/i.test(s.body), "Climb Practice: no 'from memory' prompt");
+ok(s.labels.includes("AIRSPEED"), "Climb Practice: AIRSPEED is labeled");
+ok(s.labels.includes("THROTTLE") && s.labels.includes("MIXTURE"), "Climb Practice: throttle and mixture stay labeled");
+ok(s.labels.includes("ATTITUDE") && s.labels.includes("ALTIMETER") && s.labels.includes("HEADING"), "Climb Practice: the other flight instruments are labeled");
+ok(/Airspeed:\s*70/.test(s.body), "Climb Practice: shows the current item (Airspeed 70–85 KIAS)");
+ok(/Tap where you'd do this/.test(s.body), "Climb Practice: asks where to tap, not what the item is");
+ok(!/from memory|Tap the control for the next item/i.test(s.body), "Climb Practice: no guessing prompt");
 
 await open("#/lesson/gl1/ground");
 s = await modes();
 ok(s.hasLearn && s.hasPractice && !s.hasRecall, "Engine start: Learn and Practice only");
+const ignR = await pg.evaluate(() => [...document.querySelectorAll(".sf-panel .sf-lab")].map((t) => t.textContent));
+ok(ignR.includes("IGNITION") && !ignR.includes("MAGNETOS"), "Engine start Round: the key is labeled IGNITION, not MAGNETOS");
+await pg.locator(".viz.startflow .chip, .viz.startflow button").filter({ hasText: /^G1000$/ }).first().click();
+await pg.waitForTimeout(400);
+const ignG = await pg.evaluate(() => [...document.querySelectorAll(".sf-panel .sf-lab")].map((t) => t.textContent));
+ok(ignG.includes("IGNITION") && !ignG.includes("MAGNETOS"), "Engine start G1000: the key is also labeled IGNITION, not MAGNETOS");
 
 await open("#/lesson/gl1/walk");
 s = await modes();
