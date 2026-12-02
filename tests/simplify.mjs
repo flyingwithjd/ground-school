@@ -16,10 +16,12 @@ const BAN = /study plan|test date|minutes a day|min a day|daily goal|goal settin
   ok(await pg.evaluate(() => [...document.querySelectorAll("main a.btn, main button")].filter((e) => e.offsetParent).length) <= 3, "home has at most 3 buttons");
   if (shots) await pg.screenshot({ path: shots + "/home-new.png" });
   await pg.goto(BASE + "#/tools"); await pg.waitForTimeout(700); t = await text(pg);
-  ok(/FAA-style/i.test(t) && /Unlocks after your first lesson/i.test(t), "Tools: FAA-style test is visible and locked before the first lesson");
-  const k = await pg.locator("#ktest-tile"); ok((await k.count()) === 1 && /lesson/i.test(await k.getAttribute("href")), "Tools: locked FAA-style tile goes to the next lesson, not the test");
-  ok((await pg.locator("#tools-practice .cell.locked").count()) >= 6, "Tools: practice tiles are locked before the first lesson");
-  for (const r of ["#/ktest", "#/sim", "#/check/s1"]) { await pg.goto(BASE + r); await pg.waitForTimeout(600); ok(/Finish a lesson first/i.test(await text(pg)), `${r} is gated: Finish a lesson first`); }
+  ok(/FAA-style/i.test(t) && /#\/ktest/.test(await pg.locator("#ktest-tile").getAttribute("href") || ""), "Tools: FAA-style test is open before the first lesson");
+  ok(!(await pg.locator("#ktest-tile").evaluate((e) => e.classList.contains("locked"))), "Tools: FAA-style tile is not locked");
+  ok((await pg.locator("#tools-practice .cell.locked").count()) >= 6, "Tools: other practice tiles stay locked before the first lesson");
+  await pg.goto(BASE + "#/"); await pg.waitForSelector("#begin"); ok(await pg.locator("a[href='#/ktest']").count(), "new-user home has a quiet practice-test link");
+  for (const r of ["#/sim", "#/check/s1"]) { await pg.goto(BASE + r); await pg.waitForTimeout(600); ok(/Finish a lesson first/i.test(await text(pg)), `${r} is gated: Finish a lesson first`); }
+  await pg.goto(BASE + "#/ktest"); await pg.waitForTimeout(700); ok(/60 questions/i.test(await text(pg)) && (await pg.locator("button", { hasText: /Begin the test/ }).count()) > 0, "#/ktest is open before the first lesson");
   await pg.goto(BASE + "#/course"); await pg.waitForTimeout(700); ok((await pg.locator("main a.btn, main button").filter({ hasText: /Pre-solo|knowledge test/i }).count()) === 0, "Find a Lesson: no test button before the first lesson");
   ok((await pg.locator("#cf-stage").count()) === 0 && (await pg.locator(".finder .chip").count()) > 3, "Find a Lesson: subject buttons only");
   const hdrs = await pg.evaluate(() => [...document.querySelectorAll("main .list-head .label, main h2, main h3")].map((e) => e.textContent.trim()).filter((s) => /^Stage \d/.test(s)));

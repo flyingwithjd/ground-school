@@ -36,8 +36,8 @@ for (const W of widths) {
 
   await pg.goto(BASE + "#/tools"); await pg.waitForSelector("#tools-practice"); await pg.waitForTimeout(500);
   ok((await pg.locator("#ktest-tile").count()) === 1, `${W}: FAA-style test tile is on Tools when locked`);
-  ok(/Unlocks after your first lesson/i.test(await pg.locator("#ktest-tile").innerText()), `${W}: locked tile explains the unlock`);
-  ok(/lesson/i.test(await pg.locator("#ktest-tile").getAttribute("href") || ""), `${W}: locked FAA-style tile goes to a lesson`);
+  ok((await pg.locator("#ktest-tile").getAttribute("href")) === "#/ktest", `${W}: FAA-style tile goes to the test even before a lesson`);
+  ok(!(await pg.locator("#ktest-tile").evaluate((e) => e.classList.contains("locked"))), `${W}: FAA-style tile is not locked`);
   for (const h of await holes(pg, `${W} tools locked`)) ok(false, h);
   ok((await pg.locator("#tools-lookup .cell").count()) === 5, `${W}: look-up section has 5 tiles (odd)`);
 
