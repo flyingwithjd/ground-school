@@ -166,6 +166,11 @@ button.cell { border: 0; text-align: left; width: 100%; }
 .viz.square .stage { aspect-ratio: 1 / 1; max-height: 78vh; margin: 0 auto; }
 @media (max-width: 700px) { .viz .stage { aspect-ratio: 4 / 3.4; } .viz.wide-m .stage { aspect-ratio: 16/11; } }
 .viz canvas, .viz svg.full { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* 3D visuals: the drag area is its own element. On a touch screen held sideways the stage is capped so the page above and below stays reachable,
+   and (see orbitzone.js) the drag area is a box around the model so the margins scroll the page. */
+.orbit-zone { position: absolute; inset: 0; -webkit-tap-highlight-color: transparent; }
+.orbit-zone.small { border-radius: 14px; box-shadow: inset 0 0 0 1px rgba(242,241,236,.13); }
+@media (pointer: coarse) and (orientation: landscape) { .viz .stage.has3d { max-height: 64vh; } }
 .viz .corner { position: absolute; font: 500 10.5px/1.6 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--ink); opacity: .46; pointer-events: none; z-index: 3; }
 .viz .tl { left: 18px; top: 14px; } .viz .tr { right: 18px; top: 14px; text-align: right; } .viz .bl { left: 18px; bottom: 14px; } .viz .br { right: 18px; bottom: 14px; text-align: right; }
 .viz .caption { position: absolute; left: clamp(16px, 3vw, 30px); bottom: clamp(14px, 2.6vw, 28px); z-index: 4; pointer-events: none; max-width: 70%; }

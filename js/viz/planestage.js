@@ -6,6 +6,7 @@ import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { buildPlane } from "./c172-model.js?v=9ad0442ecc";
+import { orbitZone } from "./orbitzone.js?v=9ad0442ecc";
 import { reduced, clamp } from "../core/util.js?v=9ad0442ecc";
 const ACC = 0x3b82f6, INK = 0xf2f1ec, BG = 0x0a0a0b, D = Math.PI / 180;
 const s5 = (t) => { t = clamp(t, 0, 1); return t * t * t * (t * (t * 6 - 15) + 10); };
@@ -66,9 +67,9 @@ export function planeStage(stage, { view = "iso", orbit = true, onPick = null, o
     const from = { ...cs, tg: [...cs.tg] }; let daz = to.az - from.az; while (daz > 180) daz -= 360; while (daz < -180) daz += 360;
     const f0 = camera.fov, f1 = to.fov || fov;   // optional narrower lens for flat, profile-like side views
     const t0 = performance.now(), dd = reduced() ? 1 : dur; camTw = (now) => { const k = s5((now - t0) / dd); cs.az = from.az + daz * k; cs.el = from.el + (to.el - from.el) * k; cs.d = Math.exp(Math.log(from.d) + (Math.log(to.d) - Math.log(from.d)) * k); cs.tg = from.tg.map((x, i) => x + (to.tg[i] - x) * k); if (f0 !== f1) { camera.fov = f0 + (f1 - f0) * k; camera.updateProjectionMatrix(); } applyCam(); if (k >= 1) { camTw = null; if (controls) controls.minDistance = Math.min(8, to.d * 0.6); } }; kick(); }
-  let controls = null;
+  let controls = null; const zone = orbit ? orbitZone(stage, canvas) : null; const hit = zone ? zone.el : canvas;   // hit: the element that takes the drag and taps
   function syncFromControls() { const o = camera.position.clone().sub(controls.target); cs.d = o.length(); cs.el = Math.asin(clamp(o.y / cs.d, -1, 1)) / D; cs.az = Math.atan2(o.z, o.x) / D; cs.tg = controls.target.toArray(); }
-  if (orbit) { controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.dampingFactor = 0.08; controls.enablePan = false; controls.minDistance = 8; controls.maxDistance = 240; controls.rotateSpeed = 0.6; controls.zoomSpeed = 0.6;
+  if (orbit) { controls = new OrbitControls(camera, hit); controls.enableDamping = true; controls.dampingFactor = 0.08; controls.enablePan = false; controls.minDistance = 8; controls.maxDistance = 240; controls.rotateSpeed = 0.6; controls.zoomSpeed = 0.6;
     controls.addEventListener("start", () => { camTw = null; kick(); }); controls.addEventListener("change", kick); }
   applyCam();
   // attitude (deg) and control surface pose (deg)
@@ -80,16 +81,16 @@ export function planeStage(stage, { view = "iso", orbit = true, onPick = null, o
   const pickable = P.meshes;
   // A pick is a quick single-finger tap: under 8 px of travel and 450 ms. Orbit drags, long presses and pinches never pick.
   const down = new Set(); let multi = false;
-  canvas.addEventListener("pointerdown", (e) => { down.add(e.pointerId); if (down.size > 1) multi = true; else { multi = false; downAt = [e.clientX, e.clientY, performance.now()]; } });
-  const lift = (e) => { down.delete(e.pointerId); }; canvas.addEventListener("pointercancel", (e) => { lift(e); downAt = null; });
-  canvas.addEventListener("pointerup", (e) => { lift(e); const d = downAt; if (down.size === 0) downAt = null; if (!onPick || !d || multi) return; if (Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 8 || performance.now() - d[2] > 450) return; const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); const hit = ray.intersectObjects(pickable, false)[0]; onPick(hit ? hit.object.userData.part : null, hit ? hit.object.userData.tag : null); });
+  hit.addEventListener("pointerdown", (e) => { down.add(e.pointerId); if (down.size > 1) multi = true; else { multi = false; downAt = [e.clientX, e.clientY, performance.now()]; } });
+  const lift = (e) => { down.delete(e.pointerId); }; hit.addEventListener("pointercancel", (e) => { lift(e); downAt = null; });
+  hit.addEventListener("pointerup", (e) => { lift(e); const d = downAt; if (down.size === 0) downAt = null; if (!onPick || !d || multi) return; if (Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 8 || performance.now() - d[2] > 450) return; const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); const hit = ray.intersectObjects(pickable, false)[0]; onPick(hit ? hit.object.userData.part : null, hit ? hit.object.userData.tag : null); });
   // project a model-space point (feet) to stage pixels, for SVG overlays
   const tmp = new THREE.Vector3();
   const cueMats = [];
   function project(p, local = true) { tmp.set(p[0], p[1], p[2]); if (local) { tmp.sub(CG); tmp.applyEuler(pivot.rotation); tmp.add(CG); } tmp.project(camera); const r = canvas.getBoundingClientRect(); return { x: (tmp.x * 0.5 + 0.5) * r.width, y: topBand + (-tmp.y * 0.5 + 0.5) * r.height, z: tmp.z }; }
   // Optional title band: the canvas starts below it, so corner labels in the band never sit over the model at any camera angle.
   let topBand = 0; function setTopBand(px) { px = Math.max(0, Math.round(px)); if (px === topBand) return; topBand = px; canvas.style.top = px + "px"; stage.dataset.band = px; canvas.style.height = px ? `calc(100% - ${px}px)` : ""; resize(); }
-  function resize() { const r = canvas.getBoundingClientRect(); if (!r.width || !r.height) return; renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); const pr = renderer.getPixelRatio(); res.set(r.width * pr, r.height * pr); cueMats.forEach((m) => m.resolution.copy(res)); coreMat.resolution.copy(res); glowMat.resolution.copy(res); kick(); }
+  function resize() { const r = canvas.getBoundingClientRect(); if (!r.width || !r.height) return; if (zone) zone.layout(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); const pr = renderer.getPixelRatio(); res.set(r.width * pr, r.height * pr); cueMats.forEach((m) => m.resolution.copy(res)); coreMat.resolution.copy(res); glowMat.resolution.copy(res); kick(); }
   const ro = new ResizeObserver(resize); ro.observe(stage);
   // ONE render loop per stage. kick() only schedules a frame when none is pending and we are not inside loop();
   // calls made during a frame (pose, setAttitude, OrbitControls "change") just extend idleUntil, and loop() decides

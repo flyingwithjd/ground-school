@@ -8,8 +8,8 @@ const { chromium } = createRequire("/workspace/pgs-build/")("playwright-core");
 const BASE = process.env.BASE || "http://localhost:8765/index.html";
 const b = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 const ctx = await b.newContext({ viewport: { width: 744, height: 1133 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
-const pg = await ctx.newPage(); await pg.addInitScript(() => { try { localStorage.setItem("sqs.access", "1"); } catch (e) {} });
-const cdp = await ctx.newCDPSession(pg); let bad = 0; const ok = (c, m) => { console.log((c ? "   ok   " : "   FAIL ") + m); if (!c) bad++; };
+let pg = await ctx.newPage(); await pg.addInitScript(() => { try { localStorage.setItem("sqs.access", "1"); } catch (e) {} });
+let cdp = await ctx.newCDPSession(pg); let bad = 0; const ok = (c, m) => { console.log((c ? "   ok   " : "   FAIL ") + m); if (!c) bad++; };
 async function swipeFrom(x, y) { const y0 = await pg.evaluate(() => scrollY);
   await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
   for (let i = 1; i <= 12; i++) { await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - i * 20 }] }); await pg.waitForTimeout(16); }
@@ -42,10 +42,28 @@ if (!process.argv.includes("--audit-only")) {
   await open("#/lesson/gl2/pitot", ".viz.px .stage");
   r = await pg.locator(".viz.px .stage").boundingBox(); ok((await swipeFrom(r.x + r.width / 2, r.y + r.height * 0.3)) > 100, "GL2 pitot-static: swipe on the gauges scrolls the page");
   // A real 3D orbit view still captures the drag on its canvas, while its title band scrolls
-  await open("#/lesson/gl1/0", ".viz canvas");
-  const orb = await pg.evaluate(() => { const c = [...document.querySelectorAll(".viz canvas")].find((c) => c.style.touchAction === "none"); if (!c) return null; const R = c.getBoundingClientRect(), S = c.closest(".stage").getBoundingClientRect(); return { cx: R.left + R.width / 2, cy: R.top + R.height / 2, band: R.top - S.top, sx: S.left + 30, sy: S.top + 8 }; });
-  ok(!!orb, "GL1 3D airplane: orbit canvas keeps touch-action:none");
+  await open("#/lesson/gl1/0", ".viz .orbit-zone");
+  const orb = await pg.evaluate(() => { const c = [...document.querySelectorAll(".viz .orbit-zone")].find((c) => c.style.touchAction === "none"); if (!c) return null; const R = c.getBoundingClientRect(), S = c.closest(".stage").getBoundingClientRect(); return { cx: R.left + R.width / 2, cy: R.top + R.height / 2, band: R.top - S.top, sx: S.left + 30, sy: S.top + 8 }; });
+  ok(!!orb, "GL1 3D airplane: orbit area keeps touch-action:none");
   if (orb) { ok(Math.abs(await swipeFrom(orb.cx, orb.cy)) < 20, "GL1 3D airplane: swipe on the model orbits instead of scrolling"); }
+  // Phone held sideways (844x390): the 3D visual must not take the whole screen. The stage is capped, only a box around the model
+  // captures touch, and a swipe that starts in the margin beside the box scrolls the page.
+  { const lctx = await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+    const keep = [pg, cdp]; pg = await lctx.newPage(); await pg.addInitScript(() => { try { localStorage.setItem("sqs.access", "1"); } catch (e) {} }); cdp = await lctx.newCDPSession(pg); pg.on("pageerror", (e) => errs.push(e.message));
+    for (const route of ["#/lesson/gl1/0", "#/lesson/gl1/build"]) {
+      await pg.goto(BASE + route); await pg.waitForSelector(".viz .orbit-zone", { timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(800); if (!(await pg.$(".viz .orbit-zone"))) { console.log("   (no 3D visual on " + route + ", skipped)"); continue; }
+      await pg.evaluate(() => { const v = document.querySelector(".viz:has(.orbit-zone)"); window.scrollTo(0, v.getBoundingClientRect().top + scrollY - 10); }); await pg.waitForTimeout(900);
+      const g = await pg.evaluate(() => { const z = document.querySelector(".viz .orbit-zone"), S = z.closest(".stage").getBoundingClientRect(), R = z.getBoundingClientRect(); return { sh: S.height, sw: S.width, zw: R.width, zh: R.height, zl: R.left, zt: R.top, sl: S.left, st: S.top, vh: innerHeight, ta: z.style.touchAction }; });
+      ok(g.sh <= g.vh * 0.64 + 1, `${route} landscape phone: 3D stage is capped (${Math.round(g.sh)}px of ${g.vh}px)`);
+      ok(g.zw < g.sw * 0.7, `${route} landscape phone: drag box is a small part of the stage (${Math.round(g.zw)} of ${Math.round(g.sw)}px)`);
+      ok(g.ta === "none", `${route} landscape phone: drag box captures touch`);
+      const mx = g.sl + (g.zl - g.sl) / 2, my = g.st + g.sh * 0.5;   // middle of the left margin
+      ok((await swipeFrom(mx, my)) > 100, `${route} landscape phone: swipe starting in the margin scrolls the page`);
+      await pg.evaluate(() => { const v = document.querySelector(".viz:has(.orbit-zone)"); window.scrollTo(0, v.getBoundingClientRect().top + scrollY - 10); }); await pg.waitForTimeout(500);
+      const ny = await pg.evaluate(() => { const S = document.querySelector(".viz .orbit-zone").getBoundingClientRect(); return { x: S.left + S.width / 2, y: S.top + S.height / 2 }; });
+      ok(Math.abs(await swipeFrom(ny.x, ny.y)) < 20, `${route} landscape phone: swipe on the model orbits instead of scrolling`);
+      const full = await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1); ok(full, `${route} landscape phone: no sideways overflow`); }
+    await lctx.close(); [pg, cdp] = keep; }
 }
 if (process.argv.includes("--audit") || process.argv.includes("--audit-only")) {
   const routes = execSync("node tests/routes.mjs", { cwd: new URL("..", import.meta.url).pathname }).toString().trim().split("\n");
@@ -56,7 +74,7 @@ if (process.argv.includes("--audit") || process.argv.includes("--audit-only")) {
       const n = await pg.evaluate(() => document.querySelectorAll(".viz").length);
       for (let i = 0; i < n; i++) { await pg.evaluate((i) => document.querySelectorAll(".viz")[i]?.scrollIntoView({ block: "center" }), i); await pg.waitForTimeout(350); }
       const hits = await pg.evaluate(() => [...document.querySelectorAll("body *")].filter((e) => { const t = getComputedStyle(e).touchAction; if (!t || t === "auto" || t === "manipulation" || /pan-y/.test(t)) return false; const R = e.getBoundingClientRect(); return R.width > 0 && R.height > 0; })
-        .filter((e) => !(e.tagName === "CANVAS" && e.style.touchAction === "none") && !e.classList.contains("pad") && !e.closest(".pad"))
+        .filter((e) => !(e.classList.contains("orbit-zone") && e.style.touchAction === "none") && !(e.tagName === "CANVAS" && e.style.touchAction === "none") && !e.classList.contains("pad") && !e.closest(".pad"))
         .map((e) => `${e.tagName.toLowerCase()}.${[...e.classList].join(".")} [${getComputedStyle(e).touchAction}] in ${e.closest(".viz")?.className || "page"}`));
       for (const hh of hits) { if (!found.has(hh)) found.set(hh, []); found.get(hh).push(rt); }
     } catch (e) { console.log("   route error", rt, String(e.message).slice(0, 80)); }
