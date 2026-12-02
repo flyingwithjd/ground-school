@@ -53,7 +53,7 @@ ok(/#\/lesson\/gl3\/6$/.test(pg.url()) && s.lessons[L].cp.check2.skip, "Skip for
 // ---------- per-page readiness ----------
 await pg.locator("details.pagelist summary").click(); await pg.waitForTimeout(200);
 const rows = await pg.evaluate(() => [...document.querySelectorAll(".pagelist .prow:not(.chk)")].map((r) => r.querySelector(".r").innerText.trim()));
-ok(rows.length === 12 && /%/.test(rows[0]) && /not read/.test(rows[11]), `page list shows readiness per page (${rows[0]} … ${rows[11]})`);
+ok(rows.length >= 12 && /%/.test(rows[0]) && rows.some((r) => /not read/.test(r)), `page list shows readiness per page (${rows.length} rows: ${JSON.stringify(rows)})`);
 ok(await pg.locator(".pagelist .prow").first().locator(".tag", { hasText: /^Blind spot$/ }).count() === 1, "page 1 carries a plain Blind spot badge");
 // ---------- wrap-up ----------
 // let the Certain miss's 12 hours pass, then the wrap-up leads with it

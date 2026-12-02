@@ -209,7 +209,7 @@ svg text:not([font-family]) { font-family: var(--mono); }
 .quiz { max-width: none; }
 .qhead { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 26px; }
 .qhead > .label:first-child { min-width: 0; } .qhead > .qright { flex: none; white-space: nowrap; display: flex; align-items: center; gap: 14px; }
-.qend { background: none; border: 0; padding: 8px 2px; margin: -8px -2px; min-height: 32px; font: 500 12px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink2); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.qend { background: none; border: 0; padding: 8px 2px; margin: -8px -2px; min-height: 32px; font: 500 12px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink2); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; min-width: 9.6em; text-align: right; }
 .qend:hover, .qend[data-sure] { color: var(--ink); }
 .qend[data-sure] { color: var(--acc); }
 .qtext { font: 600 clamp(23px, 2.8vw, 32px)/1.28 var(--sans); letter-spacing: -.015em; margin: 0 0 30px; }
