@@ -10,13 +10,13 @@
 // falls) and lowers it when airspeed falls (or load rises); manifold pressure shows power; at the pitch stops it acts
 // like a fixed-pitch propeller. C172S POH 2: static full-throttle RPM 2,300-2,400, red line 2,700.
 // RPM and manifold pressure values, blade pitch and pitch stops are illustrative, not published numbers.
-import { frame, chips, slider, row } from "./base.js?v=9ad0442ecc";
-import { planeStage } from "./planestage.js?v=9ad0442ecc";
-import { airfoil, loftGeo } from "./section-models.js?v=9ad0442ecc";
-import { buildPlane } from "./c172-model.js?v=9ad0442ecc";
-import { T, L, P, C, R, INK, GRAY, DIM, ACC } from "./kit.js?v=9ad0442ecc";
-import { dial, anim, toward, COL } from "./dial.js?v=9ad0442ecc";
-import { s, h, reduced } from "../core/util.js?v=9ad0442ecc";
+import { frame, chips, slider, row } from "./base.js?v=f1ad34298c";
+import { planeStage } from "./planestage.js?v=f1ad34298c";
+import { airfoil, loftGeo } from "./section-models.js?v=f1ad34298c";
+import { buildPlane } from "./c172-model.js?v=f1ad34298c";
+import { T, L, P, C, R, INK, GRAY, DIM, ACC } from "./kit.js?v=f1ad34298c";
+import { dial, anim, toward, COL } from "./dial.js?v=f1ad34298c";
+import { s, h, reduced } from "../core/util.js?v=f1ad34298c";
 import * as THREE from "three";
 const RAD = 0.96, ST = [0.3, 0.6, 0.9], KT = 0.5144, D = Math.PI / 180, PITCH = 1.71, LOW = 10, HIGH = 38;
 export const fixedRpm = (thr, v) => 600 + thr * (1750 + 2.2 * v) + v * 0.8; // thr 0-1, v knots

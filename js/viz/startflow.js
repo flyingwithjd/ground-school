@@ -9,10 +9,10 @@
 // Takeoff), secure (FW1, POH Securing Airplane), walk (GL1 visual preflight, POH Preflight Inspection, on a top-down outline).
 // Only the controls a flow uses are labeled and tappable; the rest of the panel is drawn faint for context.
 // Static: draws only on a tap (no animation loop). Sources: C172S POH 4 (round-gauge and NAV III), AFH 1 and 2, PHAK 2.
-import { frame, chips, row } from "./base.js?v=9ad0442ecc";
-import { h, s, esc } from "../core/util.js?v=9ad0442ecc";
-import { rich } from "../core/rich.js?v=9ad0442ecc";
-import { DRILLS } from "./chairfly.js?v=9ad0442ecc";
+import { frame, chips, row } from "./base.js?v=f1ad34298c";
+import { h, s, esc } from "../core/util.js?v=f1ad34298c";
+import { rich } from "../core/rich.js?v=f1ad34298c";
+import { DRILLS } from "./chairfly.js?v=f1ad34298c";
 const T = (attrs, str) => { const e = s("text", attrs); e.textContent = str; return e; };
 const LIGHTS = ["bcn", "lts", "nav", "strb"];
 // ---------- engine start (shared by GL1 Start and taxi and FW1 Before start) ----------
