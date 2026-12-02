@@ -163,33 +163,36 @@ export function tools(host) {
   const lastKt = last ? `Last: ${Math.round(last.score * 100)}% on ${ktDay(last.t)}.` : "No hints. FAA figures. 70% to pass.";
   const lastSim = sims.length ? ` Last score ${Math.round(sims[sims.length - 1].score * 100)}%.` : "";
   const row = (href, title, sub) => `<a class="tool-row" href="${href}"><span><div class="t">${title}</div><div class="s">${sub}</div></span><span class="chev" aria-hidden="true">→</span></a>`;
-  p.innerHTML = `<section class="hero"><span class="label">Tools</span><h1>Practice and look things&nbsp;up</h1></section>
+  p.innerHTML = `<section class="hero tools-hero"><div><span class="label">Tools</span><h1>Practice and look things&nbsp;up</h1></div><a class="tools-set" href="#/settings">Settings</a></section>
   <div class="tools-group" id="tools-practice">
-    <span class="label tools-head">Practice</span>
+    <span class="label tools-head">Test yourself</span>
     <a class="tool-feat" id="ktest-tile" href="#/ktest"><span class="label">FAA-style knowledge test</span><h3>60 questions, 2 hours</h3><p>${lastKt}</p><span class="go btn pri arrow">Start</span></a>
     <div class="tool-list">
       ${row("#/sim", "Stage checks", `Timed written, 80% to pass.${lastSim}`)}
-      ${row("#/figures", "Figure practice", "The FAA's own test figures")}
       ${row("#/today", "Quick practice", "Five questions, about 3 minutes")}
+      ${row("#/scenario", "Scenario of the day", "Two decisions, a new one each day")}
+      ${row("#/oral", "Checkride oral", "Practice the oral, task by task")}
+      ${row("#/presolo", "Pre-solo written", "Before your first solo")}
+      ${row("#/figures", "Figure practice", "The FAA's own test figures")}
+    </div>
+  </div>
+  <div class="tools-group" id="tools-proc">
+    <span class="label tools-head">Procedures</span>
+    <a class="tool-feat" id="proc-tile" href="#/procedures"><span class="label">Checklists</span><h3>From walk-around to shutdown</h3><p>Every normal-procedure flow, plus emergencies, in one place.</p><span class="go btn pri arrow">Open</span></a>
+    <div class="tool-list">
+      ${row("#/procedures/walk", "Preflight walk-around", "Eight stations, cabin to left wing")}
+      ${row("#/procedures/start", "Engine start", "The start flow, from setup to after start")}
+      ${row("#/procedures/landing", "Normal landing", "Speed, flaps, mains first, gentle nose")}
     </div>
   </div>
   <div class="tools-group" id="tools-lookup">
-    <span class="label tools-head">Look things up</span>
+    <span class="label tools-head">Reference</span>
     <div class="tool-list">
       ${row("#/glossary", "Glossary", `${Object.keys(G).length} terms`)}
       ${row("#/lesson/vs1", "V-speeds", "What V<sub>FE</sub>, V<sub>NO</sub> and V<sub>Y</sub> mean")}
       ${row("#/accidents", "Accidents", "How good flights go wrong")}
-      ${row("#/oral", "Checkride oral", "Practice the oral, task by task")}
       ${row("#/acs", "ACS map", "Where you stand, task by task")}
-      ${row("#/presolo", "Pre-solo written", "Before your first solo")}
-    </div>
-  </div>
-  <div class="tools-group" id="tools-more">
-    <span class="label tools-head">More</span>
-    <div class="tool-list">
-      ${row("#/scenario", "Scenario of the day", "Two decisions, a new one each day")}
       ${row("#/coverage", "Syllabus checklist", "Every item, ticked off")}
-      ${row("#/settings", "Progress and settings", "Your data stays on this device")}
     </div>
   </div>${foot()}`;
 }

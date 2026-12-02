@@ -5,8 +5,8 @@
 //   Practice tap the control for the next item (a miss names the phase, a second miss shows it);
 //   Recall   no labels and no hints: tap the controls from memory, scored at the end.
 // Every flow ends with "flow, then verify with the printed checklist" (AFH 1, AC 120-71B 5.1.2).
-// Flows: start (GL1 Start and taxi), bstart (FW1 Before start: cockpit items + the same start flow), runup (GL1, POH Before
-// Takeoff), secure (FW1, POH Securing Airplane), walk (GL1 visual preflight, POH Preflight Inspection, on a top-down outline).
+// Flows: start, bstart, runup, secure, walk, plus the in-flight normal-procedure set used on #/procedures
+// (takeoff, climb, cruise, descent, preland, landing, goaround, afterland).
 // Only the controls a flow uses are labeled and tappable; the rest of the panel is drawn faint for context.
 // Static: draws only on a tap (no animation loop). Sources: C172S POH 4 (round-gauge and NAV III), AFH 1 and 2, PHAK 2.
 import { frame, chips, row } from "./base.js?v=30088bfdf4";
@@ -59,6 +59,15 @@ const startSteps = (pn, shift) => START[pn].map(([c, p, w], k) => ({ c, p: p + s
 const bstartSteps = (pn) => BSTART[pn].map(([c, w], k) => ({ c, p: 0, w: WHY[w], t: (pn === "g" ? DRILLS.bstart.steps : DRILLS.bstart.r)[k], n: w === "elec" ? "the light switches" : null }));
 const ST = (c, p, t, w, n) => ({ c, p, t, w, n });
 const START_NOTE = (pn) => (pn === "g" ? "Items are from the Cessna 172S NAV III (G1000) POH, which adds the standby battery and bus checks before power-up." : "Items are from the round-gauge Cessna 172S POH: an ignition switch and one avionics master, no standby battery.") + ` ${esc(DRILLS.start.note)}`;
+
+const TAKEOFF_NOTE = `<b>A short takeoff flow, then the printed checklist.</b> Speeds are from the Cessna 172S POH for study. Rotate, climb and flap speeds on your airplane may differ. `;
+const CLIMB_NOTE = `<b>Enroute climb is a short three-item flow.</b> Speeds and mixture advice are from the Cessna 172S POH for study. `;
+const CRUISE_NOTE = `<b>Set power, trim, then lean.</b> Use the power and leaning method in your airplane's POH. `;
+const DESC_NOTE = `<b>Start down, then set the airplane up for the airport.</b> Flap speeds are from the Cessna 172S POH for study. `;
+const PRELAND_NOTE = `<b>The before-landing flow, before you turn final.</b> Do it early enough that you can still go around if something is out of place. `;
+const LAND_NOTE = `<b>A stable approach, then a main-wheel touchdown.</b> Speeds are from the Cessna 172S POH for study. Your CFI will refine the sight picture. `;
+const GO_NOTE = `<b>Power, flaps, pitch — in that order.</b> A go-around is a normal procedure, not an emergency. Talk it through with your CFI. `;
+const AFTER_NOTE = `<b>Clear the runway first, then flaps up.</b> The 172S POH after-landing list is one item; the AFH adds when to do it. `;
 const LEARN = `<b>Learn it, practice it, then recall it.</b> Each item lights its control in the order your hand moves, with a one-line reason: knowing why makes a procedure easier to remember (the FAA's Aviation Instructor's Handbook). Say each item out loud and touch the control; saying and touching makes a missed item less likely ([[PHAK]] 2). <b>Flow, then verify:</b> once the flow is solid, do it from memory, then read the printed checklist to confirm every item ([[AFH]] 1). Until then, read each item and do it. `;
 const FLOWS = {
   start: { cap: "Engine start flow", title: (pn) => "Starting engine · " + (pn === "g" ? "G1000" : "round gauges"), ph: ["Set up", "Prime", "Start", "After start"], warm: true, panels: true,
@@ -152,6 +161,81 @@ const FLOWS = {
     ],
     text: () => `<b>Walk the same path every time.</b> The C172S POH goes counterclockwise from the cabin: tail, right wing, nose, left wing. Each station lights in order with its key checks and why. Practice hides the numbers; Recall hides the names too. Start looking as you walk up: drips, puddles, and whether the airplane sits level ([[AFH]] 2). <b>Flow, then verify:</b> the stations here carry the key checks only, so do the walk-around with the printed POH checklist in hand and read every item ([[AFH]] 1). The 3D walk-around below shows what good and bad findings look like. `,
     src: () => "C172S POH 4 Preflight Inspection · AFH 1, 2 · PHAK 2 · AC 120-71B" },
+  takeoff: { cap: "Normal takeoff flow", title: () => "Normal takeoff", ph: ["Set", "Roll", "Climb out"], panels: true,
+    steps: () => [
+      ST("flp", 0, "Wing flaps: 0° to 10°", "The 172S prefers 10° for a normal takeoff. Confirm the setting you planned."),
+      ST("thr", 1, "Throttle: FULL OPEN", "Smoothly to the stop. Check that you have full power and the engine instruments are in the green before you commit."),
+      ST("mix", 1, "Mixture: RICH (lean above 3,000 ft for max RPM)", "Full rich at most airports. At high elevation, lean just enough to get maximum RPM."),
+      ST("yoke", 1, "Lift the nose wheel at 55 KIAS", "A smooth rotation at the POH speed. Don't yank it off."),
+      ST("inst", 2, "Climb at 70–80 KIAS", "A little faster than best-rate after liftoff gives you a better view over the nose and cools the engine."),
+      ST("flp", 2, "Wing flaps: RETRACT", "Once you're climbing and accelerating, flaps come up. Retract them before you pick up too much speed."),
+    ],
+    text: () => TAKEOFF_NOTE,
+    src: () => "C172S POH 4 Normal Takeoff · AFH 5" },
+  climb: { cap: "Enroute climb flow", title: () => "Enroute climb", ph: ["Speed", "Power"], panels: true,
+    steps: () => [
+      ST("inst", 0, "Airspeed: 70–85 KIAS", "A cruise climb, faster than best-rate, improves cooling and forward visibility."),
+      ST("thr", 1, "Throttle: FULL OPEN", "Leave it full in the climb unless your POH or CFI says otherwise."),
+      ST("mix", 1, "Mixture: RICH (lean above 3,000 ft for max RPM)", "Full rich down low. Above 3,000 feet, lean to maximum RPM so the engine doesn't run too rich."),
+    ],
+    text: () => CLIMB_NOTE,
+    src: () => "C172S POH 4 Enroute Climb · AFH 3" },
+  cruise: { cap: "Cruise flow", title: () => "Cruise", ph: ["Power", "Trim", "Mixture"], panels: true,
+    steps: () => [
+      ST("thr", 0, "Power: 2,100–2,700 RPM (no more than 75% recommended)", "Set cruise power from the POH performance table. More than 75% wears the engine and uses more fuel."),
+      ST("trim", 1, "Elevator trim: ADJUST", "Trim off the pressure so you can fly hands-off and watch outside."),
+      ST("mix", 2, "Mixture: LEAN", "Lean for the cruise power you set. The POH and your CFI will show you how on your airplane."),
+    ],
+    text: () => CRUISE_NOTE,
+    src: () => "C172S POH 4 Cruise · AFH 3" },
+  descent: { cap: "Descent flow", title: () => "Descent", ph: ["Power", "Setup", "Config"], panels: true,
+    steps: () => [
+      ST("thr", 0, "Power: AS DESIRED", "Reduce power to start down. Pitch for the airspeed you want."),
+      ST("mix", 0, "Mixture: ADJUST (full rich for idle power)", "Enrichen as you descend so the engine runs smoothly. Full rich before idle power."),
+      ST("inst", 1, "Altimeter: SET", "The local setting, so pattern altitude and minimums are correct."),
+      ST("rad", 1, "Radios and navigation: SET", "Frequencies, the airport and any approach or visual references you planned."),
+      ST("fsel", 2, "Fuel selector: BOTH", "Take off and land on BOTH. Set it now, before the pattern gets busy."),
+      ST("flp", 2, "Wing flaps: AS DESIRED (0–10° below 110 KIAS, 10–30° below 85 KIAS)", "Don't exceed the flap speed for the setting you want."),
+    ],
+    text: () => DESC_NOTE,
+    src: () => "C172S POH 4 Descent · AFH 8, 9" },
+  preland: { cap: "Before landing flow", title: () => "Before landing", ph: ["Cabin", "Engine", "Ready"], panels: true,
+    steps: () => [
+      ST("seat", 0, "Seat backs: MOST UPRIGHT; seats and belts: SECURE", "Upright seats and locked belts for landing, you and your passengers."),
+      ST("fsel", 1, "Fuel selector: BOTH", "Land with the [[fuel selector]] on BOTH."),
+      ST("mix", 1, "Mixture: RICH", "Full rich for the go-around you might need."),
+      ST("lts", 2, "Landing and taxi lights: ON", "See and be seen in the pattern and on the runway."),
+      ST("avn", 2, "Autopilot: OFF (if installed)", "Hand-fly the landing. If you have an autopilot, it comes off before short final."),
+    ],
+    text: () => PRELAND_NOTE,
+    src: () => "C172S POH 4 Before Landing · AFH 8, 9" },
+  landing: { cap: "Normal landing flow", title: () => "Normal landing", ph: ["Approach", "Touchdown", "Roll"], panels: true,
+    steps: () => [
+      ST("inst", 0, "Airspeed: 65–75 KIAS with flaps up", "A stable approach starts with the right speed before you add more flaps."),
+      ST("flp", 0, "Wing flaps: AS DESIRED (0–10° below 110 KIAS, 10–30° below 85 KIAS)", "Add flaps in stages. Don't exceed the speed for the next setting."),
+      ST("inst", 0, "Airspeed: 60–70 KIAS with flaps down", "On final with flaps down, slow to the POH approach band."),
+      ST("yoke", 1, "Touchdown: main wheels first", "Hold it off until the mains settle. Don't drop it on the nosewheel."),
+      ST("yoke", 2, "Landing roll: lower the nose wheel gently", "Once the mains are down, ease the nose on. Don't force it."),
+      ST("brk", 2, "Braking: MINIMUM REQUIRED", "On a normal landing, use only as much brake as you need to turn off comfortably."),
+    ],
+    text: () => LAND_NOTE,
+    src: () => "C172S POH 4 Normal Landing · AFH 8, 9" },
+  goaround: { cap: "Go-around flow", title: () => "Balked landing (go-around)", ph: ["Power", "Climb"], panels: true,
+    steps: () => [
+      ST("thr", 0, "Throttle: FULL OPEN", "Power first. The airplane is slow and dirty; it needs power immediately."),
+      ST("flp", 0, "Wing flaps: RETRACT TO 20°", "Take some flap out right after full power so you can climb, but not all at once."),
+      ST("inst", 1, "Climb speed: 60 KIAS", "Pitch for 60 until you're climbing away."),
+      ST("flp", 1, "Wing flaps: 10° until obstacles are clear, then retract after 65 KIAS", "Once you're safe and accelerating, the rest of the flaps come up."),
+    ],
+    text: () => GO_NOTE,
+    src: () => "C172S POH 4 Balked Landing · AFH 8" },
+  afterland: { cap: "After landing flow", title: () => "After landing", ph: ["Clear", "Flaps"], panels: true,
+    steps: () => [
+      ST("brk", 0, "Clear the runway and stop", "Don't start the after-landing items until you're past the holding-position markings and stopped ([[AFH]] 2)."),
+      ST("flp", 1, "Wing flaps: UP", "The 172S after-landing checklist is short: flaps up. Positively identify the flap switch before you move it ([[AFH]] 2)."),
+    ],
+    text: () => AFTER_NOTE,
+    src: () => "C172S POH 4 After Landing · AFH 2" },
 };
 // ---------- panel controls (viewBox 360 wide). Panel row labels on two lines (176 / 188), floor row on 254 / 266 ----------
 const CT = {

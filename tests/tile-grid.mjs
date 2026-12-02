@@ -89,8 +89,10 @@ for (const W of widths) {
   const align = await toolsAlign(pg, `${W} tools new`);
   for (const h of align) ok(false, h);
   ok(align.length === 0, `${W}: Tools labels align and the page does not overflow`);
-  ok((await pg.locator("#tools-lookup a.tool-row").count()) === 6, `${W}: Look things up has 6 rows`);
-  ok((await pg.locator("#tools-more a.tool-row").count()) === 3, `${W}: More has 3 rows`);
+  ok((await pg.locator("#tools-practice a.tool-row").count()) === 6, `${W}: Test yourself has 6 rows`);
+  ok((await pg.locator("#tools-proc a.tool-row").count()) === 3, `${W}: Procedures has 3 preview rows`);
+  ok((await pg.locator("#tools-lookup a.tool-row").count()) === 5, `${W}: Reference has 5 rows`);
+  ok((await pg.locator("a.tools-set[href='#/settings']").count()) === 1, `${W}: Settings is in the Tools header`);
 
   await pg.goto(BASE + "#/"); await pg.waitForTimeout(600);
   for (const h of await holes(pg, `${W} home new`)) ok(false, h);
