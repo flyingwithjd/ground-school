@@ -5,11 +5,11 @@
 // with leader lines to the part they name.
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { buildPlane } from "./c172-model.js?v=78fa058a9a";
-import { buildClassic } from "./classic-models.js?v=78fa058a9a";
-import { frame, chips } from "./base.js?v=78fa058a9a";
-import { orbitZone } from "./orbitzone.js?v=78fa058a9a";
-import { h, s, reduced, clamp } from "../core/util.js?v=78fa058a9a";
+import { buildPlane } from "./c172-model.js?v=b15707c7c5";
+import { buildClassic } from "./classic-models.js?v=b15707c7c5";
+import { frame, chips } from "./base.js?v=b15707c7c5";
+import { orbitZone } from "./orbitzone.js?v=b15707c7c5";
+import { h, s, reduced, clamp } from "../core/util.js?v=b15707c7c5";
 
 const ACC = 0x3b82f6, INK = 0xf2f1ec, BG = 0x0a0a0b, D = Math.PI / 180;
 const TYPES = {
@@ -216,7 +216,8 @@ export function mount(host) {
   const ov = s("svg", { class: "fus-lead", "aria-hidden": "true" }); stage.append(ov);
   let cur = [], SW = 1, SH = 1;   // stage size, cached at resize (no layout reads per frame)
   const tmp = new THREE.Vector3();
-  const proj = (p, out) => { tmp.copy(p).project(camera); out[0] = (tmp.x * 0.5 + 0.5) * SW; out[1] = (-tmp.y * 0.5 + 0.5) * SH; return out; };   // writes into out (no per-frame allocation)
+  let ox = 0, oy = 0;   // canvas origin in stage pixels (non-zero when the drag box is inset on a landscape phone)
+  const proj = (p, out) => { tmp.copy(p).project(camera); out[0] = ox + (tmp.x * 0.5 + 0.5) * SW; out[1] = oy + (-tmp.y * 0.5 + 0.5) * SH; return out; };   // writes into out (no per-frame allocation)
   let rowT = [], rowB = []; const LL = [], RR = [];
   function setLabels(list) {
     ov.textContent = ""; cur.forEach((c) => c.e.remove());
@@ -286,7 +287,7 @@ export function mount(host) {
   function kick(ms = 300) { dirty = true; until = Math.max(until, performance.now() + ms); if (!raf && alive && visible) raf = requestAnimationFrame(frameFn); }
   controls.addEventListener("change", () => kick(controls.enableDamping ? 400 : 60)); controls.addEventListener("start", () => kick(400));
   let lastW = 0;
-  function resize() { const r = stage.getBoundingClientRect(); if (!r.width || !r.height) return; zone.layout(); SW = r.width; SH = r.height; renderer.setSize(SW, SH, false); camera.aspect = SW / SH; camera.updateProjectionMatrix();
+  function resize() { const r = stage.getBoundingClientRect(); if (!r.width || !r.height) return; zone.layout(); const c = canvas.getBoundingClientRect(); SW = c.width; SH = c.height; ox = c.left - r.left; oy = c.top - r.top; renderer.setSize(SW, SH, false); camera.aspect = SW / SH; camera.updateProjectionMatrix();
     const [az, el] = lastW ? curAngles() : [VIEW.az, VIEW.el]; fit(az, el); if (!dentBtn.hidden) dentW = dentBtn.offsetWidth; const first = !lastW; lastW = SW; if (first) draw(true); else relabel(); fitPartsRow(); kick(); }
   const ro = new ResizeObserver(resize); ro.observe(stage);
   const io = new IntersectionObserver((es) => { visible = es[0].isIntersecting && !document.hidden; if (visible) kick(); else { cancelAnimationFrame(raf); raf = 0; } }); io.observe(stage);

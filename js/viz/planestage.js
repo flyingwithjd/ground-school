@@ -5,9 +5,9 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
-import { buildPlane } from "./c172-model.js?v=78fa058a9a";
-import { orbitZone } from "./orbitzone.js?v=78fa058a9a";
-import { reduced, clamp } from "../core/util.js?v=78fa058a9a";
+import { buildPlane } from "./c172-model.js?v=b15707c7c5";
+import { orbitZone } from "./orbitzone.js?v=b15707c7c5";
+import { reduced, clamp } from "../core/util.js?v=b15707c7c5";
 const ACC = 0x3b82f6, INK = 0xf2f1ec, BG = 0x0a0a0b, D = Math.PI / 180;
 const s5 = (t) => { t = clamp(t, 0, 1); return t * t * t * (t * (t * 6 - 15) + 10); };
 export const VIEWS = {
@@ -87,10 +87,10 @@ export function planeStage(stage, { view = "iso", orbit = true, onPick = null, o
   // project a model-space point (feet) to stage pixels, for SVG overlays
   const tmp = new THREE.Vector3();
   const cueMats = [];
-  function project(p, local = true) { tmp.set(p[0], p[1], p[2]); if (local) { tmp.sub(CG); tmp.applyEuler(pivot.rotation); tmp.add(CG); } tmp.project(camera); const r = canvas.getBoundingClientRect(); return { x: (tmp.x * 0.5 + 0.5) * r.width, y: topBand + (-tmp.y * 0.5 + 0.5) * r.height, z: tmp.z }; }
+  function project(p, local = true) { tmp.set(p[0], p[1], p[2]); if (local) { tmp.sub(CG); tmp.applyEuler(pivot.rotation); tmp.add(CG); } tmp.project(camera); const r = canvas.getBoundingClientRect(), S = stage.getBoundingClientRect(); return { x: (r.left - S.left) + (tmp.x * 0.5 + 0.5) * r.width, y: (r.top - S.top) + (-tmp.y * 0.5 + 0.5) * r.height, z: tmp.z }; }
   // Optional title band: the canvas starts below it, so corner labels in the band never sit over the model at any camera angle.
   let topBand = 0; function setTopBand(px) { px = Math.max(0, Math.round(px)); if (px === topBand) return; topBand = px; canvas.style.top = px + "px"; stage.dataset.band = px; canvas.style.height = px ? `calc(100% - ${px}px)` : ""; resize(); }
-  function resize() { const r = canvas.getBoundingClientRect(); if (!r.width || !r.height) return; if (zone) zone.layout(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); const pr = renderer.getPixelRatio(); res.set(r.width * pr, r.height * pr); cueMats.forEach((m) => m.resolution.copy(res)); coreMat.resolution.copy(res); glowMat.resolution.copy(res); kick(); }
+  function resize() { if (zone) zone.layout(); const r = canvas.getBoundingClientRect(); if (!r.width || !r.height) return; renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); const pr = renderer.getPixelRatio(); res.set(r.width * pr, r.height * pr); cueMats.forEach((m) => m.resolution.copy(res)); coreMat.resolution.copy(res); glowMat.resolution.copy(res); kick(); }
   const ro = new ResizeObserver(resize); ro.observe(stage);
   // ONE render loop per stage. kick() only schedules a frame when none is pending and we are not inside loop();
   // calls made during a frame (pose, setAttitude, OrbitControls "change") just extend idleUntil, and loop() decides

@@ -55,7 +55,10 @@ if (!process.argv.includes("--audit-only")) {
       await pg.evaluate(() => { const v = document.querySelector(".viz:has(.orbit-zone)"); window.scrollTo(0, v.getBoundingClientRect().top + scrollY - 10); }); await pg.waitForTimeout(900);
       const g = await pg.evaluate(() => { const z = document.querySelector(".viz .orbit-zone"), S = z.closest(".stage").getBoundingClientRect(), R = z.getBoundingClientRect(); return { sh: S.height, sw: S.width, zw: R.width, zh: R.height, zl: R.left, zt: R.top, sl: S.left, st: S.top, vh: innerHeight, ta: z.style.touchAction }; });
       ok(g.sh <= g.vh * 0.64 + 1, `${route} landscape phone: 3D stage is capped (${Math.round(g.sh)}px of ${g.vh}px)`);
-      ok(g.zw < g.sw * 0.7, `${route} landscape phone: drag box is a small part of the stage (${Math.round(g.zw)} of ${Math.round(g.sw)}px)`);
+      ok(g.zw >= g.sw * 0.68 && g.zw <= g.sw * 0.78, `${route} landscape phone: drag box is about 72% of the stage (${Math.round(g.zw)} of ${Math.round(g.sw)}px)`);
+      ok(g.zh >= g.sh * 0.7, `${route} landscape phone: drag box is nearly the full stage height (${Math.round(g.zh)} of ${Math.round(g.sh)}px)`);
+      const bg = await pg.evaluate(() => getComputedStyle(document.querySelector(".viz .stage.has3d-wide")).backgroundColor);
+      ok(/^rgb\(\s*28,\s*28,\s*31\s*\)$/.test(bg), `${route} landscape phone: margins are a lighter gray (${bg})`);
       ok(g.ta === "none", `${route} landscape phone: drag box captures touch`);
       const mx = g.sl + (g.zl - g.sl) / 2, my = g.st + g.sh * 0.5;   // middle of the left margin
       ok((await swipeFrom(mx, my)) > 100, `${route} landscape phone: swipe starting in the margin scrolls the page`);
