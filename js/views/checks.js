@@ -1,5 +1,5 @@
 // Stage checks (timed written), the pre-solo written practice exam, and the syllabus coverage checklist.
-import { h, esc, shuffle } from "../core/util.js?v=9ad0442ecc";
+import { h, esc, shuffle, goHash } from "../core/util.js?v=9ad0442ecc";
 import { S, save } from "../core/store.js?v=9ad0442ecc";
 import { STAGES, STAGE_CHECK } from "../../data/course.js?v=9ad0442ecc";
 import { LESSONS, QUESTIONS, TOPICS, lessonItems } from "../../data/index.js?v=9ad0442ecc";
@@ -56,7 +56,7 @@ export function presolo(host) { const p = page(host); const st = S(); st.presolo
   inp.oninput = () => { st.presolo.airport = inp.value; save(); clearTimeout(inp._t); inp._t = setTimeout(drawWS, 400); }; drawWS();
   const c3 = h("div", { class: "card mt" }); c3.innerHTML = `<span class="label">Practice test · ${Math.min(30, pool.length)} questions</span><p class="dim mt" style="font-size:16px">Drawn from ${pool.length} questions on student pilot rules, airworthiness and equipment, airspace and weather minimums, pattern and airport procedures, and the 172S's limitations. No timer. Aim for 100% after review: that is the real standard.${pool.length ? "" : " Questions come only from pages you have read: start with the student pilot rules units."}</p>`;
   const b = h("button", { class: "btn pri arrow", type: "button" }, "Start the practice test"); if (pool.length) c3.append(h("div", { class: "btns mt" }, b)); p.append(c3);
-  b.onclick = () => { p.innerHTML = ""; session(p, { queue: shuffle(pool).slice(0, 30), mode: "exam", passMark: 0.8, title: "Pre-solo written (practice)", label: "Pre-solo written · practice", onExit: () => (location.hash = "#/presolo"), onFinish: (r) => { S().sims.push({ t: Date.now(), n: r.total, ok: r.correct, score: r.score, title: "Pre-solo written" }); save(); } }); };
+  b.onclick = () => { p.innerHTML = ""; session(p, { queue: shuffle(pool).slice(0, 30), mode: "exam", passMark: 0.8, title: "Pre-solo written (practice)", label: "Pre-solo written · practice", onExit: () => goHash("#/presolo"), onFinish: (r) => { S().sims.push({ t: Date.now(), n: r.total, ok: r.correct, score: r.score, title: "Pre-solo written" }); save(); } }); };
   p.insertAdjacentHTML("beforeend", foot); }
 // ---------- Syllabus coverage checklist ----------
 let COV = null;

@@ -3,13 +3,14 @@
 // areas of operation whose tasks its page teaches (data/acspages.js), and each area gets a share of the 60 from our estimate of
 // the real test's emphasis (W below; JD approved weighting toward Area I, Dec 2026). About 11 FAA figure questions per test.
 // Only pages you have read are asked (as in every check). Static page, no animation.
-import { h, esc, shuffle } from "../core/util.js?v=9ad0442ecc";
+import { h, esc, shuffle, goHash } from "../core/util.js?v=9ad0442ecc";
 import { S, save } from "../core/store.js?v=9ad0442ecc";
 import { QUESTIONS } from "../../data/index.js?v=9ad0442ecc";
 import { ACS_AREAS } from "../../data/acs.js?v=9ad0442ecc";
 import { TP } from "../../data/acspages.js?v=9ad0442ecc";
 import { reachedSet, isReached } from "../core/progress.js?v=9ad0442ecc";
 import { session } from "./quiz.js?v=9ad0442ecc";
+import { ktHistory, ktRecord, ktDay } from "../core/kthist.js?v=9ad0442ecc";
 import { autoTerms } from "../core/rich.js?v=9ad0442ecc";
 export const KT = { n: 60, minutes: 120, pass: 0.7, title: "FAA-style knowledge test" };
 // Target questions per area out of 60: our estimate, not an FAA number. The written test leans heavily on Area I (regulations,
@@ -42,23 +43,27 @@ export function draw(P, out) { const used = new Set(), byArea = {};
   return { queue: shuffle([...used]), byArea }; }
 const page = (host) => { const p = h("div", { class: "page" }); host.append(p); window.scrollTo(0, 0); return p; };
 const roman = (a) => `Area ${a}`;
+// Your last test and the few before it, at the top of the start screen: date, score and pass or not yet
+const histCard = (hist) => { const L = hist[0], pass = L.score >= KT.pass;
+  return `<section class="card kt-last" id="kt-last"><span class="label">Your last test</span><div class="kt-last-row"><b class="kt-big">${Math.round(L.score * 100)}%</b><div><div class="t">${pass ? "Passing" : "Not yet passing"} · ${L.ok} of ${L.n}</div><div class="dim">${ktDay(L.t)}${hist.length > 1 ? ` · ${hist.length - 1} earlier` : ""}</div></div></div>
+  ${hist.length > 1 ? `<div class="kt-hist" aria-label="Earlier tests">${hist.slice(1).map((x) => `<span><b>${Math.round(x.score * 100)}%</b>${ktDay(x.t)}</span>`).join("")}</div>` : ""}</section>`; };
 export function ktest(host) { const p = page(host); const P = pools(), out = plan(P), n = Object.values(out).reduce((s, k) => s + k, 0), full = pools(true);
-  const minutes = n >= KT.n || !n ? KT.minutes : Math.max(10, n * 2), hist = (S().sims || []).filter((x) => x.title === KT.title).slice(-5).reverse();
+  const minutes = n >= KT.n || !n ? KT.minutes : Math.max(10, n * 2), hist = ktHistory().slice(-5).reverse();
   p.innerHTML = `<section class="hero"><span class="label">FAA-style knowledge test · Private Pilot Airplane</span><h1>60 questions, 2 hours, 70%</h1><p>A full-length practice of the FAA knowledge test: no hints, no feedback until the end, figures from the FAA's own testing supplement, and the FAA's 70% passing score. Take it near the end of the course. The stage checks stay at 80%, because a lesson standard should be higher than the test's minimum.</p></section>
+  ${hist.length ? histCard(hist) : ""}
   <div class="kt-sum"><div><span class="label">Questions</span><b>${n}</b><small>${n < KT.n ? `of ${KT.n}: only pages you have read are asked` : "drawn fresh each attempt"}</small></div><div><span class="label">Time</span><b>${minutes} min</b><small>${n && n < KT.n ? "2 minutes a question" : "same as the FAA test"}</small></div><div><span class="label">To pass</span><b>70%</b><small>${Math.ceil((n || KT.n) * KT.pass)} of ${n || KT.n} correct</small></div></div>
   <h3 class="mt2">Questions by ACS area</h3><p class="dim" style="font-size:15px">The FAA doesn't publish how many test questions come from each area. The mix below is our estimate: like the real test, it leans heavily on Preflight Preparation (regulations, weather, airspace, performance, aeromedical factors and decision making) and on navigation, and much less on flight maneuvers, which your CFI and the checkride cover. About 11 questions use the FAA test figures.</p>
   <div class="kt-areas">${Object.keys(ACS_AREAS).filter((a) => W[a] && (full[a] || []).length).map((a) => `<div class="kt-row"><span class="code">${esc(a)}</span><span class="kt-name">${esc(ACS_AREAS[a])}</span><b>${out[a] || 0}</b></div>`).join("")}</div>`;
   const b = h("button", { class: "btn pri arrow", type: "button" }, "Begin the test"); p.append(h("div", { class: "btns mt2" }, ...(n ? [b] : []), h("a", { class: "btn ghost", href: "#/sim" }, "Stage checks")));
   if (!n) p.append(h("p", { class: "dim" }, "Read a few lessons first: questions come only from pages you have read."));
-  if (hist.length) p.insertAdjacentHTML("beforeend", `<div class="list-head section-gap"><span class="label">Recent attempts</span><span class="label">Score</span></div>${hist.map((x) => `<div class="row"><span class="code">${new Date(x.t).toLocaleDateString()}</span><span><div class="t">${x.ok} of ${x.n}</div></span><span class="pct">${Math.round(x.score * 100)}%</span></div>`).join("")}`);
   p.insertAdjacentHTML("beforeend", `<p class="src mt2" style="white-space:normal">Format: FAA Airman Knowledge Testing Matrix, Private Pilot Airplane (PAR): 60 questions, 2.0 hours, 70% minimum passing score. The real test has three answer choices; these questions have four. Areas: FAA-S-ACS-6C. Figures: FAA-CT-8080-2H.</p>`);
   autoTerms(p);
   b.onclick = () => { const { queue, byArea } = draw(P, out), got = {}; p.innerHTML = ""; window.scrollTo(0, 0);
-    session(p, { queue, mode: "exam", title: KT.title, label: `${KT.title} · ${queue.length} questions`, minutes, passMark: KT.pass, onExit: () => (location.hash = "#/ktest"),
+    session(p, { queue, mode: "exam", title: KT.title, label: `${KT.title} · ${queue.length} questions`, minutes, passMark: KT.pass, onExit: () => goHash("#/ktest"),
       onAnswer: (id, ok) => { got[id] = !!ok; },
-      onFinish: (r) => { S().sims.push({ t: Date.now(), n: r.total, ok: r.correct, score: r.score, title: KT.title }); save();
+      onFinish: (r) => { const prev = ktHistory().slice(-1)[0]; S().sims.push({ t: Date.now(), n: r.total, ok: r.correct, score: r.score, title: KT.title }); save(); ktRecord(r);
         const rows = Object.keys(ACS_AREAS).map((a) => { const ids = queue.filter((id) => byArea[id] === a); if (!ids.length) return ""; const ok = ids.filter((id) => got[id]).length;
           return `<div class="kt-row${ok < ids.length ? " miss" : ""}"><span class="code">${esc(a)}</span><span class="kt-name">${esc(ACS_AREAS[a])}</span><b>${ok}/${ids.length}</b></div>`; }).join("");
-        const c = h("div", { class: "card mt2 kt-result" }); c.innerHTML = `<span class="label">By ACS area</span><p class="dim" style="font-size:15px;margin:6px 0 10px">Like the ACS codes on an FAA test report, this shows where your misses were. Unanswered questions count as misses. Go over every miss with your CFI.</p><div class="kt-areas">${rows}</div>`;
+        const c = h("div", { class: "card mt2 kt-result" }); c.innerHTML = `${prev ? `<p class="dim" style="font-size:16px;margin:0 0 14px">Last time: ${Math.round(prev.score * 100)}% on ${ktDay(prev.t)}. This time: ${Math.round(r.score * 100)}%.</p>` : ""}<span class="label">By ACS area</span><p class="dim" style="font-size:15px;margin:6px 0 10px">Like the ACS codes on an FAA test report, this shows where your misses were. Unanswered questions count as misses. Go over every miss with your CFI.</p><div class="kt-areas">${rows}</div>`;
         setTimeout(() => { const v = p.querySelector(".verdict"); (v || p).after ? (v ? v.after(c) : p.append(c)) : p.append(c); autoTerms(c); }, 0); } }); };
 }
