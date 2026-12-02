@@ -1,7 +1,7 @@
 // Mastery, readiness and blind-spot analytics, all derived from per-item SRS state.
-import { get, recall, level, isDue, recentAcc, readyW, blindIds, DAY } from "./srs.js?v=e41bd0e2b7";
-import { LESSONS, QUESTIONS, TOPICS, ORDER, item, lessonItems, secKey } from "../../data/index.js?v=e41bd0e2b7";
-import { S, migrate } from "./store.js?v=e41bd0e2b7";
+import { get, recall, level, isDue, recentAcc, readyW, blindIds, DAY } from "./srs.js?v=5f1664a7d0";
+import { LESSONS, QUESTIONS, TOPICS, ORDER, item, lessonItems, secKey } from "../../data/index.js?v=5f1664a7d0";
+import { S, migrate } from "./store.js?v=5f1664a7d0";
 export const allIds = () => Object.keys(QUESTIONS);
 // ---------- Pages reached: a learner is only ever asked about a page they have opened ----------
 // A page is reached once it is opened in its lesson (lessons[id].read, kept since the first version) or, for progress saved
@@ -43,8 +43,6 @@ export function classify(t, st = stats(t.ids)) {
 export function dueIds(now = Date.now()) { const R = reachedSet(); return allIds().filter((id) => isDue(get(id), now) && isReached(id, R)).sort((a, b) => get(a).due - get(b).due); }
 export function nextDue() { let m = Infinity; for (const id of allIds()) { const it = get(id); if (it && it.n && it.due < m) m = it.due; } return m; }
 export function lessonDone(id) { const L = LESSONS[id]; const ls = S().lessons[id]; return !!(ls && L && (ls.fin || (ls.total && ls.read && ls.read.length >= ls.total))); }
-// Practice tests (stage checks, the FAA-style test, the oral, figure practice) stay out of sight until one ground lesson is finished.
-export const testsUnlocked = () => ORDER.some((id) => LESSONS[id] && lessonDone(id));
 export function nextLesson() { for (const id of ORDER) { if (!LESSONS[id]) continue; if (!lessonDone(id)) return id; const st = lessonStats(id); if (st.coverage < 0.5) return id; } return null; }
 export function weakest(k = 3) {
   return topicList().map((t) => { const st = stats(t.ids); return { t, st, c: classify(t, st) }; }).filter((x) => x.st.seen && ["weak", "over", "fading", "building"].includes(x.c))

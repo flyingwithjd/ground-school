@@ -35,10 +35,10 @@ for (const W of widths) {
   const errs = []; pg.on("pageerror", (e) => errs.push(e.message));
 
   await pg.goto(BASE + "#/tools"); await pg.waitForSelector("#tools-practice"); await pg.waitForTimeout(500);
-  ok((await pg.locator("#ktest-tile").count()) === 1, `${W}: FAA-style test tile is on Tools when locked`);
-  ok((await pg.locator("#ktest-tile").getAttribute("href")) === "#/ktest", `${W}: FAA-style tile goes to the test even before a lesson`);
-  ok(!(await pg.locator("#ktest-tile").evaluate((e) => e.classList.contains("locked"))), `${W}: FAA-style tile is not locked`);
-  for (const h of await holes(pg, `${W} tools locked`)) ok(false, h);
+  ok((await pg.locator("#ktest-tile").count()) === 1, `${W}: FAA-style test tile is on Tools`);
+  ok((await pg.locator("#ktest-tile").getAttribute("href")) === "#/ktest", `${W}: FAA-style tile goes to the test`);
+  ok((await pg.locator("#tools-practice .cell.locked").count()) === 0, `${W}: no locked practice tiles for a new user`);
+  for (const h of await holes(pg, `${W} tools new`)) ok(false, h);
   ok((await pg.locator("#tools-lookup .cell").count()) === 5, `${W}: look-up section has 5 tiles (odd)`);
 
   await pg.goto(BASE + "#/"); await pg.waitForTimeout(600);
@@ -46,9 +46,9 @@ for (const W of widths) {
 
   await seedProgress(pg, BASE, { lessons: ["gl1"], answers: 8, miss: 2, kt: true });
   await pg.goto(BASE + "#/tools"); await pg.waitForSelector("#ktest-tile"); await pg.waitForTimeout(500);
-  ok((await pg.locator("#ktest-tile").getAttribute("href")) === "#/ktest", `${W}: unlocked FAA-style tile goes to #/ktest`);
+  ok((await pg.locator("#ktest-tile").getAttribute("href")) === "#/ktest", `${W}: FAA-style tile still goes to #/ktest after a lesson`);
   ok((await pg.locator("#tools-practice .cell.locked").count()) === 0, `${W}: no locked practice tiles after a finished lesson`);
-  for (const h of await holes(pg, `${W} tools unlocked`)) ok(false, h);
+  for (const h of await holes(pg, `${W} tools with progress`)) ok(false, h);
 
   await pg.goto(BASE + "#/"); await pg.waitForTimeout(600);
   for (const h of await holes(pg, `${W} home progress`)) ok(false, h);

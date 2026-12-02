@@ -1,17 +1,17 @@
-import { h, esc, pct, fmtDue, toast, download, shuffle } from "../core/util.js?v=e41bd0e2b7";
-import { S, save, exportJSON, importJSON, reset } from "../core/store.js?v=e41bd0e2b7";
-import { get } from "../core/srs.js?v=e41bd0e2b7";
-import { STAGES, MODULES, STAGE_CHECK, SUBJECTS } from "../../data/course.js?v=e41bd0e2b7";
-import { LESSONS, QUESTIONS, TOPICS, ORDER, lessonItems } from "../../data/index.js?v=e41bd0e2b7";
-import { stats, lessonStats, classify, topicList, dueIds, nextDue, nextLesson, weakest, buildQueue, lessonDone, blindList, onlyReached, testsUnlocked } from "../core/progress.js?v=e41bd0e2b7";
-import { session, practiceSet } from "./quiz.js?v=e41bd0e2b7";
-import { nextStep, pagesOf, pageIndex, pageIds, pageStats } from "../core/flow.js?v=e41bd0e2b7";
-import { blindPages, blindLesson } from "./blindlesson.js?v=e41bd0e2b7";
-import { G, rich } from "../core/rich.js?v=e41bd0e2b7";
-import { T5, dayKey } from "../core/today.js?v=e41bd0e2b7";
-import { ktHistory, ktDay } from "../core/kthist.js?v=e41bd0e2b7";
-import { reachedSet } from "../core/progress.js?v=e41bd0e2b7";
-import { mountViz } from "../viz/index.js?v=e41bd0e2b7";
+import { h, esc, pct, fmtDue, toast, download, shuffle } from "../core/util.js?v=5f1664a7d0";
+import { S, save, exportJSON, importJSON, reset } from "../core/store.js?v=5f1664a7d0";
+import { get } from "../core/srs.js?v=5f1664a7d0";
+import { STAGES, MODULES, STAGE_CHECK, SUBJECTS } from "../../data/course.js?v=5f1664a7d0";
+import { LESSONS, QUESTIONS, TOPICS, ORDER, lessonItems } from "../../data/index.js?v=5f1664a7d0";
+import { stats, lessonStats, classify, topicList, dueIds, nextDue, nextLesson, weakest, buildQueue, lessonDone, blindList, onlyReached } from "../core/progress.js?v=5f1664a7d0";
+import { session, practiceSet } from "./quiz.js?v=5f1664a7d0";
+import { nextStep, pagesOf, pageIndex, pageIds, pageStats } from "../core/flow.js?v=5f1664a7d0";
+import { blindPages, blindLesson } from "./blindlesson.js?v=5f1664a7d0";
+import { G, rich } from "../core/rich.js?v=5f1664a7d0";
+import { T5, dayKey } from "../core/today.js?v=5f1664a7d0";
+import { ktHistory, ktDay } from "../core/kthist.js?v=5f1664a7d0";
+import { reachedSet } from "../core/progress.js?v=5f1664a7d0";
+import { mountViz } from "../viz/index.js?v=5f1664a7d0";
 const page = (host) => { const p = h("div", { class: "page" }); host.append(p); return p; };
 const meter = (x, big) => `<div class="meter${big ? " big" : ""}"><i style="width:${Math.round(x * 100)}%"></i></div>`;
 const stageLessons = (s) => [...s.ground, ...s.flight].flatMap((id) => [id, ...((LESSONS[id] && LESSONS[id].includes) || [])]);
@@ -30,7 +30,7 @@ export function home(host) {
     p.innerHTML = `<section class="hero hero-start"><span class="label">Private pilot ground school</span><h1>Learn it. Squawk it.</h1>
   <p>Short lessons, visuals you can play with, and questions that come back right before you would forget them.</p>
   <div class="btns start-btns"><a class="btn pri arrow" id="begin" href="${go}">${started ? (ns0.kind === "cp" ? `Quick check · ${esc(SL.code)}` : `Continue ${esc(SL.code)}`) : "Begin"}</a><a class="btn ghost" href="#/course">Browse the course</a></div>${started ? "" : `<p class="start-first">First up: the airplane itself. Tap a control and watch it move.</p>`}<p class="kt-nudge"><a href="#/ktest">Already studying? Take a practice test</a></p></section>`;
-    const hs = p.querySelector(".hero-start"); hs.insertAdjacentHTML("afterend", `<div class="hero172-slot"></div>`); import("./hero172.js?v=e41bd0e2b7").then((m) => m.mountHero172(p.querySelector(".hero172-slot"))).catch(() => {});
+    const hs = p.querySelector(".hero-start"); hs.insertAdjacentHTML("afterend", `<div class="hero172-slot"></div>`); import("./hero172.js?v=5f1664a7d0").then((m) => m.mountHero172(p.querySelector(".hero172-slot"))).catch(() => {});
     p.insertAdjacentHTML("beforeend", foot()); return;
   }
   // With progress, three things and nothing else: where to continue, how ready you are, and what to revisit.
@@ -60,7 +60,7 @@ function todayQueue() { const ready = blindList({ ready: true }), due = dueIds()
   const fresh = pool.filter((id) => !get(id) || !get(id).n);
   return [...new Set([...ready, ...due, ...shuffle(fresh)])].slice(0, T5.GOAL); }
 // Scenario of the day: one scenario card per day, picked from lessons you've opened (any lesson if none yet). Same pick all day.
-async function scenOfDay() { const { SCEN } = await import("../../data/scenarios.js?v=e41bd0e2b7");
+async function scenOfDay() { const { SCEN } = await import("../../data/scenarios.js?v=5f1664a7d0");
   const R = reachedSet(), seen = new Set([...R].map((k) => k.split("/")[0]));
   let pool = Object.entries(SCEN).filter(([l]) => seen.has(l)); if (!pool.length) pool = Object.entries(SCEN);
   const all = pool.flatMap(([l, a]) => a.map((s) => ({ l, s }))); if (!all.length) return null;
@@ -94,7 +94,7 @@ export function course(host) {
   <div class="finder"><div class="field search"><input type="search" id="cq" placeholder="Search lessons, pages and terms" aria-label="Search lessons, pages and terms" autocomplete="off" enterkeyhint="go"></div>
   <div class="chips frow" id="cf-subj" role="group" aria-label="Subject"></div></div>
   <div id="clist"></div>
-  <div class="btns mt2"><a class="btn arrow" href="#/coverage">Syllabus checklist</a>${testsUnlocked() ? `<a class="btn arrow" href="#/presolo">Pre-solo written</a>` : ""}</div>${foot()}`;
+  <div class="btns mt2"><a class="btn arrow" href="#/coverage">Syllabus checklist</a><a class="btn arrow" href="#/presolo">Pre-solo written</a></div>${foot()}`;
   const inp = p.querySelector("#cq"); inp.value = f.q; const list = p.querySelector("#clist");
   const chip = (txt, on, fn, extra = "") => { const b = h("button", { class: "chip" + (on ? " on" : "") + extra, type: "button", "aria-pressed": on ? "true" : "false" }, txt); b.onclick = fn; return b; };
   function chipsDraw() { const b = p.querySelector("#cf-subj"); b.innerHTML = "";
@@ -159,23 +159,21 @@ export function map(host) {
   ${up}${foot()}`;
 }
 export function tools(host) {
-  const p = page(host); const sims = S().sims || []; const open = testsUnlocked(); const kt = ktHistory(), last = kt[kt.length - 1];
-  const ns = nextStep(); const toLesson = ns.href || "#/"; const lessonGo = ns.nRead ? "Continue" : "Begin";
-  const tile = (href, label, title, text, go = "Open", lock = false) => {
-    const locked = lock && !open;
-    const body = `<span class="label">${label}</span><h3>${title}</h3><p>${text}</p>${locked ? `<p class="unlock">Unlocks after your first lesson</p>` : ""}<span class="go btn arrow">${locked ? lessonGo : go}</span>`;
+  const p = page(host); const sims = S().sims || []; const kt = ktHistory(), last = kt[kt.length - 1];
+  const tile = (href, label, title, text, go = "Open") => {
+    const body = `<span class="label">${label}</span><h3>${title}</h3><p>${text}</p><span class="go btn arrow">${go}</span>`;
     const id = href === "#/ktest" ? ` id="ktest-tile"` : "";
-    return `<a class="cell${locked ? " locked" : ""}" href="${locked ? toLesson : href}"${id}>${body}</a>`;
+    return `<a class="cell" href="${href}"${id}>${body}</a>`;
   };
   const practice = [
     tile("#/ktest", "FAA-style knowledge test · 70% to pass", "60 questions, 2 hours", `A full-length practice of the FAA Private Pilot knowledge test: FAA figures, no hints, and a question mix drawn from the ACS areas.${last ? ` Last: ${Math.round(last.score * 100)}% on ${ktDay(last.t)}.` : ""}`, "Start"),
-    tile("#/sim", "Stage checks", "Timed written, 80% to pass", `Stage 1, 2 and 3 checks and the end-of-course exam. Timed written tests with no hints, drawn from the pages you have read. Every miss comes back for review.${sims.length ? ` Last score ${Math.round(sims[sims.length - 1].score * 100)}%.` : ""}`, "Start", true),
-    tile("#/figures", "Figure practice · FAA-CT-8080-2H", "The FAA's own test figures", "Sectional excerpts, METARs and TAFs, winds aloft, performance and weight and balance charts, airport diagrams and signs, straight from the figure book you get at the test. Zoom in, then answer questions on each one.", "Open", true),
-    tile("#/oral", "Checkride oral · FAA-S-ACS-6C", "Practice the oral, task by task", "Examiner-style questions for each ACS task. Answer out loud, reveal what a good answer covers, and grade yourself.", "Open", true),
-    tile("#/acs", "ACS readiness map", "Where you stand, task by task", "Every Private Pilot ACS task: how much the course teaches, your readiness on its questions, and your oral self-grades.", "Open", true),
-    tile("#/presolo", "Pre-solo written · 14 CFR 61.87(b)", "Before your first solo", "A practice pre-solo knowledge test on Parts 61 and 91, airspace and procedures at your airport, and the airplane's limits. Plus a worksheet for your own airport.", "Open", true),
-    tile("#/today", "Quick practice", "Five questions, about 3 minutes", "Blind spots and due reviews first, then new questions from pages you've read.", "Start", true),
-    tile("#/scenario", "Scenario of the day", "Two decisions, a new one each day", "One short scenario a day, from lessons you've opened.", "Try it", true)
+    tile("#/sim", "Stage checks", "Timed written, 80% to pass", `Stage 1, 2 and 3 checks and the end-of-course exam. Timed written tests with no hints. Every miss comes back for review.${sims.length ? ` Last score ${Math.round(sims[sims.length - 1].score * 100)}%.` : ""}`, "Start"),
+    tile("#/figures", "Figure practice · FAA-CT-8080-2H", "The FAA's own test figures", "Sectional excerpts, METARs and TAFs, winds aloft, performance and weight and balance charts, airport diagrams and signs, straight from the figure book you get at the test. Zoom in, then answer questions on each one.", "Open"),
+    tile("#/oral", "Checkride oral · FAA-S-ACS-6C", "Practice the oral, task by task", "Examiner-style questions for each ACS task. Answer out loud, reveal what a good answer covers, and grade yourself.", "Open"),
+    tile("#/acs", "ACS readiness map", "Where you stand, task by task", "Every Private Pilot ACS task: how much the course teaches, your readiness on its questions, and your oral self-grades.", "Open"),
+    tile("#/presolo", "Pre-solo written · 14 CFR 61.87(b)", "Before your first solo", "A practice pre-solo knowledge test on Parts 61 and 91, airspace and procedures at your airport, and the airplane's limits. Plus a worksheet for your own airport.", "Open"),
+    tile("#/today", "Quick practice", "Five questions, about 3 minutes", "Blind spots and due reviews first, then new questions from pages you've read.", "Start"),
+    tile("#/scenario", "Scenario of the day", "Two decisions, a new one each day", "One short scenario a day, from lessons you've opened.", "Try it")
   ];
   const lookup = [
     tile("#/accidents", "Learn from real accidents · NTSB", "How good flights go wrong", "Real accident reports, retold without names: fuel, weather, density altitude and stalls in the pattern. Each shows where the chain could have broken and links to the pages that teach it."),
@@ -184,15 +182,13 @@ export function tools(host) {
     tile("#/glossary", "Glossary", `${Object.keys(G).length} terms`, "Every underlined term in a lesson opens its definition. Browse or search them all here."),
     tile("#/settings", "Progress and settings", "Your data stays here", "Progress is saved only in this browser. Export it to a file to move devices or keep a backup.")
   ];
-  p.innerHTML = `<section class="hero"><span class="label">Tools</span><h1>Practice and look things up</h1><p>${open ? "Stage checks, the FAA-style knowledge test, the glossary, and your saved progress." : "The FAA-style knowledge test is ready whenever you are. Other practice tests unlock after you finish your first lesson."}</p></section>
+  p.innerHTML = `<section class="hero"><span class="label">Tools</span><h1>Practice and look things up</h1><p>Stage checks, the FAA-style knowledge test, the glossary, and your saved progress.</p></section>
   <div class="list-head"><span class="label">Practice</span></div>
   <div class="grid g2" id="tools-practice">${practice.join("")}</div>
   <div class="list-head section-gap"><span class="label">Look things up</span></div>
   <div class="grid g2" id="tools-lookup">${lookup.join("")}</div>${foot()}`;
 }
-export function locked(host) { const p = page(host); const first = ORDER.find((id) => LESSONS[id]);
-  p.innerHTML = `<section class="hero"><span class="label">Practice tests</span><h1>Finish a lesson first</h1><p>Practice tests only ask about what you've studied, so they open up after your first lesson.</p><div class="btns mt"><a class="btn pri arrow" href="${nextLesson() ? "#/lesson/" + nextLesson() : "#/lesson/" + first}">Go to the next lesson</a></div></section>`; }
-export { sim, check } from "./checks.js?v=e41bd0e2b7";
+export { sim, check } from "./checks.js?v=5f1664a7d0";
 export function glossary(host, focus) { const p = page(host); const keys = Object.keys(G).sort(); const slug = (k) => k.replace(/\s+/g, "-");
   p.innerHTML = `<section class="hero"><span class="label">Glossary</span><h1>Terms, plainly</h1><p>Every underlined term in a lesson opens its definition. Airspeed symbols like V<sub>FE</sub> are explained with the dial in <a href="#/lesson/vs1">V-speeds</a>.</p></section>`;
   const inp = h("input", { type: "search", placeholder: "Search terms", "aria-label": "Search terms" }); p.append(h("div", { class: "field", style: "max-width:28rem" }, inp)); const list = h("div", { class: "mt" }); p.append(list);
@@ -217,4 +213,4 @@ export function about(host) { const p = page(host);
   <p>Citations name the chapter, section or regulation. Procedures are marked to confirm with your instructor and your aircraft's POH, because flight schools and airplanes differ.</p>
   <h4>Software and fonts</h4><ul><li>three.js r181, MIT License</li><li>GSAP 3.14, GreenSock Standard "No Charge" License (vendored, not loaded in this build)</li><li>Inter and IBM Plex Mono, SIL Open Font License 1.1</li></ul><p>License texts are in the LICENSES folder.</p>
   <h4>Not affiliated</h4><p>Squawk School is an independent study aid. Not affiliated with or endorsed by the FAA or Textron Aviation. Cessna and Skyhawk are trademarks of their owner.</p></div>`; }
-export { coverage, presolo } from "./checks.js?v=e41bd0e2b7";
+export { coverage, presolo } from "./checks.js?v=5f1664a7d0";
