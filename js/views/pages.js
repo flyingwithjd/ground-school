@@ -3,12 +3,13 @@ import { S, save, exportJSON, importJSON, reset } from "../core/store.js?v=9ad04
 import { get } from "../core/srs.js?v=9ad0442ecc";
 import { STAGES, MODULES, STAGE_CHECK, SUBJECTS } from "../../data/course.js?v=9ad0442ecc";
 import { LESSONS, QUESTIONS, TOPICS, ORDER, lessonItems } from "../../data/index.js?v=9ad0442ecc";
-import { stats, lessonStats, classify, topicList, dueIds, nextDue, nextLesson, weakest, buildQueue, lessonDone, blindList, onlyReached } from "../core/progress.js?v=9ad0442ecc";
+import { stats, lessonStats, classify, topicList, dueIds, nextDue, nextLesson, weakest, buildQueue, lessonDone, blindList, onlyReached, testsUnlocked } from "../core/progress.js?v=9ad0442ecc";
 import { session, practiceSet } from "./quiz.js?v=9ad0442ecc";
 import { nextStep, pagesOf, pageIndex, pageIds, pageStats } from "../core/flow.js?v=9ad0442ecc";
 import { blindPages, blindLesson } from "./blindlesson.js?v=9ad0442ecc";
 import { G, rich } from "../core/rich.js?v=9ad0442ecc";
 import { T5, dayKey } from "../core/today.js?v=9ad0442ecc";
+import { ktHistory, ktDay } from "../core/kthist.js?v=9ad0442ecc";
 import { reachedSet } from "../core/progress.js?v=9ad0442ecc";
 import { mountViz } from "../viz/index.js?v=9ad0442ecc";
 const page = (host) => { const p = h("div", { class: "page" }); host.append(p); return p; };
@@ -20,81 +21,44 @@ const curStage = () => { const nl = nextLesson(); const L = nl && LESSONS[nl]; r
 const foot = () => `<div class="footer">Squawk School is a study aid for ground training. It does not replace instruction from an authorized instructor, the FAA handbooks, the regulations, or your aircraft's Pilot's Operating Handbook. Figures for the Cessna 172S are stated from the manufacturer's published limitations for study; always use the POH for the airplane you fly. <a href="#/about">Sources and licenses</a></div>`;
 
 export function home(host) {
-  const p = page(host); const CS = curStage(); const st = stats(stageIds(CS)); const due = dueIds(); const nl = nextLesson(); const L = nl && LESSONS[nl];
-  // No progress = no question answered yet. Until then the page is just a clear way in: no empty progress cards.
+  const p = page(host);
+  // No progress = no question answered yet. Until then the page is just a clear way in: Begin, and the airplane.
   const answered = Object.values(S().items).some((it) => it && it.n > 0);
   if (!answered) {
     const ns0 = nextStep(); const started = Object.values(S().lessons).some((x) => x && (x.read || []).length) && ns0.lid; const SL = started && LESSONS[ns0.lid];
     const go = started ? ns0.href : `#/lesson/${ORDER.find((id) => LESSONS[id])}/0`;
     p.innerHTML = `<section class="hero hero-start"><span class="label">Private pilot ground school</span><h1>Learn it. Squawk it.</h1>
   <p>Short lessons, visuals you can play with, and questions that come back right before you would forget them.</p>
-  <div class="btns start-btns"><a class="btn pri arrow" id="begin" href="${go}">${started ? (ns0.kind === "cp" ? `Quick check · ${esc(SL.code)}` : `Continue ${esc(SL.code)}`) : "Begin"}</a><a class="btn ghost" href="#/course">Browse the course</a></div>${started ? "" : `<p class="start-first">First up: the airplane itself. Tap a control and watch it move.</p>`}</section>
-  <section class="start-about"><span class="label">How it works</span><p>Squawk School is built on the FAA handbooks, the Airman Certification Standards and 14 CFR. Read a lesson, try the visuals, then answer. Every question is scheduled for review and the ones you are losing come back, so one right answer never counts as knowing it. Your review queue and weakest areas show up here once you have answered a few questions.</p></section>`;
+  <div class="btns start-btns"><a class="btn pri arrow" id="begin" href="${go}">${started ? (ns0.kind === "cp" ? `Quick check · ${esc(SL.code)}` : `Continue ${esc(SL.code)}`) : "Begin"}</a><a class="btn ghost" href="#/course">Browse the course</a></div>${started ? "" : `<p class="start-first">First up: the airplane itself. Tap a control and watch it move.</p>`}</section>`;
     const hs = p.querySelector(".hero-start"); hs.insertAdjacentHTML("afterend", `<div class="hero172-slot"></div>`); import("./hero172.js?v=9ad0442ecc").then((m) => m.mountHero172(p.querySelector(".hero172-slot"))).catch(() => {});
-    p.append(planCard(true)); p.insertAdjacentHTML("beforeend", foot()); return;
+    p.insertAdjacentHTML("beforeend", foot()); return;
   }
-  p.innerHTML = `<section class="hero now-hero"><span class="label">${esc(CS.title)} · ${esc(CS.sub)}</span><h1>What to work on now</h1>${planLine()}</section>`;
+  // With progress, three things and nothing else: where to continue, how ready you are, and what to revisit.
+  const CS = curStage(); const st = stats(stageIds(CS));
+  p.innerHTML = `<section class="hero now-hero"><span class="label">${esc(CS.title)}</span><h1>Welcome back</h1></section>`;
   // 1. One clear next step: the quick check you reached, the lesson you are in, or the next lesson.
   const ns = nextStep(); const NL = ns.lid && LESSONS[ns.lid];
   const nx = h("section", { class: "nextstep", id: "next-step" });
   if (ns.kind === "exam") nx.innerHTML = `<span class="label">Next</span><h2>End-of-course exam</h2><p>Every lesson is finished. Take the timed, mixed written exam.</p><div class="btns mt"><a class="btn pri arrow" href="#/check/s4">Start the exam</a></div>`;
-  else { const lab = ns.kind === "cp" ? `Next checkpoint · ${NL.code}` : ns.kind === "continue" ? `Continue lesson · ${NL.code}` : `Next lesson · ${NL.code}`;
-    const sub = ns.kind === "cp" ? `Quick check ${ns.step.n}: ${ns.left} question${ns.left === 1 ? "" : "s"} on the pages you just read.` : NL.short || "";
+  else { const lab = ns.kind === "cp" ? `Quick check · ${NL.code}` : ns.kind === "continue" ? `Continue · ${NL.code}` : `Up next · ${NL.code}`;
+    const sub = ns.kind === "cp" ? `${ns.left} question${ns.left === 1 ? "" : "s"} on the pages you just read.` : NL.short || "";
     const btn = ns.kind === "cp" ? "Start the quick check" : ns.kind === "continue" ? "Continue" : ns.nRead ? "Continue" : "Begin";
-    nx.innerHTML = `<span class="label">${esc(lab)}</span><h2>${esc(NL.title)}</h2><p>${esc(sub)}</p>${ns.nPages ? `<div class="ns-prog"><span class="label">${ns.nRead} of ${ns.nPages} pages</span>${meter(ns.nRead / ns.nPages)}</div>` : ""}<div class="btns mt"><a class="btn pri arrow" id="next-go" href="${ns.href}">${btn}</a>${ns.kind === "cp" ? `<a class="btn ghost" href="#/lesson/${NL.id}">Keep reading</a>` : ""}</div>`; }
+    nx.innerHTML = `<span class="label">${esc(lab)}</span><h2>${esc(NL.title)}</h2><p>${esc(sub)}</p>${ns.nPages && ns.nRead ? `<div class="ns-prog"><span class="label">${ns.nRead} of ${ns.nPages} pages</span>${meter(ns.nRead / ns.nPages)}</div>` : ""}<div class="btns mt"><a class="btn pri arrow" id="next-go" href="${ns.href}">${btn}</a>${ns.kind === "cp" ? `<a class="btn ghost" href="#/lesson/${NL.id}">Keep reading</a>` : ""}</div>`; }
   p.append(nx);
-  const t5 = todayCard(); if (t5) p.append(t5);
-  // 2. Review blind spots (only when there are some), 3. due reviews.
-  const open = blindList(); const ready = blindList({ ready: true }); const cells = [];
-  const openSet = new Set(open); const dueOther = due.filter((id) => !openSet.has(id));   // ready blind spots are counted on their own card
-  const nextBlind = () => Math.min(...open.map((id) => (get(id) ? get(id).due : Infinity)));
-  if (open.length) { const pgs = blindPages().length; cells.push(`<a class="cell" href="#/blindspots" id="blind-card"><span class="label">Review blind spots</span><div class="num">${open.length}<small>${open.length === 1 ? "question" : "questions"}</small></div><p>Reread the ${pgs === 1 ? "page" : `${pgs} pages`} behind them, then answer${ready.length ? (ready.length === open.length ? ". All ready now." : `. ${ready.length} ready now.`) : `. The next one is back ${fmtDue(nextBlind())}.`}</p><span class="go btn arrow">Review blind spots</span></a>`); }
-  if (dueOther.length) cells.push(`<a class="cell" href="#/review" id="due-card"><span class="label">Due reviews</span><div class="num">${dueOther.length}<small>${dueOther.length === 1 ? "question" : "questions"}</small></div><p>Answer these before they fade.</p><span class="go btn arrow">Start review</span></a>`);
-  if (cells.length) { const g = h("div", { class: "grid now-cards " + (cells.length === 2 ? "g2" : "") }); g.innerHTML = cells.join(""); p.append(g); }
-  const r = h("section", { class: "section-gap" }); p.append(r);
-  r.innerHTML = `<div class="list-head"><span class="label">${esc(CS.title)} readiness</span><span class="pct">${pct(st.readiness)}</span></div>${meter(st.readiness, true)}
-  <div class="grid g3 mt"><div class="cell"><span class="label">Seen</span><div class="num">${st.seen}<small>of ${st.total}</small></div><p>Questions you have answered at least once.</p></div>
-  <div class="cell"><span class="label">Mastered</span><div class="num">${st.mastered}</div><p>Recalled correctly across spaced reviews until the next review is three weeks or more away.</p></div>
-  <a class="cell" href="#/map"><span class="label">Certain but wrong</span><div class="num">${st.over}</div><p>Open blind spots you had marked Certain. These are the dangerous ones.</p><span class="go btn ghost arrow" style="padding:0">Blind spots</span></a></div>
-  <p class="dim mt" style="font-size:15px">Readiness counts each question by your latest answer: Certain and correct counts fully, Fairly sure counts half, and a guess, a miss or an unseen question counts zero. <a href="#/coverage">Syllabus checklist</a></p>`;
+  // 2. Readiness (the current stage) and 3. blind spots: the questions you missed, nothing about what you have not studied yet.
+  const open = blindList(); const kt = ktHistory(), last = kt[kt.length - 1];
+  const g = h("div", { class: "grid g2 now-cards" });
+  g.innerHTML = `<a class="cell" id="ready-card" href="#/map"><span class="label">${esc(CS.title)} readiness</span><div class="num">${pct(st.readiness)}</div>${meter(st.readiness, true)}<p>How much of what you've studied you would recall today.${last ? ` Practice test: ${Math.round(last.score * 100)}% on ${ktDay(last.t)}.` : ""}</p><span class="go btn ghost arrow" style="padding:0">By topic</span></a>`
+    + (open.length ? `<a class="cell" href="#/blindspots" id="blind-card"><span class="label">Blind spots</span><div class="num">${open.length}<small>${open.length === 1 ? "question" : "questions"}</small></div><p>Questions you missed. Reread the page, then try again.</p><span class="go btn arrow">Review blind spots</span></a>`
+      : `<div class="cell" id="blind-none"><span class="label">Blind spots</span><div class="num">0</div><p>Nothing to revisit. A question you miss will show up here.</p></div>`);
+  p.append(g);
   p.insertAdjacentHTML("beforeend", foot());
 }
-// ---- P1d: the optional study plan (first visit and Settings) and Today's 5 ----
-const GOALS = [["test", "Pass the knowledge test"], ["ride", "Get ready for the checkride"], ["curious", "Just curious"]], MINS = [5, 15, 30];
-const fmtDay = (iso) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }); };
-function planLine() { const P = T5.plan; if (!P || (!P.goal && !P.mins && !P.test)) return "";
-  const g = GOALS.find((x) => x[0] === P.goal), dt = T5.daysToTest(), bits = [g && g[1], P.mins && `${P.mins} min a day`, dt != null && (dt >= 0 ? `test in ${dt} day${dt === 1 ? "" : "s"}` : `test date ${fmtDay(P.test)} has passed`)].filter(Boolean);
-  return `<p class="plan-line">${esc(bits.join(" · "))} <a href="#/settings">Change</a></p>`; }
-function planCard(first) { const P = T5.plan || {}; const c = h("section", { class: "card plan-card", id: "plan-card" });
-  c.innerHTML = `<span class="label">${first ? "Make it yours · optional" : "Your plan"}</span><p class="dim">${first ? "Tell Squawk School what you're after. It stays on this device, and you can skip it." : "Shown on Now. Stays on this device."}</p>`;
-  const mk = (lab, opts, cur, key) => { const r = h("div", { class: "plan-row" }, h("span", { class: "label" }, lab)); const ch = h("div", { class: "chips" });
-    opts.forEach(([v, t]) => { const b = h("button", { class: "chip" + (String(cur) === String(v) ? " on" : ""), type: "button", "aria-pressed": String(String(cur) === String(v)) }, t);
-      b.onclick = () => { const on = !b.classList.contains("on"); ch.querySelectorAll(".chip").forEach((x) => { x.classList.remove("on"); x.setAttribute("aria-pressed", "false"); }); if (on) { b.classList.add("on"); b.setAttribute("aria-pressed", "true"); } T5.setPlan({ [key]: on ? v : null }); saved(); }; ch.append(b); });
-    r.append(ch); c.append(r); };
-  mk("Goal", GOALS, P.goal, "goal"); mk("Time a day", MINS.map((m) => [m, `${m} min`]), P.mins, "mins");
-  const d = h("input", { type: "date", class: "hv-sel plan-date", "aria-label": "Knowledge test date (optional)", value: P.test || "" });
-  d.onchange = () => { T5.setPlan({ test: d.value || null }); saved(); };
-  c.append(h("div", { class: "plan-row" }, h("span", { class: "label" }, "Test date, if you have one"), d));
-  const ok = h("p", { class: "plan-saved", "aria-live": "polite" }); c.append(ok);
-  function saved() { ok.textContent = "Saved on this device."; }
-  return c; }
+// ---- Today's 5 and the scenario of the day (reachable from Tools) ----
 // Up to 5 questions for today: blind spots that are ready, then due reviews, then new questions from pages you've read.
 function todayQueue() { const ready = blindList({ ready: true }), due = dueIds(), pool = onlyReached(allCourseIds());
   const fresh = pool.filter((id) => !get(id) || !get(id).n);
   return [...new Set([...ready, ...due, ...shuffle(fresh)])].slice(0, T5.GOAL); }
-function todayCard() { const q = todayQueue(), n = T5.count(), done = T5.done();
-  if (!q.length && !done) return null;
-  const c = h("section", { class: "card today-card", id: "today-card" });
-  const dots = T5.off ? "" : `<div class="t5-week" aria-label="Last 7 days">${T5.week().map((d) => `<span class="t5-day${d.done ? " on" : ""}${d.today ? " now" : ""}" title="${d.key}"><i></i><b>${d.label}</b></span>`).join("")}</div>`;
-  const sk = T5.off ? 0 : T5.streak();
-  c.innerHTML = `<div class="t5-head"><span class="label">Today's 5</span>${sk > 1 ? `<span class="label t5-streak">${sk} days in a row</span>` : ""}</div>
-  <h2>${done ? "Done for today" : n ? `${Math.min(n, T5.GOAL)} of ${T5.GOAL} answered` : "Five questions, about 3 minutes"}</h2>
-  <p>${done ? "Nice work. Anything more today is a bonus; the schedule keeps track either way." : "Blind spots and due reviews first, then new questions from pages you've read."}</p>${dots}
-  <div class="btns mt">${q.length ? `<a class="btn ${done ? "ghost" : "pri"} arrow" id="today-go" href="#/today">${done ? "Five more" : n ? "Keep going" : "Start Today's 5"}</a>` : ""}</div>`;
-  const slot = h("div", { class: "t5-sod" }); c.append(slot);
-  scenOfDay().then((d) => { if (!d || !slot.isConnected) return; const ok = T5.sodDone();
-    slot.innerHTML = `<span class="label">Scenario of the day</span><div class="t5-sod-row"><div><b>${esc(d.s.t)}</b><small>${esc(d.lt)} · two decisions</small></div><a class="btn ${ok ? "ghost" : ""} arrow" id="sod-go" href="#/scenario">${ok ? "Done · again" : "Try it"}</a></div>`; });
-  return c; }
 // Scenario of the day: one scenario card per day, picked from lessons you've opened (any lesson if none yet). Same pick all day.
 async function scenOfDay() { const { SCEN } = await import("../../data/scenarios.js?v=9ad0442ecc");
   const R = reachedSet(), seen = new Set([...R].map((k) => k.split("/")[0]));
@@ -110,7 +74,6 @@ export async function scenario(host) { const p = page(host); const d = await sce
 export function today(host) { const q = todayQueue();
   if (!q.length) { const p = page(host); p.innerHTML = `<section class="hero"><span class="label">Today's 5</span><h1>Nothing to ask yet</h1><p>Read a lesson page first. Today's 5 only asks about pages you've opened.</p><div class="btns mt"><a class="btn pri arrow" href="#/">Back to Now</a></div></section>`; return; }
   return runSession(host, { queue: q, mode: "learn", title: "Today's 5", label: "Today's 5", onAnswer: () => T5.answered(), onExit: () => (location.hash = "#/") }); }
-const lessonWeak = (id) => { const ids = lessonItems(id); const st = stats(ids); return st.blind > 0 || (st.seen >= 3 && st.readiness < 0.5); };
 const lessonStarted = (id) => ((S().lessons[id] || {}).read || []).length > 0;
 function row(L) { const st = lessonStats(L.id); const done = lessonDone(L.id); const started = lessonStarted(L.id);
   return `<a class="row" href="#/lesson/${L.id}"><span class="code">${esc(L.code)}</span><span><div class="t">${esc(L.title)}${L.kind === "module" ? ' <span class="tag">Unit</span>' : ""}</div><div class="s">${esc(L.short || "")}${done ? ' · <span class="fin">Finished</span>' : ""}</div></span><span class="rd"><div class="meter"><i style="width:${Math.round(st.readiness * 100)}%"></i></div><span class="pr">${started || st.seen ? pct(st.readiness) : "–"}</span></span></a>`; }
@@ -118,7 +81,7 @@ function row(L) { const st = lessonStats(L.id); const done = lessonDone(L.id); c
 // not started). With nothing typed or picked it is the full course in stage order.
 const CF_KEY = "sqs.cf"; const cfLoad = () => { try { return JSON.parse(sessionStorage.getItem(CF_KEY)) || {}; } catch (e) { return {}; } };
 export function course(host) {
-  const p = page(host); const f = { q: "", stage: 0, subj: "", status: "", ...cfLoad() }; const keep = () => { try { sessionStorage.setItem(CF_KEY, JSON.stringify(f)); } catch (e) {} };
+  const p = page(host); const f = { q: "", subj: "", ...cfLoad() }; delete f.stage; delete f.status; const keep = () => { try { sessionStorage.setItem(CF_KEY, JSON.stringify(f)); } catch (e) {} };
   const inc = (L) => (L.includes || []).map((u) => LESSONS[u]).filter(Boolean);
   const stageBlock = (S0) => `<section class="section-gap"><div class="list-head"><span class="label">${esc(S0.title)} · ground</span><span class="label">Readiness</span></div>
     <p class="dim" style="font-size:15.5px;margin:10px 6px 6px">${esc(S0.sub)}</p>
@@ -127,33 +90,30 @@ export function course(host) {
   const full = () => `${STAGES.map(stageBlock).join("")}
   <div class="list-head section-gap"><span class="label">Modules · the same units grouped by subject</span><span class="label">Readiness</span></div>
   ${MODULES.map((m) => { const st = stats(m.units.flatMap((u) => lessonItems(u))); return `<a class="row" href="#/module/${m.id}"><span class="code">${esc(m.id.toUpperCase().slice(0, 6))}</span><span><div class="t">${esc(m.title)}</div><div class="s">${esc(m.sub)}</div></span><span class="rd"><div class="meter"><i style="width:${Math.round(st.readiness * 100)}%"></i></div><span class="pr">${st.seen ? pct(st.readiness) : "–"}</span></span></a>`; }).join("")}`;
-  p.innerHTML = `<section class="hero course-hero"><span class="label">Course</span><h1>Find a lesson</h1><p>Search or filter. The bar on each row is readiness: what you would recall today.</p></section>
+  p.innerHTML = `<section class="hero course-hero"><span class="label">Course</span><h1>Find a lesson</h1><p>Search, or tap a subject. Results are in course order, Stage 1 first. The bar on each row is readiness: what you would recall today.</p></section>
   <div class="finder"><div class="field search"><input type="search" id="cq" placeholder="Search lessons, pages and terms" aria-label="Search lessons, pages and terms" autocomplete="off" enterkeyhint="go"></div>
-  <div class="chips" id="cf-stage" role="group" aria-label="Stage"></div><div class="chips frow" id="cf-subj" role="group" aria-label="Subject"></div></div>
+  <div class="chips frow" id="cf-subj" role="group" aria-label="Subject"></div></div>
   <div id="clist"></div>
-  <div class="btns mt2"><a class="btn arrow" href="#/coverage">Syllabus checklist</a><a class="btn arrow" href="#/presolo">Pre-solo written</a></div>${foot()}`;
+  <div class="btns mt2"><a class="btn arrow" href="#/coverage">Syllabus checklist</a>${testsUnlocked() ? `<a class="btn arrow" href="#/presolo">Pre-solo written</a>` : ""}</div>${foot()}`;
   const inp = p.querySelector("#cq"); inp.value = f.q; const list = p.querySelector("#clist");
   const chip = (txt, on, fn, extra = "") => { const b = h("button", { class: "chip" + (on ? " on" : "") + extra, type: "button", "aria-pressed": on ? "true" : "false" }, txt); b.onclick = fn; return b; };
-  function chipsDraw() { const a = p.querySelector("#cf-stage"), b = p.querySelector("#cf-subj"); a.innerHTML = ""; b.innerHTML = "";
-    a.append(chip("All", !f.stage && !f.status && !f.subj, () => { f.stage = 0; f.status = ""; f.subj = ""; upd(); }));
-    [["weak", "Weak"], ["new", "Not started"]].forEach(([k, l]) => a.append(chip(l, f.status === k, () => { f.status = f.status === k ? "" : k; upd(); }, " st")));
-    STAGES.forEach((s) => a.append(chip(`Stage ${s.n}`, f.stage === s.n, () => { f.stage = f.stage === s.n ? 0 : s.n; upd(); })));
+  function chipsDraw() { const b = p.querySelector("#cf-subj"); b.innerHTML = "";
     SUBJECTS.forEach((s) => b.append(chip(s.title, f.subj === s.id, () => { f.subj = f.subj === s.id ? "" : s.id; upd(); }))); }
   const allLessons = () => [...ORDER.filter((id) => LESSONS[id]).flatMap((id) => [id, ...((LESSONS[id].includes) || [])]), ...Object.keys(LESSONS).filter((id) => !ORDER.includes(id) && !Object.values(LESSONS).some((L) => (L.includes || []).includes(id)))];
-  function filtered() { const sub = f.subj && SUBJECTS.find((s) => s.id === f.subj); return [...new Set(allLessons())].filter((id) => { const L = LESSONS[id];
-    if (f.stage && (L.stage || 1) !== f.stage) return false; if (sub && !sub.lessons.includes(id)) return false;
-    if (f.status === "weak" && !lessonWeak(id)) return false; if (f.status === "new" && lessonStarted(id)) return false; return true; }); }
+  function filtered() { const sub = f.subj && SUBJECTS.find((s) => s.id === f.subj); return [...new Set(allLessons())].filter((id) => !sub || sub.lessons.includes(id)); }
   function search(q) { const toks = q.toLowerCase().split(/\s+/).filter(Boolean); const has = (s) => { s = s.toLowerCase(); return toks.every((t) => s.includes(t)); }; const PI = pageIndex(); const out = [];
     const ok = new Set(filtered());
-    for (const id of allLessons()) { const L = LESSONS[id]; if (ok.has(id) && has(`${L.code} ${L.title} ${L.short || ""}`)) out.push({ k: "Lesson", href: `#/lesson/${id}`, t: L.title, s: `${L.code}${L.short ? " · " + L.short : ""}`, w: has(L.title) ? 0 : 1 }); }
+    for (const id of allLessons()) { const L = LESSONS[id]; if (ok.has(id) && has(`${L.code} ${L.title} ${L.short || ""}`)) out.push({ k: "Lesson", href: `#/lesson/${id}`, t: L.title, s: `${L.code} · Stage ${L.stage || 1}${L.short ? " · " + L.short : ""}`, w: has(L.title) ? 0 : 1 }); }
     for (const id of allLessons()) { if (!ok.has(id)) continue; const L = LESSONS[id]; (PI.lessons[id] || []).forEach(([sid, label, title], i) => { if (has(`${title} ${label}`)) out.push({ k: "Page", href: `#/lesson/${id}/${sid}`, t: title || label, s: `${L.code} ${L.title} · page ${i + 1}`, w: has(title) ? 2 : 3 }); }); }
     for (const k of Object.keys(G)) { const g = G[k]; if (!has(g.term || k)) continue; const at = PI.terms[Object.keys(PI.terms).find((x) => x.toLowerCase() === k)] || null; const [lid, sid] = at ? at.split("/") : [];
       const pg = lid && (PI.lessons[lid] || []).find((x) => x[0] === sid); const def = String(g.def || "").replace(/<[^>]+>/g, "");
       out.push({ k: "Term", href: pg ? `#/lesson/${lid}/${sid}` : `#/glossary/${encodeURIComponent(k)}`, t: g.term || k, s: `${def.length > 90 ? def.slice(0, 88) + "…" : def}${pg ? ` · ${LESSONS[lid].code} ${pg[2] || pg[1]}` : ""}`, w: (g.term || k).toLowerCase() === q.toLowerCase() ? -1 : 4 }); }
     return out.sort((a, b) => a.w - b.w).slice(0, 30); }
-  function draw() { const q = f.q.trim(); const any = f.stage || f.subj || f.status;
-    if (q) { const r = search(q); list.innerHTML = `<div class="list-head section-gap"><span class="label">Results for “${esc(q)}”</span><span class="pct">${r.length}</span></div>` + (r.length ? r.map((x) => `<a class="row srow" href="${x.href}"><span class="code">${x.k}</span><span><div class="t">${esc(x.t)}</div><div class="s">${esc(x.s)}</div></span></a>`).join("") : `<p class="dim mt">No match. Try a shorter word, or clear the filters.</p>`); return; }
-    if (any) { const ids = filtered(); list.innerHTML = `<div class="list-head section-gap"><span class="label">${ids.length} lesson${ids.length === 1 ? "" : "s"}</span><span class="label">Readiness</span></div>` + (ids.length ? ids.map((id) => row(LESSONS[id])).join("") : `<p class="dim mt">${f.status === "weak" ? "Nothing weak here. Weak means a blind spot or low readiness after a few answers." : "Nothing matches these filters."}</p>`); return; }
+  // Lessons for a subject, grouped under Stage 1 to 4 headers (stage order is the course order)
+  const byStage = (ids) => STAGES.map((S0) => { const L = ids.filter((id) => (LESSONS[id].stage || 1) === S0.n); return L.length ? `<div class="list-head section-gap"><span class="label">${esc(S0.title)} · ${esc(S0.sub.split(".")[0])}</span><span class="label">Readiness</span></div>${L.map((id) => row(LESSONS[id])).join("")}` : ""; }).join("");
+  function draw() { const q = f.q.trim();
+    if (q) { const r = search(q); list.innerHTML = `<div class="list-head section-gap"><span class="label">Results for “${esc(q)}”</span><span class="pct">${r.length}</span></div>` + (r.length ? r.map((x) => `<a class="row srow" href="${x.href}"><span class="code">${x.k}</span><span><div class="t">${esc(x.t)}</div><div class="s">${esc(x.s)}</div></span></a>`).join("") : `<p class="dim mt">No match. Try a shorter word, or clear the subject.</p>`); return; }
+    if (f.subj) { const ids = filtered(); list.innerHTML = ids.length ? byStage(ids) : `<p class="dim mt">Nothing matches.</p>`; return; }
     list.innerHTML = full(); }
   function upd() { keep(); chipsDraw(); draw(); }
   inp.oninput = () => { f.q = inp.value; keep(); draw(); };
@@ -199,19 +159,28 @@ export function map(host) {
   ${block("Never seen", "Topics you have not answered anything in yet.", by("unseen"))}
   ${foot()}`;
 }
-export function tools(host) { const p = page(host); const sims = S().sims || [];
-  p.innerHTML = `<section class="hero"><span class="label">Tools</span><h1>Test yourself honestly</h1><p>Timed stage checks, the pre-solo written, the glossary, and your saved progress.</p></section>
-  <div class="grid g2"><a class="cell" href="#/sim"><span class="label">Stage checks</span><h3>Timed written, 80% to pass</h3><p>Stage 1, 2 and 3 checks and the end-of-course exam. Timed written tests with no hints, drawn from the pages you have read. Every miss is reviewed and goes into your review schedule.${sims.length ? ` Last score ${Math.round(sims[sims.length - 1].score * 100)}%.` : ""}</p><span class="go btn arrow">Start</span></a>
-  <a class="cell" href="#/ktest"><span class="label">FAA-style knowledge test · 70% to pass</span><h3>60 questions, 2 hours</h3><p>A full-length practice of the FAA Private Pilot knowledge test: FAA figures, no hints, and a question mix drawn from the ACS areas.</p><span class="go btn arrow">Start</span></a>
-  <a class="cell" href="#/figures"><span class="label">Figure practice · FAA-CT-8080-2H</span><h3>The FAA's own test figures</h3><p>Sectional excerpts, METARs and TAFs, winds aloft, performance and weight and balance charts, airport diagrams and signs, straight from the figure book you get at the test. Zoom in, then answer questions on each one.</p><span class="go btn arrow">Open</span></a>
-  <a class="cell" href="#/oral"><span class="label">Checkride oral · FAA-S-ACS-6C</span><h3>Practice the oral, task by task</h3><p>Examiner-style questions for each ACS task. Answer out loud, reveal what a good answer covers, and grade yourself.</p><span class="go btn arrow">Open</span></a>
-  <a class="cell" href="#/acs"><span class="label">ACS readiness map</span><h3>Where you stand, task by task</h3><p>Every Private Pilot ACS task: how much the course teaches, your readiness on its questions, and your oral self-grades.</p><span class="go btn arrow">Open</span></a>
-  <a class="cell" href="#/accidents"><span class="label">Learn from real accidents · NTSB</span><h3>How good flights go wrong</h3><p>Real accident reports, retold without names: fuel, weather, density altitude and stalls in the pattern. Each shows where the chain could have broken and links to the pages that teach it.</p><span class="go btn arrow">Open</span></a>
-  <a class="cell" href="#/presolo"><span class="label">Pre-solo written · 14 CFR 61.87(b)</span><h3>Before your first solo</h3><p>A practice pre-solo knowledge test on Parts 61 and 91, airspace and procedures at your airport, and the airplane's limits. Plus a worksheet for your own airport.</p><span class="go btn arrow">Open</span></a>
-  <a class="cell" href="#/coverage"><span class="label">Syllabus checklist</span><h3>Every item, ticked off</h3><p>All 19 ground lessons and every content item, with links to where each one is taught. Tick items as you finish them.</p><span class="go btn arrow">Open</span></a>
-  <a class="cell" href="#/lesson/vs1"><span class="label">V-speeds · POH Sec 2</span><h3>What V<sub>FE</sub>, V<sub>NO</sub> and V<sub>Y</sub> mean</h3><p>Every V-speed on the 172S airspeed indicator and the ones that are not on it. Tap a speed to light up its arc or line.</p><span class="go btn arrow">Open</span></a>
-  <a class="cell" href="#/glossary"><span class="label">Glossary</span><h3>${Object.keys(G).length} terms</h3><p>Every underlined term in a lesson opens its definition. Browse or search them all here.</p><span class="go btn arrow">Open</span></a>
-  <a class="cell" href="#/settings"><span class="label">Progress and settings</span><h3>Your data stays here</h3><p>Progress is saved only in this browser. Export it to a file to move devices or keep a backup.</p><span class="go btn arrow">Open</span></a></div>${foot()}`; }
+export function tools(host) { const p = page(host); const sims = S().sims || []; const open = testsUnlocked(); const kt = ktHistory(), last = kt[kt.length - 1];
+  const tile = (href, label, title, text, go = "Open") => `<a class="cell" href="${href}"><span class="label">${label}</span><h3>${title}</h3><p>${text}</p><span class="go btn arrow">${go}</span></a>`;
+  const tests = open ? [
+    tile("#/sim", "Stage checks", "Timed written, 80% to pass", `Stage 1, 2 and 3 checks and the end-of-course exam. Timed written tests with no hints, drawn from the pages you have read. Every miss is reviewed and goes into your review schedule.${sims.length ? ` Last score ${Math.round(sims[sims.length - 1].score * 100)}%.` : ""}`, "Start"),
+    tile("#/ktest", "FAA-style knowledge test · 70% to pass", "60 questions, 2 hours", `A full-length practice of the FAA Private Pilot knowledge test: FAA figures, no hints, and a question mix drawn from the ACS areas.${last ? ` Last: ${Math.round(last.score * 100)}% on ${ktDay(last.t)}.` : ""}`, "Start"),
+    tile("#/figures", "Figure practice · FAA-CT-8080-2H", "The FAA's own test figures", "Sectional excerpts, METARs and TAFs, winds aloft, performance and weight and balance charts, airport diagrams and signs, straight from the figure book you get at the test. Zoom in, then answer questions on each one."),
+    tile("#/oral", "Checkride oral · FAA-S-ACS-6C", "Practice the oral, task by task", "Examiner-style questions for each ACS task. Answer out loud, reveal what a good answer covers, and grade yourself."),
+    tile("#/acs", "ACS readiness map", "Where you stand, task by task", "Every Private Pilot ACS task: how much the course teaches, your readiness on its questions, and your oral self-grades."),
+    tile("#/presolo", "Pre-solo written · 14 CFR 61.87(b)", "Before your first solo", "A practice pre-solo knowledge test on Parts 61 and 91, airspace and procedures at your airport, and the airplane's limits. Plus a worksheet for your own airport."),
+  ] : [];
+  p.innerHTML = `<section class="hero"><span class="label">Tools</span><h1>${open ? "Test yourself honestly" : "Look things up"}</h1><p>${open ? "Timed stage checks, the pre-solo written, the glossary, and your saved progress." : "The glossary, real accident reports, and your saved progress. Practice tests appear here after you finish your first lesson."}</p></section>
+  <div class="grid g2">${tests.slice(0, 2).join("")}${tests.slice(2).join("")}
+  ${tile("#/accidents", "Learn from real accidents · NTSB", "How good flights go wrong", "Real accident reports, retold without names: fuel, weather, density altitude and stalls in the pattern. Each shows where the chain could have broken and links to the pages that teach it.")}
+  ${tile("#/coverage", "Syllabus checklist", "Every item, ticked off", "All 19 ground lessons and every content item, with links to where each one is taught. Tick items as you finish them.")}
+  ${tile("#/lesson/vs1", "V-speeds · POH Sec 2", "What V<sub>FE</sub>, V<sub>NO</sub> and V<sub>Y</sub> mean", "Every V-speed on the 172S airspeed indicator and the ones that are not on it. Tap a speed to light up its arc or line.")}
+  ${open ? tile("#/today", "Quick practice", "Five questions, about 3 minutes", "Blind spots and due reviews first, then new questions from pages you've read.", "Start") : ""}
+  ${open ? tile("#/scenario", "Scenario of the day", "Two decisions, a new one each day", "One short scenario a day, from lessons you've opened.", "Try it") : ""}
+  ${tile("#/glossary", "Glossary", `${Object.keys(G).length} terms`, "Every underlined term in a lesson opens its definition. Browse or search them all here.")}
+  ${tile("#/settings", "Progress and settings", "Your data stays here", "Progress is saved only in this browser. Export it to a file to move devices or keep a backup.")}</div>${foot()}`; }
+// A friendly stop for a practice test opened before the first lesson is finished
+export function locked(host) { const p = page(host); const first = ORDER.find((id) => LESSONS[id]);
+  p.innerHTML = `<section class="hero"><span class="label">Practice tests</span><h1>Finish a lesson first</h1><p>Practice tests only ask about what you've studied, so they open up after your first lesson.</p><div class="btns mt"><a class="btn pri arrow" href="${nextLesson() ? "#/lesson/" + nextLesson() : "#/lesson/" + first}">Go to the next lesson</a></div></section>`; }
 export { sim, check } from "./checks.js?v=9ad0442ecc";
 export function glossary(host, focus) { const p = page(host); const keys = Object.keys(G).sort(); const slug = (k) => k.replace(/\s+/g, "-");
   p.innerHTML = `<section class="hero"><span class="label">Glossary</span><h1>Terms, plainly</h1><p>Every underlined term in a lesson opens its definition. Airspeed symbols like V<sub>FE</sub> are explained with the dial in <a href="#/lesson/vs1">V-speeds</a>.</p></section>`;
@@ -221,9 +190,6 @@ export function glossary(host, focus) { const p = page(host); const keys = Objec
   if (focus) { const row = list.querySelector(`#g-${CSS.escape(slug(focus.toLowerCase()))}`); if (row) { row.classList.add("hit"); setTimeout(() => row.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }), 60); } } }
 export function settings(host) { const p = page(host); const st = S();
   p.innerHTML = `<section class="hero"><span class="label">Progress and settings</span><h1>Your data, your device</h1><p>Nothing leaves this browser. No account, no server. Clearing site data erases progress, so export a backup now and then.</p></section>`;
-  const tc = h("div", { class: "card" }); tc.innerHTML = `<span class="label">Today's 5 streak</span><p class="dim mt" style="font-size:16px">The dots for the last 7 days on Now. One missed day a week doesn't break a streak.</p>`;
-  const tch = h("div", { class: "chips mt", id: "streak-opt" }); [["on", "Show"], ["off", "Hide"]].forEach(([v, t]) => { const b = h("button", { class: "chip" + ((T5.off ? "off" : "on") === v ? " on" : ""), type: "button" }, t); b.onclick = () => { T5.setOff(v === "off"); tch.querySelectorAll(".chip").forEach((x) => x.classList.toggle("on", x === b)); }; tch.append(b); }); tc.append(tch);
-  p.append(planCard(false), tc);
   const c2 = h("div", { class: "card" }); c2.innerHTML = `<span class="label">New questions per session</span><p class="dim mt" style="font-size:16px">How many never-seen questions a practice session adds after due reviews.</p>`;
   const ch2 = h("div", { class: "chips mt" }); [6, 12, 20].forEach((n) => { const b = h("button", { class: "chip" + (st.settings.newPerSession === n ? " on" : ""), type: "button" }, String(n)); b.onclick = () => { st.settings.newPerSession = n; save(); ch2.querySelectorAll(".chip").forEach((x) => x.classList.toggle("on", x === b)); }; ch2.append(b); }); c2.append(ch2);
   const c3 = h("div", { class: "card" }); c3.innerHTML = `<span class="label">Backup</span><p class="dim mt" style="font-size:16px">${Object.keys(st.items).length} items with history. Started ${new Date(st.created).toLocaleDateString()}.</p>`;
