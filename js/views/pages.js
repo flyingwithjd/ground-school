@@ -142,22 +142,21 @@ export function drill(host, tid) { const t = TOPICS[tid]; const ids = onlyReache
   const due = sorted.filter((id) => !get(id) || !get(id).n || get(id).due <= Date.now() || get(id).reps === 0);
   if (!ids.length) { const p = page(host); p.innerHTML = `<section class="hero"><span class="label">Drill</span><h1>${esc(t ? t.title : "Drill")}</h1><p>Open this topic's pages in ${esc(t && LESSONS[t.lesson] ? LESSONS[t.lesson].code : "its lesson")} first. Only pages you have read are asked.</p><div class="btns mt"><a class="btn pri arrow" href="#/lesson/${t ? t.lesson : ""}">Open the lesson</a></div></section>`; return; }
   return runSession(host, { queue: (due.length ? due : sorted).slice(0, 15), more: (ex) => sorted.filter((id) => !ex.has(id)).slice(0, 10), mode: due.length ? "learn" : "ahead", title: t ? t.title : "Drill", label: `Drill · ${t ? t.title : ""}`, onExit: () => (location.hash = "#/map") }); }
+// Blind spots (#/map): only what you have studied. Topics you haven't started are never listed (a long list of "never seen"
+// is stressful, not useful); instead one gentle "Up next" pointer. Topics that need another look come first, the rest is folded.
 export function map(host) {
-  const p = page(host); const tl = topicList().filter((t) => LESSONS[t.lesson]); const rows = tl.map((t) => { const st = stats(t.ids); return { t, st, c: classify(t, st) }; });
-  const by = (c) => rows.filter((r) => r.c === c);
-  const tile = (r) => `<a class="tile ${r.c === "weak" ? "weak" : r.c === "over" ? "over" : ""}" href="#/drill/${r.t.id}"><span class="label">${esc(LESSONS[r.t.lesson].code)}</span><span class="t">${esc(r.t.title)}</span><span class="f"><span class="pct">${r.st.seen ? pct(r.st.readiness) : "unseen"}</span><span class="tag ${r.c === "over" ? "acc" : ""}">${{ over: "certain, wrong", weak: "weak", fading: "fading", strong: "strong", building: "building", unseen: "never seen" }[r.c]}</span></span>${meter(r.st.readiness)}</a>`;
-  const block = (title, sub, list) => list.length ? `<section class="section-gap"><div class="list-head"><span class="label">${title}</span><span class="pct">${list.length}</span></div><p class="dim" style="font-size:15.5px;margin:12px 0 18px">${sub}</p><div class="heat">${list.map(tile).join("")}</div></section>` : "";
-  const any = rows.some((r) => r.st.seen);
-  p.innerHTML = `<section class="hero"><span class="label">Blind-spot map</span><h1>Where you are weak</h1><p>Every topic in the course, sorted by what needs you most. A topic is weak when recent answers are mostly wrong or items keep slipping. Certain-but-wrong means you tapped certain and missed it, which is the most dangerous kind of gap in an airplane.</p></section>
-  ${blindList().length ? `<div class="card" id="blind-open"><div class="list-head" style="margin:0"><span class="label">Open blind spots</span><span class="pct">${blindList().length}</span></div><p class="dim mt" style="font-size:16px">Questions you missed. Each comes back 12 hours after the miss and clears after a few correct answers on different days.</p><div class="btns mt"><a class="btn pri arrow" href="#/blindspots">Review blind spots</a></div></div>` : ""}
-  ${any ? "" : `<div class="card"><h3>No answers yet.</h3><p class="dim mt">Answer a few questions in any lesson and this map fills in. Tap "How sure are you?" honestly; it is how the map finds overconfidence.</p></div>`}
-  ${block("Certain but wrong", "You were sure and you were wrong. Drill these first.", by("over"))}
-  ${block("Weak", "Low recent accuracy or repeated lapses.", by("weak"))}
-  ${block("Fading", "You knew these, but it has been a while. A quick review will bring them back.", by("fading"))}
-  ${block("Building", "Getting there. A few more reviews will make these solid.", by("building"))}
-  ${block("Strong", "High estimated recall across nearly all items. They still come back for review.", by("strong"))}
-  ${block("Never seen", "Topics you have not answered anything in yet.", by("unseen"))}
-  ${foot()}`;
+  const p = page(host); const tl = topicList().filter((t) => LESSONS[t.lesson]); const rows = tl.map((t) => { const st = stats(t.ids); return { t, st, c: classify(t, st) }; }).filter((r) => r.st.seen);
+  const by = (...cs) => rows.filter((r) => cs.includes(r.c));
+  const tag = { over: "sure, but wrong", weak: "needs a look", fading: "refresh", strong: "strong", building: "building" };
+  const tile = (r) => `<a class="tile ${r.c === "weak" ? "weak" : r.c === "over" ? "over" : ""}" href="#/drill/${r.t.id}"><span class="label">${esc(LESSONS[r.t.lesson].code)}</span><span class="t">${esc(r.t.title)}</span><span class="f"><span class="pct">${pct(r.st.readiness)}</span><span class="tag ${r.c === "over" ? "acc" : ""}">${tag[r.c]}</span></span>${meter(r.st.readiness)}</a>`;
+  const need = by("over", "weak", "fading").sort((a, b) => ["over", "weak", "fading"].indexOf(a.c) - ["over", "weak", "fading"].indexOf(b.c)), good = by("building", "strong");
+  const open = blindList(); const ns = nextStep(); const NL = ns.lid && LESSONS[ns.lid];
+  const up = NL ? `<section class="card up-next" id="up-next"><span class="label">Up next</span><h3>${esc(NL.code)} · ${esc(NL.title)}</h3><div class="btns mt"><a class="btn ${rows.length ? "" : "pri "}arrow" href="${ns.href}">${ns.nRead ? "Continue" : "Begin"}</a></div></section>` : "";
+  p.innerHTML = `<section class="hero"><span class="label">Blind spots</span><h1>${need.length || open.length ? "A few things to revisit" : "How it's going"}</h1><p>${rows.length ? "This page shows the topics you've studied. Anything you missed shows up here, so you can go back to it before it fades." : "As you answer questions, this page shows what's solid and what's worth another look."}</p></section>
+  ${open.length ? `<div class="card" id="blind-open"><div class="list-head" style="margin:0"><span class="label">Missed questions</span><span class="pct">${open.length}</span></div><p class="dim mt" style="font-size:16px">Each comes back about 12 hours after the miss. Reread the page, then try it again.</p><div class="btns mt"><a class="btn pri arrow" href="#/blindspots">Review blind spots</a></div></div>` : ""}
+  ${need.length ? `<section class="section-gap"><div class="list-head"><span class="label">Worth another look</span><span class="pct">${need.length}</span></div><div class="heat mt">${need.slice(0, 6).map(tile).join("")}</div>${need.length > 6 ? `<details class="more mt"><summary>${need.length - 6} more</summary><div class="heat mt">${need.slice(6).map(tile).join("")}</div></details>` : ""}</section>` : (rows.length ? `<div class="card"><h3>Nothing needs a second look.</h3><p class="dim mt">Everything you've studied is holding up. Keep going.</p></div>` : "")}
+  ${good.length ? `<section class="section-gap"><details class="more"><summary>Going well · ${good.length} topic${good.length === 1 ? "" : "s"}</summary><div class="heat mt">${good.map(tile).join("")}</div></details></section>` : ""}
+  ${up}${foot()}`;
 }
 export function tools(host) { const p = page(host); const sims = S().sims || []; const open = testsUnlocked(); const kt = ktHistory(), last = kt[kt.length - 1];
   const tile = (href, label, title, text, go = "Open") => `<a class="cell" href="${href}"><span class="label">${label}</span><h3>${title}</h3><p>${text}</p><span class="go btn arrow">${go}</span></a>`;
