@@ -1,17 +1,17 @@
-import { h, esc, pct, fmtDue, toast, download, shuffle } from "../core/util.js?v=f1ad34298c";
-import { S, save, exportJSON, importJSON, reset } from "../core/store.js?v=f1ad34298c";
-import { get } from "../core/srs.js?v=f1ad34298c";
-import { STAGES, MODULES, STAGE_CHECK, SUBJECTS } from "../../data/course.js?v=f1ad34298c";
-import { LESSONS, QUESTIONS, TOPICS, ORDER, lessonItems } from "../../data/index.js?v=f1ad34298c";
-import { stats, lessonStats, classify, topicList, dueIds, nextDue, nextLesson, weakest, buildQueue, lessonDone, blindList, onlyReached, testsUnlocked } from "../core/progress.js?v=f1ad34298c";
-import { session, practiceSet } from "./quiz.js?v=f1ad34298c";
-import { nextStep, pagesOf, pageIndex, pageIds, pageStats } from "../core/flow.js?v=f1ad34298c";
-import { blindPages, blindLesson } from "./blindlesson.js?v=f1ad34298c";
-import { G, rich } from "../core/rich.js?v=f1ad34298c";
-import { T5, dayKey } from "../core/today.js?v=f1ad34298c";
-import { ktHistory, ktDay } from "../core/kthist.js?v=f1ad34298c";
-import { reachedSet } from "../core/progress.js?v=f1ad34298c";
-import { mountViz } from "../viz/index.js?v=f1ad34298c";
+import { h, esc, pct, fmtDue, toast, download, shuffle } from "../core/util.js?v=9876dbd188";
+import { S, save, exportJSON, importJSON, reset } from "../core/store.js?v=9876dbd188";
+import { get } from "../core/srs.js?v=9876dbd188";
+import { STAGES, MODULES, STAGE_CHECK, SUBJECTS } from "../../data/course.js?v=9876dbd188";
+import { LESSONS, QUESTIONS, TOPICS, ORDER, lessonItems } from "../../data/index.js?v=9876dbd188";
+import { stats, lessonStats, classify, topicList, dueIds, nextDue, nextLesson, weakest, buildQueue, lessonDone, blindList, onlyReached, testsUnlocked } from "../core/progress.js?v=9876dbd188";
+import { session, practiceSet } from "./quiz.js?v=9876dbd188";
+import { nextStep, pagesOf, pageIndex, pageIds, pageStats } from "../core/flow.js?v=9876dbd188";
+import { blindPages, blindLesson } from "./blindlesson.js?v=9876dbd188";
+import { G, rich } from "../core/rich.js?v=9876dbd188";
+import { T5, dayKey } from "../core/today.js?v=9876dbd188";
+import { ktHistory, ktDay } from "../core/kthist.js?v=9876dbd188";
+import { reachedSet } from "../core/progress.js?v=9876dbd188";
+import { mountViz } from "../viz/index.js?v=9876dbd188";
 const page = (host) => { const p = h("div", { class: "page" }); host.append(p); return p; };
 const meter = (x, big) => `<div class="meter${big ? " big" : ""}"><i style="width:${Math.round(x * 100)}%"></i></div>`;
 const stageLessons = (s) => [...s.ground, ...s.flight].flatMap((id) => [id, ...((LESSONS[id] && LESSONS[id].includes) || [])]);
@@ -30,7 +30,7 @@ export function home(host) {
     p.innerHTML = `<section class="hero hero-start"><span class="label">Private pilot ground school</span><h1>Learn it. Squawk it.</h1>
   <p>Short lessons, visuals you can play with, and questions that come back right before you would forget them.</p>
   <div class="btns start-btns"><a class="btn pri arrow" id="begin" href="${go}">${started ? (ns0.kind === "cp" ? `Quick check · ${esc(SL.code)}` : `Continue ${esc(SL.code)}`) : "Begin"}</a><a class="btn ghost" href="#/course">Browse the course</a></div>${started ? "" : `<p class="start-first">First up: the airplane itself. Tap a control and watch it move.</p>`}</section>`;
-    const hs = p.querySelector(".hero-start"); hs.insertAdjacentHTML("afterend", `<div class="hero172-slot"></div>`); import("./hero172.js?v=f1ad34298c").then((m) => m.mountHero172(p.querySelector(".hero172-slot"))).catch(() => {});
+    const hs = p.querySelector(".hero-start"); hs.insertAdjacentHTML("afterend", `<div class="hero172-slot"></div>`); import("./hero172.js?v=9876dbd188").then((m) => m.mountHero172(p.querySelector(".hero172-slot"))).catch(() => {});
     p.insertAdjacentHTML("beforeend", foot()); return;
   }
   // With progress, three things and nothing else: where to continue, how ready you are, and what to revisit.
@@ -60,7 +60,7 @@ function todayQueue() { const ready = blindList({ ready: true }), due = dueIds()
   const fresh = pool.filter((id) => !get(id) || !get(id).n);
   return [...new Set([...ready, ...due, ...shuffle(fresh)])].slice(0, T5.GOAL); }
 // Scenario of the day: one scenario card per day, picked from lessons you've opened (any lesson if none yet). Same pick all day.
-async function scenOfDay() { const { SCEN } = await import("../../data/scenarios.js?v=f1ad34298c");
+async function scenOfDay() { const { SCEN } = await import("../../data/scenarios.js?v=9876dbd188");
   const R = reachedSet(), seen = new Set([...R].map((k) => k.split("/")[0]));
   let pool = Object.entries(SCEN).filter(([l]) => seen.has(l)); if (!pool.length) pool = Object.entries(SCEN);
   const all = pool.flatMap(([l, a]) => a.map((s) => ({ l, s }))); if (!all.length) return null;
@@ -110,7 +110,7 @@ export function course(host) {
       out.push({ k: "Term", href: pg ? `#/lesson/${lid}/${sid}` : `#/glossary/${encodeURIComponent(k)}`, t: g.term || k, s: `${def.length > 90 ? def.slice(0, 88) + "…" : def}${pg ? ` · ${LESSONS[lid].code} ${pg[2] || pg[1]}` : ""}`, w: (g.term || k).toLowerCase() === q.toLowerCase() ? -1 : 4 }); }
     return out.sort((a, b) => a.w - b.w).slice(0, 30); }
   // Lessons for a subject, grouped under Stage 1 to 4 headers (stage order is the course order)
-  const byStage = (ids) => STAGES.map((S0) => { const L = ids.filter((id) => (LESSONS[id].stage || 1) === S0.n); return L.length ? `<div class="list-head section-gap"><span class="label">${esc(S0.title)} · ${esc(S0.sub.split(".")[0])}</span><span class="label">Readiness</span></div>${L.map((id) => row(LESSONS[id])).join("")}` : ""; }).join("");
+  const byStage = (ids) => STAGES.map((S0) => { const L = ids.filter((id) => (LESSONS[id].stage || 1) === S0.n); return L.length ? `<div class="list-head section-gap"><span class="label">${esc(S0.title)}</span></div>${L.map((id) => row(LESSONS[id])).join("")}` : ""; }).join("");
   function draw() { const q = f.q.trim();
     if (q) { const r = search(q); list.innerHTML = `<div class="list-head section-gap"><span class="label">Results for “${esc(q)}”</span><span class="pct">${r.length}</span></div>` + (r.length ? r.map((x) => `<a class="row srow" href="${x.href}"><span class="code">${x.k}</span><span><div class="t">${esc(x.t)}</div><div class="s">${esc(x.s)}</div></span></a>`).join("") : `<p class="dim mt">No match. Try a shorter word, or clear the subject.</p>`); return; }
     if (f.subj) { const ids = filtered(); list.innerHTML = ids.length ? byStage(ids) : `<p class="dim mt">Nothing matches.</p>`; return; }
@@ -128,7 +128,7 @@ function runSession(host, opts) { const p = page(host); const s = session(p, { .
 export function review(host) { const due = dueIds(); const pool = onlyReached(allCourseIds());
   const seen = pool.filter((id) => get(id) && get(id).n).sort((a, b) => (get(a).ivl - get(b).ivl));
   const b = new Set(blindList({ ready: true })); const queue = [...due.filter((id) => b.has(id)).slice(0, 10), ...due.filter((id) => !b.has(id))].slice(0, 25);
-  return runSession(host, { queue, more: (ex) => [...due, ...seen].filter((id) => !ex.has(id)).slice(0, 10), mode: "review", title: "Review", label: due.length ? `Review · ${due.length} ready` : "Review", intro: due.length ? "" : (seen.length ? `Nothing is waiting. Your next review is ${fmtDue(nextDue())}. You can practice more now, and it's fine to: answering early just gives you extra practice.` : "Nothing to review yet. Read a lesson and answer its questions, and they'll come back here when it's time to look again."), onExit: () => (location.hash = "#/") }); }
+  return runSession(host, { queue, more: (ex) => [...due, ...seen].filter((id) => !ex.has(id)).slice(0, 10), mode: "review", title: "Review", label: due.length ? `Review · ${due.length} ready` : "Review", intro: due.length ? "" : (seen.length ? `Nothing is waiting. Your next review is ${fmtDue(nextDue())}. You can still practice now — answering early is just extra practice.` : "Nothing to review yet. Read a lesson and answer its questions, and they'll come back here when it's time to look again."), onExit: () => (location.hash = "#/") }); }
 // Every open blind spot whose 12-hour wait is over, Certain misses first.
 // The Review blind spots lesson: reread the pages behind your blind spots, then answer only those (js/views/blindlesson.js).
 export function blindspots(host, at) { return blindLesson(host, at); }
@@ -180,7 +180,7 @@ export function tools(host) { const p = page(host); const sims = S().sims || [];
 // A friendly stop for a practice test opened before the first lesson is finished
 export function locked(host) { const p = page(host); const first = ORDER.find((id) => LESSONS[id]);
   p.innerHTML = `<section class="hero"><span class="label">Practice tests</span><h1>Finish a lesson first</h1><p>Practice tests only ask about what you've studied, so they open up after your first lesson.</p><div class="btns mt"><a class="btn pri arrow" href="${nextLesson() ? "#/lesson/" + nextLesson() : "#/lesson/" + first}">Go to the next lesson</a></div></section>`; }
-export { sim, check } from "./checks.js?v=f1ad34298c";
+export { sim, check } from "./checks.js?v=9876dbd188";
 export function glossary(host, focus) { const p = page(host); const keys = Object.keys(G).sort(); const slug = (k) => k.replace(/\s+/g, "-");
   p.innerHTML = `<section class="hero"><span class="label">Glossary</span><h1>Terms, plainly</h1><p>Every underlined term in a lesson opens its definition. Airspeed symbols like V<sub>FE</sub> are explained with the dial in <a href="#/lesson/vs1">V-speeds</a>.</p></section>`;
   const inp = h("input", { type: "search", placeholder: "Search terms", "aria-label": "Search terms" }); p.append(h("div", { class: "field", style: "max-width:28rem" }, inp)); const list = h("div", { class: "mt" }); p.append(list);
@@ -205,4 +205,4 @@ export function about(host) { const p = page(host);
   <p>Citations name the chapter, section or regulation. Procedures are marked to confirm with your instructor and your aircraft's POH, because flight schools and airplanes differ.</p>
   <h4>Software and fonts</h4><ul><li>three.js r181, MIT License</li><li>GSAP 3.14, GreenSock Standard "No Charge" License (vendored, not loaded in this build)</li><li>Inter and IBM Plex Mono, SIL Open Font License 1.1</li></ul><p>License texts are in the LICENSES folder.</p>
   <h4>Not affiliated</h4><p>Squawk School is an independent study aid. Not affiliated with or endorsed by the FAA or Textron Aviation. Cessna and Skyhawk are trademarks of their owner.</p></div>`; }
-export { coverage, presolo } from "./checks.js?v=f1ad34298c";
+export { coverage, presolo } from "./checks.js?v=9876dbd188";
