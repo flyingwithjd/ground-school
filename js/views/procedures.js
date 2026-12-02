@@ -1,8 +1,8 @@
 // Procedures hub (#/procedures) and a practice view for each flow (#/procedures/<id>).
 // Ground and flight items use the shared flow trainer; hand propping uses the memory drill;
 // emergencies use the existing chair-fly checklists (memory items, not a cockpit flow).
-import { h, esc } from "../core/util.js?v=30088bfdf4";
-import { mountViz } from "../viz/index.js?v=30088bfdf4";
+import { h, esc } from "../core/util.js?v=4871f20554";
+import { mountViz } from "../viz/index.js?v=4871f20554";
 
 const page = (host) => { const p = h("div", { class: "page" }); host.append(p); return p; };
 const foot = () => `<div class="footer">Squawk School is a study aid for ground training. It does not replace instruction from an authorized instructor, the FAA handbooks, the regulations, or your aircraft's Pilot's Operating Handbook. Figures for the Cessna 172S are stated from the manufacturer's published limitations for study; always use the POH for the airplane you fly. <a href="#/about">Sources and licenses</a></div>`;
@@ -26,7 +26,7 @@ export const PROCS = {
   preland:   { title: "Before landing", sub: "Seats, fuel, mixture, lights", type: "startflow", opts: { flow: "preland" }, src: "C172S POH 4 · AFH 8, 9" },
   landing:   { title: "Normal landing", sub: "Speed, flaps, mains first, gentle nose", type: "startflow", opts: { flow: "landing" }, src: "C172S POH 4 · AFH 8, 9" },
   goaround:  { title: "Go-around", sub: "Power, flaps to 20°, climb, then clean up", type: "startflow", opts: { flow: "goaround" }, src: "C172S POH 4 · AFH 8" },
-  afterland: { title: "After landing", sub: "Clear the runway, then flaps up", type: "startflow", opts: { flow: "afterland" }, lesson: "#/lesson/gl1/runup", src: "C172S POH 4 · AFH 2" },
+  afterland: { title: "After landing", sub: "Clear the runway, then flaps up", type: "startflow", opts: { flow: "afterland" }, src: "C172S POH 4 · AFH 2" },
   secure:    { title: "Shutdown and securing", sub: "Mixture, ignition, master, lock, fuel", type: "startflow", opts: { flow: "secure" }, lesson: "#/lesson/fw1/sec", src: "C172S POH 4 · AFH 2" },
   efroll:    { title: "Engine failure on the takeoff roll", sub: "Abort: throttle, brakes, then secure", type: "chairfly", opts: { drills: ["roll"] }, lesson: "#/lesson/em1/to", src: "C172S POH 3" },
   efafter:   { title: "Engine failure after takeoff", sub: "Pitch, land ahead, then secure", type: "chairfly", opts: { drills: ["after"] }, lesson: "#/lesson/em1/to", src: "C172S POH 3" },
@@ -56,8 +56,8 @@ function practice(host, id) {
     return;
   }
   const p = page(host);
-  const lesson = P.lesson ? `<a class="btn" href="${P.lesson}">See it in the lesson</a>` : "";
-  p.innerHTML = `<section class="hero proc-hero"><span class="label">Procedures · ${esc(P.src)}</span><h1>${esc(P.title)}</h1><p>${esc(P.sub)}. Flow, then verify with the printed checklist.</p><div class="btns mt"><a class="btn" href="#/procedures">All procedures</a>${lesson}</div></section>
+  const lesson = P.lesson ? `<a class="proc-back" href="${P.lesson}">In the lesson</a>` : "";
+  p.innerHTML = `<section class="hero proc-hero"><div class="proc-bar"><a class="proc-back" href="#/procedures">All procedures</a>${lesson}<span class="label">${esc(P.src)}</span></div><h1>${esc(P.title)}</h1></section>
   <div class="proc-viz"></div>${foot()}`;
   const slot = p.querySelector(".proc-viz");
   let viz = null;
