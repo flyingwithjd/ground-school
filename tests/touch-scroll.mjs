@@ -57,8 +57,22 @@ if (!process.argv.includes("--audit-only")) {
       ok(g.sh <= g.vh * 0.64 + 1, `${route} landscape phone: 3D stage is capped (${Math.round(g.sh)}px of ${g.vh}px)`);
       ok(g.zw >= g.sw * 0.68 && g.zw <= g.sw * 0.78, `${route} landscape phone: drag box is about 72% of the stage (${Math.round(g.zw)} of ${Math.round(g.sw)}px)`);
       ok(g.zh >= g.sh * 0.7, `${route} landscape phone: drag box is nearly the full stage height (${Math.round(g.zh)} of ${Math.round(g.sh)}px)`);
-      const bg = await pg.evaluate(() => getComputedStyle(document.querySelector(".viz .stage.has3d-wide")).backgroundColor);
-      ok(/^rgb\(\s*28,\s*28,\s*31\s*\)$/.test(bg), `${route} landscape phone: margins are a lighter gray (${bg})`);
+      const look = await pg.evaluate(() => {
+        const z = document.querySelector(".viz .orbit-zone"), clip = document.querySelector(".viz .orbit-clip");
+        const stage = z.closest(".stage"), viz = z.closest(".viz");
+        const zcs = getComputedStyle(z), ccs = clip ? getComputedStyle(clip) : null;
+        const sbg = getComputedStyle(stage).backgroundColor, vbg = getComputedStyle(viz).backgroundColor, page = getComputedStyle(document.body).backgroundColor;
+        const effective = (sbg === "rgba(0, 0, 0, 0)" || sbg === "transparent") ? vbg : sbg;
+        const before = getComputedStyle(stage, "::before").content;
+        return { effective, page, vbg, inside: !!(clip && clip.contains(z.previousElementSibling) || (clip && clip.querySelector("canvas"))),
+          canvasInClip: !!(clip && clip.querySelector("canvas")),
+          radius: parseFloat(ccs && ccs.borderRadius) || 0, overflow: ccs && ccs.overflow,
+          ticks: !!(before && before !== "none" && before !== '""' && before !== "''") };
+      });
+      const sameGray = look.effective === look.page || /^rgb\(\s*10,\s*10,\s*11\s*\)$/.test(look.effective);
+      ok(sameGray, `${route} landscape phone: margins match the page (${look.effective})`);
+      ok(look.canvasInClip && look.radius >= 10 && look.overflow === "hidden", `${route} landscape phone: canvas is clipped to the rounded box (radius ${look.radius}, overflow ${look.overflow})`);
+      ok(!look.ticks, `${route} landscape phone: no scroll tick marks`);
       ok(g.ta === "none", `${route} landscape phone: drag box captures touch`);
       const mx = g.sl + (g.zl - g.sl) / 2, my = g.st + g.sh * 0.5;   // middle of the left margin
       ok((await swipeFrom(mx, my)) > 100, `${route} landscape phone: swipe starting in the margin scrolls the page`);

@@ -172,20 +172,15 @@ button.cell { border: 0; text-align: left; width: 100%; }
 @media (max-width: 700px) { .viz .stage { aspect-ratio: 4 / 3.4; } .viz.wide-m .stage { aspect-ratio: 16/11; } }
 .viz canvas, .viz svg.full { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 /* 3D visuals: the drag area is its own element. On a touch screen held sideways the stage is capped so the page above and below stays reachable,
-   and (see orbitzone.js) the drag area is a box around the model so the margins scroll the page. */
+   and (see orbitzone.js) the drag area is a rounded box around the model so the margins — the same color as the page — scroll the page. */
 .orbit-zone { position: absolute; inset: 0; -webkit-tap-highlight-color: transparent; }
+.orbit-clip { position: absolute; inset: 0; }
+.orbit-clip > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.orbit-clip.small { border-radius: 14px; overflow: hidden; }
+.orbit-clip.small > canvas { border-radius: 14px; }
 .orbit-zone.small { border-radius: 14px; box-shadow: inset 0 0 0 1px rgba(242,241,236,.18); }
-/* Margins around the inset drag box: a clearly lighter gray so they read as "swipe here to scroll," not as part of the model. */
-.viz .stage.has3d-wide { background: #1c1c1f; }
 @media (pointer: coarse) and (orientation: landscape) {
   .viz .stage.has3d { max-height: 64vh; }
-  .viz .stage.has3d-wide::before, .viz .stage.has3d-wide::after {
-    content: "▴\A▾"; white-space: pre; position: absolute; top: calc(50% + var(--band, 0px) / 2);
-    width: 12px; margin-top: -14px; text-align: center; pointer-events: none; z-index: 2;
-    font: 500 9px/1.15 var(--sans); letter-spacing: 0; color: #f2f1ec; opacity: .32;
-  }
-  .viz .stage.has3d-wide::before { left: 6px; }
-  .viz .stage.has3d-wide::after { right: 6px; }
 }
 .viz .corner { position: absolute; font: 500 10.5px/1.6 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--ink); opacity: .46; pointer-events: none; z-index: 3; }
 .viz .tl { left: 18px; top: 14px; } .viz .tr { right: 18px; top: 14px; text-align: right; } .viz .bl { left: 18px; bottom: 14px; } .viz .br { right: 18px; bottom: 14px; text-align: right; }
