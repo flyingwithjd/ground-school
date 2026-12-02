@@ -1306,6 +1306,8 @@ details.more[open] > summary::after { content: "–"; }
 .proc-back { font: 500 15px/1.4 var(--sans); color: var(--ink2); text-decoration: none; letter-spacing: .01em; }
 .proc-back:hover { color: var(--ink); }
 .proc-viz { margin-top: 0; }
+.proc-viz .viz.startflow > .caption,
+.proc-viz .viz.startflow > .explain { display: none; }
 .proc-viz .sf-wrap { padding: 8px clamp(10px, 3vw, 20px) 8px; gap: 8px; }
 @media (max-width: 420px) {
   .page:has(.proc-hero) { padding-top: 8px; }

@@ -48,8 +48,8 @@ const WHY = {
   acb: "The avionics breakers are separate from the others; check them in too.",
 };
 const START = {
-  r: [["thr", 0, "thr"], ["mix", 0, "cut"], ["prop", 0, "prop"], ["mst", 0, "mst"], ["bcn", 0, "bcn"], ["pump", 1, "pon"], ["mix", 1, "prime"], ["pump", 1, "poff"], ["key", 2, "key"], ["mix", 2, "rich"], ["eng", 2, "oil"], ["nav", 3, "nav"], ["avn", 3, "avn"], ["rad", 3, "rad"], ["flp", 3, "flp"]],
-  g: [["thr", 0, "thr"], ["mix", 0, "cut"], ["stby", 0, "stby"], ["eng", 0, "eis"], ["prop", 0, "prop"], ["mst", 0, "mst"], ["bcn", 0, "bcn"], ["pump", 1, "pon"], ["mix", 1, "prime"], ["pump", 1, "poff"], ["key", 2, "key"], ["mix", 2, "rich"], ["eng", 2, "oil"], ["eng", 3, "amps"], ["nav", 3, "nav"], ["avn", 3, "avn"]],
+  r: [["thr", 0, "thr"], ["mix", 0, "cut"], ["prop", 0, "prop"], ["mst", 0, "mst"], ["bcn", 0, "bcn"], ["pump", 1, "pon"], ["mix", 1, "prime"], ["pump", 1, "poff"], ["key", 2, "key"], ["mix", 2, "rich"], ["oil", 2, "oil"], ["nav", 3, "nav"], ["avn", 3, "avn"], ["rad", 3, "rad"], ["flp", 3, "flp"]],
+  g: [["thr", 0, "thr"], ["mix", 0, "cut"], ["stby", 0, "stby"], ["eng", 0, "eis"], ["prop", 0, "prop"], ["mst", 0, "mst"], ["bcn", 0, "bcn"], ["pump", 1, "pon"], ["mix", 1, "prime"], ["pump", 1, "poff"], ["key", 2, "key"], ["mix", 2, "rich"], ["oil", 2, "oil"], ["amm", 3, "amps"], ["nav", 3, "nav"], ["avn", 3, "avn"]],
 };
 const BSTART = {
   r: [["ckl", "pre"], ["ckl", "brief"], ["seat", "seat"], ["brk", "brk"], ["cb", "cb"], [LIGHTS, "elec"], ["avn", "avoff"], ["fsel", "fsel"], ["fsh", "fsh"], ["cb", "acb"]],
@@ -85,15 +85,15 @@ const FLOWS = {
       ST("door", 0, "Cabin doors: CLOSED and LOCKED", "A door that pops open on takeoff is loud and distracting. If it happens, fly the airplane first."),
       ST("yoke", 0, "Flight controls: FREE and CORRECT", "Full travel every way, and each surface moves the right way. It also catches a forgotten [[control lock]]."),
       ST("inst", 1, "Flight instruments (PFD): CHECK, no red X's", "A red X on the [[PFD]] means a sensor or display has failed."),
-      ST("inst", 1, "Altimeters (PFD and standby): SET; standby instruments: CHECK", "Both [[altimeters|altimeter]] set to the local setting should read close to field elevation."),
-      ST("eng", 1, "Fuel quantity: CHECK", "The gauges should match what you saw in the tanks. The POH advises against flying with both in the yellow band."),
+      ST("alt", 1, "Altimeters (PFD and standby): SET; standby instruments: CHECK", "Both [[altimeters|altimeter]] set to the local setting should read close to field elevation."),
+      ST("fuelq", 1, "Fuel quantity: CHECK", "The gauges should match what you saw in the tanks. The POH advises against flying with both in the yellow band."),
       ST("mix", 1, "Mixture: RICH", "Full rich for the run-up and takeoff at most airports; your POH covers leaning at high elevation."),
       ST("fsel", 1, "Fuel selector: SET BOTH", "Take off and land with the [[fuel selector]] on BOTH."),
       ST("trim", 1, "Elevator trim: SET FOR TAKEOFF", "Mis-set trim can make the nose rise sharply or feel heavy at liftoff."),
       ST("thr", 2, "Throttle: 1800 RPM", "The POH's run-up power: enough load to test the [[magnetos]] and engine."),
       ST("key", 2, "Magnetos: CHECK (175 RPM max drop, 50 RPM difference)", "R, BOTH, L, BOTH: the engine must run smoothly on each magneto alone, within the POH limits."),
       ST("eng", 2, "VAC, engine indicators, ammeters and voltmeters: CHECK", "Vacuum in range for the standby gyro, engine readings in the green, both batteries charging."),
-      ST("inst", 2, "Annunciators: CHECK, none shown", "The G1000 shows [[annunciators|annunciator]] on the PFD. None should be showing before takeoff."),
+      ST("ann", 2, "Annunciators: CHECK, none shown", "The G1000 shows [[annunciators|annunciator]] on the PFD. None should be showing before takeoff."),
       ST("thr", 2, "Throttle: CHECK IDLE, then 1000 RPM or LESS", "A smooth idle shows the engine won't quit when you pull power to land."),
       ST("thr", 2, "Throttle friction lock: ADJUST", "Snug enough that the throttle stays put on takeoff, loose enough to move."),
       ST(["inst", "mfd"], 3, "COM, NAV, flight plan, XPDR and CDI source: SET", "Frequencies, flight plan and [[transponder]] set, and the [[CDI]] on the right source so the needle means what you think.", "the PFD and MFD"),
@@ -106,8 +106,8 @@ const FLOWS = {
       ST("seat", 0, "Seat backs, seats and seat belts: UPRIGHT and SECURE", "Seat backs upright and every belt fastened for takeoff."),
       ST("door", 0, "Cabin doors: CLOSED and LOCKED", "A door that pops open on takeoff is loud and distracting. If it happens, fly the airplane first."),
       ST("yoke", 0, "Flight controls: FREE and CORRECT", "Full travel every way, and each surface moves the right way. It also catches a forgotten [[control lock]]."),
-      ST("inst", 1, "Flight instruments: CHECK and SET", "[[Altimeter|altimeter]] set to the local setting, close to field elevation; heading indicator matched to the compass."),
-      ST("eng", 1, "Fuel quantity: CHECK", "The gauges should match what you saw in the tanks."),
+      ST(["alt", "hdg"], 1, "Flight instruments: CHECK and SET", "[[Altimeter|altimeter]] set to the local setting, close to field elevation; heading indicator matched to the compass.", "the altimeter and the heading indicator"),
+      ST("fuelq", 1, "Fuel quantity: CHECK", "The gauges should match what you saw in the tanks."),
       ST("mix", 1, "Mixture: RICH", "Full rich for the run-up and takeoff at most airports; your POH covers leaning at high elevation."),
       ST("fsel", 1, "Fuel selector: RECHECK BOTH", "Take off and land with the [[fuel selector]] on BOTH."),
       ST("thr", 2, "Throttle: 1800 RPM", "The POH's run-up power: enough load to test the [[magnetos]] and engine."),
@@ -167,14 +167,14 @@ const FLOWS = {
       ST("thr", 1, "Throttle: FULL OPEN", "Smoothly to the stop. Check that you have full power and the engine instruments are in the green before you commit."),
       ST("mix", 1, "Mixture: RICH (lean above 3,000 ft for max RPM)", "Full rich at most airports. At high elevation, lean just enough to get maximum RPM."),
       ST("yoke", 1, "Lift the nose wheel at 55 KIAS", "A smooth rotation at the POH speed. Don't yank it off."),
-      ST("inst", 2, "Climb at 70–80 KIAS", "A little faster than best-rate after liftoff gives you a better view over the nose and cools the engine."),
+      ST("asi", 2, "Climb at 70–80 KIAS", "A little faster than best-rate after liftoff gives you a better view over the nose and cools the engine."),
       ST("flp", 2, "Wing flaps: RETRACT", "Once you're climbing and accelerating, flaps come up. Retract them before you pick up too much speed."),
     ],
     text: () => TAKEOFF_NOTE,
     src: () => "C172S POH 4 Normal Takeoff · AFH 5" },
   climb: { cap: "Enroute climb flow", title: () => "Enroute climb", ph: ["Speed", "Power"], panels: true,
     steps: () => [
-      ST("inst", 0, "Airspeed: 70–85 KIAS", "A cruise climb, faster than best-rate, improves cooling and forward visibility."),
+      ST("asi", 0, "Airspeed: 70–85 KIAS", "A cruise climb, faster than best-rate, improves cooling and forward visibility."),
       ST("thr", 1, "Throttle: FULL OPEN", "Leave it full in the climb unless your POH or CFI says otherwise."),
       ST("mix", 1, "Mixture: RICH (lean above 3,000 ft for max RPM)", "Full rich down low. Above 3,000 feet, lean to maximum RPM so the engine doesn't run too rich."),
     ],
@@ -192,7 +192,7 @@ const FLOWS = {
     steps: () => [
       ST("thr", 0, "Power: AS DESIRED", "Reduce power to start down. Pitch for the airspeed you want."),
       ST("mix", 0, "Mixture: ADJUST (full rich for idle power)", "Enrichen as you descend so the engine runs smoothly. Full rich before idle power."),
-      ST("inst", 1, "Altimeter: SET", "The local setting, so pattern altitude and minimums are correct."),
+      ST("alt", 1, "Altimeter: SET", "The local setting, so pattern altitude and minimums are correct."),
       ST("rad", 1, "Radios and navigation: SET", "Frequencies, the airport and any approach or visual references you planned."),
       ST("fsel", 2, "Fuel selector: BOTH", "Take off and land on BOTH. Set it now, before the pattern gets busy."),
       ST("flp", 2, "Wing flaps: AS DESIRED (0–10° below 110 KIAS, 10–30° below 85 KIAS)", "Don't exceed the flap speed for the setting you want."),
@@ -211,9 +211,9 @@ const FLOWS = {
     src: () => "C172S POH 4 Before Landing · AFH 8, 9" },
   landing: { cap: "Normal landing flow", title: () => "Normal landing", ph: ["Approach", "Touchdown", "Roll"], panels: true,
     steps: () => [
-      ST("inst", 0, "Airspeed: 65–75 KIAS with flaps up", "A stable approach starts with the right speed before you add more flaps."),
+      ST("asi", 0, "Airspeed: 65–75 KIAS with flaps up", "A stable approach starts with the right speed before you add more flaps."),
       ST("flp", 0, "Wing flaps: AS DESIRED (0–10° below 110 KIAS, 10–30° below 85 KIAS)", "Add flaps in stages. Don't exceed the speed for the next setting."),
-      ST("inst", 0, "Airspeed: 60–70 KIAS with flaps down", "On final with flaps down, slow to the POH approach band."),
+      ST("asi", 0, "Airspeed: 60–70 KIAS with flaps down", "On final with flaps down, slow to the POH approach band."),
       ST("yoke", 1, "Touchdown: main wheels first", "Hold it off until the mains settle. Don't drop it on the nosewheel."),
       ST("yoke", 2, "Landing roll: lower the nose wheel gently", "Once the mains are down, ease the nose on. Don't force it."),
       ST("brk", 2, "Braking: MINIMUM REQUIRED", "On a normal landing, use only as much brake as you need to turn off comfortably."),
@@ -224,7 +224,7 @@ const FLOWS = {
     steps: () => [
       ST("thr", 0, "Throttle: FULL OPEN", "Power first. The airplane is slow and dirty; it needs power immediately."),
       ST("flp", 0, "Wing flaps: RETRACT TO 20°", "Take some flap out right after full power so you can climb, but not all at once."),
-      ST("inst", 1, "Climb speed: 60 KIAS", "Pitch for 60 until you're climbing away."),
+      ST("asi", 1, "Climb speed: 60 KIAS", "Pitch for 60 until you're climbing away."),
       ST("flp", 1, "Wing flaps: 10° until obstacles are clear, then retract after 65 KIAS", "Once you're safe and accelerating, the rest of the flaps come up."),
     ],
     text: () => GO_NOTE,
@@ -242,6 +242,11 @@ const CT = {
   prop: { x: 180, y: 13, l: "PROP AREA", side: 1, n: "the propeller area" }, ckl: { x: 21, y: 12, l: "CHECKLIST", side: 1, n: "the checklist" },
   ann: { x: 38, y: 20, l: "ANNUNCIATORS", top: 1, n: "the annunciator panel", hmin: 14 },
   eng: { x: 38, y: 71, l: "ENGINE", ly: 124, n: "the engine gauges" }, inst: { x: 135, y: 72, l: "INSTRUMENTS", ly: 124, n: "the flight instruments" },
+  asi: { x: 95, y: 52, l: "AIRSPEED", ly: 124, n: "the airspeed indicator" }, att: { x: 135, y: 52, l: "ATTITUDE", ly: 124, n: "the attitude indicator" },
+  alt: { x: 175, y: 52, l: "ALTIMETER", ly: 124, n: "the altimeter" }, tc: { x: 95, y: 92, l: "TURN COORD", ly: 124, n: "the turn coordinator" },
+  hdg: { x: 135, y: 92, l: "HEADING", ly: 124, n: "the heading indicator" }, vsi: { x: 175, y: 92, l: "VSI", ly: 124, n: "the vertical speed indicator" },
+  tach: { x: 38, y: 43, l: "TACH", ly: 124, n: "the tachometer" }, oil: { x: 38, y: 61, l: "OIL PRESS", ly: 124, n: "the oil pressure gauge" },
+  fuelq: { x: 38, y: 79, l: "FUEL QTY", ly: 124, n: "the fuel quantity gauges" }, amm: { x: 38, y: 97, l: "AMMETER", ly: 124, n: "the ammeter" },
   rad: { x: 250, y: 73, l: "RADIOS", ly: 124, n: "the radios" }, mfd: { x: 285, y: 75, l: "MFD", in: 1, n: "the MFD" },
   key: { x: 22, y: 152, l: "IGNITION", ly: 176, n: "the ignition switch" }, mst: { x: 55, y: 152, l: "MASTER", ly: 188, n: "the master switch" },
   stby: { x: 82, y: 152, l: "STBY BATT", ly: 176, n: "the STBY BATT switch" }, pump: { x: 108, y: 152, l: "FUEL PUMP", ly: 188, n: "the fuel pump switch" },
@@ -264,6 +269,8 @@ const STN = {
   s7: { x: 64, y: 64, l: "L LEADING EDGE", lx: 64, ly: 49 }, s8: { x: 64, y: 96, l: "L TRAILING EDGE", lx: 64, ly: 117 },
 };
 const ids = (c) => (Array.isArray(c) ? c : [c]);
+const INST_PARTS = { r: ["asi", "att", "alt", "tc", "hdg", "vsi"], g: ["asi", "att", "alt", "hdg", "vsi"] };
+const ENG_PARTS = ["tach", "oil", "fuelq", "amm"];
 let panel = (() => { try { return localStorage.getItem("sqs.panel") === "g" ? "g" : "r"; } catch (e) { return "r"; } })();
 export function mount(host, opts = {}) {
   const FL = FLOWS[opts.flow] || FLOWS.start, PH = FL.ph, PHF = FL.phFull || FL.ph;
@@ -278,6 +285,11 @@ export function mount(host, opts = {}) {
   const svg = s("svg", { viewBox: `0 0 360 ${VH}`, class: "sf-panel", role: "group", "aria-label": FL.walk ? "Top-down outline of a Cessna 172 with the walk-around stations" : "Simplified Cessna 172S instrument panel" });
   const card = h("div", { class: "sf-card", "aria-live": "polite" }); const btns = h("div", { class: "sf-btns" }); wrap.append(phases, svg, card, btns);
   const list = () => allSteps(pn()).filter((x) => !(warm && x.prime));
+  const expand = (c) => {
+    const P = pn(), used = new Set(list().flatMap((x) => ids(x.c)));
+    const inst = INST_PARTS[P], eng = ENG_PARTS;
+    return ids(c).flatMap((id) => (id === "inst" && inst.some((k) => used.has(k)) ? inst : id === "eng" && eng.some((k) => used.has(k)) ? eng : [id]));
+  };
   const pos = (id) => (FL.walk ? STN[id] : CT[id]);
   const nameOf = (it) => it.n || ids(it.c).map((c) => (G[c] ? G[c].getAttribute("aria-label") : (FL.walk ? STN[c].l.toLowerCase() : CT[c].n))).join(" or ");
   const G = {};   // control id -> <g>
@@ -304,14 +316,34 @@ export function mount(host, opts = {}) {
     if (P === "g") { add(rc(182, 40, 16, 70)); }   // audio panel
     CT.eng.x = P === "g" ? 220 : 38; CT.inst.x = P === "g" ? 122 : 135; CT.inst.y = P === "g" ? 75 : 72;
     CT.inst.l = P === "g" ? "PFD" : "INSTRUMENTS"; CT.inst.in = P === "g" ? 1 : 0; CT.inst.ly = P === "g" ? 0 : 124; CT.key.l = P === "g" ? "MAGNETOS" : "IGNITION"; CT.key.n = P === "g" ? "the magnetos switch" : "the ignition switch";
+    CT.ann.top = P !== "g"; CT.ann.x = P === "g" ? 122 : 38; CT.ann.y = P === "g" ? 38 : 20; CT.ann.ly = P === "g" ? 28 : 0;
+    if (P === "g") {
+      Object.assign(CT.asi, { x: 79, y: 69 }); Object.assign(CT.att, { x: 119, y: 70 }); Object.assign(CT.alt, { x: 159, y: 65 });
+      Object.assign(CT.hdg, { x: 122, y: 106 }); Object.assign(CT.vsi, { x: 169, y: 66 });
+      Object.assign(CT.tach, { x: 220, y: 46 }); Object.assign(CT.oil, { x: 220, y: 64 }); Object.assign(CT.fuelq, { x: 220, y: 82 }); Object.assign(CT.amm, { x: 220, y: 100 });
+    } else {
+      Object.assign(CT.asi, { x: 95, y: 52 }); Object.assign(CT.att, { x: 135, y: 52 }); Object.assign(CT.alt, { x: 175, y: 52 });
+      Object.assign(CT.tc, { x: 95, y: 92 }); Object.assign(CT.hdg, { x: 135, y: 92 }); Object.assign(CT.vsi, { x: 175, y: 92 });
+      Object.assign(CT.tach, { x: 38, y: 43 }); Object.assign(CT.oil, { x: 38, y: 61 }); Object.assign(CT.fuelq, { x: 38, y: 79 }); Object.assign(CT.amm, { x: 38, y: 97 });
+    }
     const D = {
       prop: (g) => g.append(s("ellipse", { cx: 180, cy: 13, rx: 44, ry: 6, class: "sf-body" }), s("circle", { cx: 180, cy: 13, r: 3, class: "sf-body" })),
       ckl: (g) => g.append(s("rect", { x: 14, y: 3, width: 14, height: 18, rx: 2, class: "sf-body" }), s("line", { x1: 17, y1: 10, x2: 25, y2: 10, class: "sf-mark" }), s("line", { x1: 17, y1: 14, x2: 25, y2: 14, class: "sf-mark" })),
-      ann: (g) => g.append(s("rect", { x: 14, y: 16, width: 48, height: 7, rx: 1, class: "sf-body" })),
+      ann: (g) => g.append(P === "g" ? s("rect", { x: 78, y: 34, width: 88, height: 8, rx: 1, class: "sf-body" }) : s("rect", { x: 14, y: 16, width: 48, height: 7, rx: 1, class: "sf-body" })),
       inst: (g) => { if (P === "g") g.append(s("rect", { x: 70, y: 34, width: 104, height: 82, rx: 3, class: "sf-body" })); else for (const [x, y] of [[95, 52], [135, 52], [175, 52], [95, 92], [135, 92], [175, 92]]) g.append(s("circle", { cx: x, cy: y, r: 16, class: "sf-body" })); },
       mfd: (g) => g.append(s("rect", { x: 206, y: 34, width: 112, height: 82, rx: 3, class: "sf-body" })),
       eng: (g) => { if (P === "g") g.append(s("rect", { x: 208, y: 38, width: 24, height: 74, rx: 2, class: "sf-body" }), ...[50, 64, 78, 92].map((y) => s("line", { x1: 212, y1: y, x2: 228, y2: y, class: "sf-mark" })));
         else g.append(...[36, 54, 72, 90].map((y) => s("rect", { x: 14, y, width: 48, height: 14, rx: 3, class: "sf-body" }))); },
+      asi: (g) => g.append(P === "g" ? s("rect", { x: 72, y: 42, width: 14, height: 54, rx: 1, class: "sf-body" }) : s("circle", { cx: 95, cy: 52, r: 16, class: "sf-body" })),
+      att: (g) => g.append(P === "g" ? s("rect", { x: 88, y: 44, width: 62, height: 52, rx: 2, class: "sf-body" }) : s("circle", { cx: 135, cy: 52, r: 16, class: "sf-body" })),
+      alt: (g) => g.append(P === "g" ? s("rect", { x: 152, y: 42, width: 14, height: 46, rx: 1, class: "sf-body" }) : s("circle", { cx: 175, cy: 52, r: 16, class: "sf-body" })),
+      tc: (g) => g.append(s("circle", { cx: 95, cy: 92, r: 16, class: "sf-body" })),
+      hdg: (g) => g.append(P === "g" ? s("rect", { x: 88, y: 100, width: 68, height: 12, rx: 1, class: "sf-body" }) : s("circle", { cx: 135, cy: 92, r: 16, class: "sf-body" })),
+      vsi: (g) => g.append(P === "g" ? s("rect", { x: 166, y: 48, width: 6, height: 36, rx: 1, class: "sf-body" }) : s("circle", { cx: 175, cy: 92, r: 16, class: "sf-body" })),
+      tach: (g) => g.append(P === "g" ? s("rect", { x: 208, y: 38, width: 24, height: 16, rx: 1, class: "sf-body" }) : s("rect", { x: 14, y: 36, width: 48, height: 14, rx: 3, class: "sf-body" })),
+      oil: (g) => g.append(P === "g" ? s("rect", { x: 208, y: 56, width: 24, height: 14, rx: 1, class: "sf-body" }) : s("rect", { x: 14, y: 54, width: 48, height: 14, rx: 3, class: "sf-body" })),
+      fuelq: (g) => g.append(P === "g" ? s("rect", { x: 208, y: 72, width: 24, height: 14, rx: 1, class: "sf-body" }) : s("rect", { x: 14, y: 72, width: 48, height: 14, rx: 3, class: "sf-body" })),
+      amm: (g) => g.append(P === "g" ? s("rect", { x: 208, y: 88, width: 24, height: 16, rx: 1, class: "sf-body" }) : s("rect", { x: 14, y: 90, width: 48, height: 14, rx: 3, class: "sf-body" })),
       rad: (g) => g.append(...[34, 54, 74, 94].map((y) => s("rect", { x: 220, y, width: 60, height: 16, rx: 2, class: "sf-body" }))),
       key: (g) => g.append(s("circle", { cx: 22, cy: 152, r: 10, class: "sf-body" }), s("line", { x1: 22, y1: 146, x2: 22, y2: 158, class: "sf-mark" })),
       mst: (g) => g.append(s("rect", { x: 46, y: 141, width: 8, height: 22, rx: 2, class: "sf-body" }), s("rect", { x: 56, y: 141, width: 8, height: 22, rx: 2, class: "sf-body" })),
@@ -334,16 +366,28 @@ export function mount(host, opts = {}) {
       fsh: (g) => g.append(s("line", { x1: 240, y1: 214, x2: 240, y2: 230, class: "sf-mark" }), s("circle", { cx: 240, cy: 214, r: 6, class: "sf-body" })),
       cb: (g) => { for (let r = 0; r < 2; r++) for (let k = 0; k < 5; k++) g.append(s("circle", { cx: 284 + k * 8, cy: 216 + r * 12, r: 3, class: "sf-body" })); },
     };
-    const has = (id) => !((P === "r" && (id === "stby" || id === "mfd")) || (P === "g" && (id === "rad" || id === "ann")));
-    const order = ["prop", "ckl", "inst", "mfd", "eng", "ann", "rad", "key", "mst", "stby", "pump", "bcn", "lts", "nav", "strb", "avn", "thr", "mix", "flp", ...FLOOR];
-    for (const id of order) { if (!has(id)) continue; const on = used.has(id);
+    const has = (id) => !((P === "r" && (id === "stby" || id === "mfd")) || (P === "g" && (id === "rad" || id === "tc")));
+    const instP = INST_PARTS[P], engP = ENG_PARTS;
+    const instSplit = instP.some((k) => used.has(k)), engSplit = engP.some((k) => used.has(k));
+    const usedDraw = new Set(used);
+    if (used.has("inst") && instSplit) instP.forEach((k) => usedDraw.add(k));
+    if (used.has("eng") && engSplit) engP.forEach((k) => usedDraw.add(k));
+    if (instSplit) { const g = s("g", { class: "sf-off" }); D.inst(g); svg.append(g); }
+    if (engSplit) { const g = s("g", { class: "sf-off" }); D.eng(g); svg.append(g); }
+    const skipGroup = (id) => (id === "inst" && instSplit) || (id === "eng" && engSplit);
+    const order = ["prop", "ckl", "inst", "mfd", "eng", "ann", "rad", "asi", "att", "alt", "tc", "hdg", "vsi", "tach", "oil", "fuelq", "amm", "key", "mst", "stby", "pump", "bcn", "lts", "nav", "strb", "avn", "thr", "mix", "flp", ...FLOOR];
+    const isPart = (id) => instP.includes(id) || engP.includes(id);
+    for (const id of order) { if (!has(id) || skipGroup(id)) continue; const on = usedDraw.has(id);
       if (!on) { if (BASE.includes(id) || (floor && FLOOR.includes(id))) { const g = s("g", { class: "sf-off" }); D[id](g); svg.append(g); if (P === "g" && (id === "inst" || id === "mfd")) add(T({ x: CT[id].x, y: 79, class: "sf-dim" }, id === "inst" ? "PFD" : "MFD")); } continue; }
       const c = CT[id], g = s("g", { class: "sf-c", tabindex: "0", role: "button", "aria-label": c.n }); D[id](g); svg.append(g);
       if (c.in) g.append(T({ x: c.x, y: 79, class: "sf-lab" }, c.l));
       else if (c.side) g.append(T({ x: c.x + (id === "prop" ? 52 : 13), y: c.y + 4, class: "sf-lab", style: "text-anchor:start" }, c.l));
       else if (c.top) g.append(T({ x: 68, y: 23, class: "sf-lab", style: "text-anchor:start" }, c.l));
-      else { const y0 = c.floor ? 240 : 165; if (c.ly > 170) g.append(s("line", { x1: c.x, y1: y0, x2: c.x, y2: c.ly - 9, class: "sf-tick" })); g.append(T({ x: c.x, y: c.ly, class: "sf-lab" }, c.l)); }
-      hook(g, id); } }
+      else { const y0 = c.floor ? 240 : 165; if (c.ly > 170) g.append(s("line", { x1: c.x, y1: y0, x2: c.x, y2: c.ly - 9, class: "sf-tick" })); g.append(T({ x: c.x, y: c.ly, class: "sf-lab" + (isPart(id) ? " sf-plab" : "") }, c.l)); }
+      hook(g, id); }
+    if (instSplit) svg.append(T({ x: CT.inst.x, y: 124, class: "sf-lab sf-glab", "data-for": "inst", visibility: "hidden" }, P === "g" ? "PFD" : "INSTRUMENTS"));
+    if (engSplit) svg.append(T({ x: CT.eng.x, y: 124, class: "sf-lab sf-glab", "data-for": "eng", visibility: "hidden" }, "ENGINE"));
+    }
   function drawAll() { svg.innerHTML = ""; for (const k in G) delete G[k];
     if (FL.walk) drawWalk(); else drawPanel();
     svg.append(s("line", { class: "sf-path", x1: 0, y1: 0, x2: 0, y2: 0, "marker-end": "url(#sfarr)", visibility: "hidden" }));
@@ -351,7 +395,7 @@ export function mount(host, opts = {}) {
   const nb = (label, fn, cls = "btn") => { const b = h("button", { type: "button", class: cls }, label); b.onclick = fn; return b; };
   function reset() { i = 0; tries = 0; firstOk = 0; missed = []; t0 = 0; done = false; drawAll(); fitCard(); render(); }
   function tap(id) { if (mode === "learn" || done) return; const L = list(), it = L[i]; if (!t0) t0 = performance.now();
-    if (ids(it.c).includes(id)) { if (!tries) firstOk++; else missed.push(it.t); tries = 0; i++; if (i >= L.length) done = true; render(it); return; }
+    if (expand(it.c).includes(id)) { if (!tries) firstOk++; else missed.push(it.t); tries = 0; i++; if (i >= L.length) done = true; render(it); return; }
     tries++; const g = G[id]; if (g) { g.classList.remove("bad"); void g.getBBox(); g.classList.add("bad"); setTimeout(() => g.classList.remove("bad"), 450); }
     render(null, tries); }
   const itemHtml = (it) => `<p class="sf-item">${esc(it.t)}</p>${it.k ? `<p class="sf-chk">${rich(it.k)}</p>` : ""}`;
@@ -359,9 +403,16 @@ export function mount(host, opts = {}) {
     svg.classList.toggle("nolab", mode === "recall"); svg.classList.toggle("nonum", mode !== "learn");
     phases.innerHTML = PH.map((p, k) => { const n = L.filter((x) => x.p === k).length, skip = FL.warm && warm && n === 0, cur = !done && it.p === k, past = done || (L.findIndex((x) => x.p === k) < i && !cur);
       return `<div class="sf-ph${cur ? " cur" : ""}${past && !skip ? " past" : ""}${skip ? " sf-skip" : ""}"><span class="sf-pn">${esc(p)}</span><span class="sf-pc">${skip ? "warm: skip" : n + (n === 1 ? " item" : " items")}</span></div>`; }).join("");
-    const show = !done && (mode === "learn" || (mode === "practice" && tries2 >= 2)) ? ids(it.c) : [];
-    const was = mode !== "recall" && !done && prev ? ids(prev.c) : [];
+    const show = !done && (mode === "learn" || (mode === "practice" && tries2 >= 2)) ? expand(it.c) : [];
+    const was = mode !== "recall" && !done && prev ? expand(prev.c) : [];
     for (const [id, g] of Object.entries(G)) { g.classList.toggle("on", show.includes(id)); g.classList.toggle("was", was.includes(id) && !show.includes(id)); }
+    const syncLabs = (parts, key) => {
+      const on = parts.filter((id) => show.includes(id)), glab = svg.querySelector(`.sf-glab[data-for="${key}"]`);
+      const many = on.length > 1;
+      if (glab) glab.setAttribute("visibility", many ? "visible" : "hidden");
+      for (const id of parts) { const lab = G[id] && G[id].querySelector(".sf-plab"); if (lab) lab.setAttribute("visibility", (!many && on.includes(id)) ? "visible" : "hidden"); }
+    };
+    syncLabs(INST_PARTS[pn()], "inst"); syncLabs(ENG_PARTS, "eng");
     const path = svg.querySelector(".sf-path"), a = prev && !Array.isArray(prev.c) && pos(prev.c), b = show.length === 1 && pos(show[0]);
     if (mode === "learn" && a && b && prev.c !== show[0]) { const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), k = Math.min(14, d / 3);
       path.setAttribute("x1", a.x + (dx / d) * k); path.setAttribute("y1", a.y + (dy / d) * k); path.setAttribute("x2", b.x - (dx / d) * k); path.setAttribute("y2", b.y - (dy / d) * k); path.setAttribute("visibility", "visible"); }
