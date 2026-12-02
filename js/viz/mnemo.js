@@ -1,9 +1,9 @@
-// Mnemonic unpacker: tap a letter to open the item, the reason it matters and its source.
-// Recall mode hides the items so you can say each one before you tap. HTML only; every set is cited.
+// Memory drills: Learn is a clean list (each item plus why). Practice is tap-the-items-in-order, with feedback.
+// Letter sets show the actual acronym; numbered or named lists do not pretend to be a mnemonic. HTML only; every set is cited.
 import { frame, chips } from "./base.js?v=1fa5c338d0";
-import { h, esc } from "../core/util.js?v=1fa5c338d0";
+import { h, esc, shuffle } from "../core/util.js?v=1fa5c338d0";
 export const SETS = {
-  handprop: { name: "Hand propping", what: "Steps and safeguards, in order", src: "AFH 2", items: [
+  handprop: { list: true, name: "Hand propping", what: "Steps and safeguards, in order", src: "AFH 2", items: [
     ["1", "Assume the ignition is on", "A faulty magneto switch can read OFF and still let the engine fire."],
     ["2", "Two trained people", "One pulls the prop and gives the calls; one who knows the controls sits in the seat and holds the brakes."],
     ["3", "Firm footing, brakes set", "Gravel, wet grass, oil, ice or snow can make you slip into the blades. Move the airplane if the ground is poor."],
@@ -48,7 +48,7 @@ export const SETS = {
   p3: { name: "3P", what: "Perceive, Process, Perform", src: "PHAK Ch 2", items: [
     ["P", "Perceive", "The hazards: use PAVE (Pilot, Aircraft, enVironment, External pressures)."], ["P", "Process", "Their impact: use CARE (Consequences, Alternatives, Reality, External factors)."],
     ["P", "Perform", "The best course of action: use TEAM (Transfer, Eliminate, Accept, Mitigate). Then evaluate and repeat."]] },
-  attitudes: { name: "Five attitudes", what: "Hazardous attitudes and antidotes", src: "PHAK Ch 2, Fig 2-4", items: [
+  attitudes: { list: true, name: "Five attitudes", what: "Hazardous attitudes and antidotes", src: "PHAK Ch 2, Fig 2-4", items: [
     ["A", "Anti-authority: \"Don't tell me.\"", "Antidote: Follow the rules. They are usually right."], ["I", "Impulsivity: \"Do it quickly.\"", "Antidote: Not so fast. Think first."],
     ["I", "Invulnerability: \"It won't happen to me.\"", "Antidote: It could happen to me."], ["M", "Macho: \"I can do it.\"", "Antidote: Taking chances is foolish."],
     ["R", "Resignation: \"What's the use?\"", "Antidote: I'm not helpless. I can make a difference."]] },
@@ -73,7 +73,7 @@ export const SETS = {
     ["8", "Loss of positional or situational awareness", "Don't know where you are or that things are getting worse."], ["9", "Operating without adequate fuel reserves", "Overconfidence or poor planning."],
     ["10", "Descent below the minimum en route altitude", "Duck-under en route (IFR)."], ["11", "Flying outside the envelope", "Overestimating the airplane and yourself."],
     ["12", "Neglect of planning, preflight and checklists", "Relying on memory and routine."]] },
-  hypoxia: { name: "4 kinds", what: "Types of hypoxia, by cause", src: "PHAK Ch 17", items: [
+  hypoxia: { list: true, name: "4 kinds", what: "Types of hypoxia, by cause", src: "PHAK Ch 17", items: [
     ["H", "Hypoxic", "Not enough oxygen available, e.g. low partial pressure at altitude."], ["H", "Hypemic", "Blood can't carry enough oxygen: CO poisoning, anemia, blood loss or donation."],
     ["S", "Stagnant", "Oxygen-rich blood isn't flowing: excessive G, cold, shock."], ["H", "Histotoxic", "Cells can't use the oxygen: alcohol, narcotics, poisons."]] },
   abcde: { name: "ABCDE", what: "Engine failure in flight (a common training mnemonic, not a POH checklist)", src: "C172S POH 3; AFH 18", items: [
@@ -82,21 +82,92 @@ export const SETS = {
     ["D", "Declare", "Mayday on 121.5 MHz with location and intentions; squawk 7700."],
     ["E", "Execute", "Emergency landing without engine power checklist: 70 KIAS flaps up, 65 KIAS flaps 10° to full; secure fuel and ignition; doors unlatched before touchdown."]] },
 };
+export function isList(S) {
+  if (!S) return true;
+  if (S.list) return true;
+  const keys = S.items.map((it) => it[0]);
+  if (keys.every((k) => /^\d+$/.test(k))) return true;
+  // A real acronym is a short all-caps name (IMSAFE, 3P, AV1ATE). "Hand propping" or "4 kinds" is just a list.
+  return !/^[A-Z0-9][A-Z0-9 ]{1,16}$/.test(S.name);
+}
 export function mount(host, opts = {}) {
-  const keys = opts.sets || [opts.set || "imsafe"]; let key = keys[0], recall = false, open = -1;
-  const F = frame(host, { cls: "capin ctrl-top mnemo", corners: { tl: "Mnemonic", tr: "" } }); F.root.insertBefore(F.ctrl, F.stage); // mode/set chips sit on top so switching never moves them
+  const keys = opts.sets || [opts.set || "imsafe"]; let key = keys[0], practice = false;
+  const F = frame(host, { cls: "capin ctrl-top mnemo", corners: { tl: "", tr: "" } }); F.root.insertBefore(F.ctrl, F.stage); // mode/set chips sit on top so switching never moves them
   const wrap = h("div", { class: "mn-wrap" }); F.stage.append(wrap);
-  function draw() { const S = SETS[key]; wrap.innerHTML = "";
-    const row = h("div", { class: "mn-row" });
-    S.items.forEach((it, i) => { const b = h("button", { class: "mn-l" + (i === open ? " on" : ""), type: "button", "aria-label": it[0] + ": " + it[1] }); b.innerHTML = `<b>${esc(it[0])}</b>${recall && i !== open ? "" : `<span>${esc(it[1])}</span>`}`;
-      b.addEventListener("click", () => { open = open === i ? -1 : i; draw(); }); row.append(b); });
-    wrap.append(row);
-    const it = S.items[open]; const det = h("div", { class: "mn-det" });
-    det.innerHTML = it ? `<span class="label">${esc(it[0])} · ${esc(S.name)}</span><h4>${esc(it[1])}</h4><p>${esc(it[2] || "")}</p>` : `<p class="label">Tap a letter${recall ? " after you say the item out loud" : ""}</p>`;
-    wrap.append(det);
-    F.caption(S.what, S.name); F.explain(`${recall ? "Say each item before you tap it. " : ""}${S.list ? "Know each item and the reason for it." : "A mnemonic is a memory aid, not the rule itself. Learn the reason behind each item."} <span class="src">${esc(S.src)}</span>`); }
-  if (keys.length > 1) chips(F.ctrl, keys.map((k) => [k, SETS[k].name]), key, (v) => { key = v; open = -1; draw(); }, { label: "Set" });
-  chips(F.ctrl, [["learn", "Learn"], ["recall", "Recall"]], "learn", (v) => { recall = v === "recall"; open = -1; draw(); }, { label: "Mode" });
+  let next = 0, miss = 0, pool = [], flash = -1;
+  function resetPractice() { const S = SETS[key]; next = 0; miss = 0; flash = -1; pool = shuffle(S.items.map((_, i) => i)); draw(); }
+  function word(S, done) {
+    const el = h("div", { class: "mn-word", "aria-hidden": "true" });
+    S.items.forEach((it, i) => { const s = h("i", { class: i < done ? "on" : "" }); s.textContent = it[0]; el.append(s); });
+    return el;
+  }
+  function draw() {
+    const S = SETS[key], list = isList(S);
+    wrap.innerHTML = "";
+    F.corner("tl", S.name);
+    F.caption(S.what, S.name);
+    const ask = h("p", { class: "mn-ask" });
+    if (!practice) {
+      ask.textContent = list
+        ? "Read each step and why it matters."
+        : "Each letter is a reminder. Read what it stands for and why it matters.";
+      wrap.append(ask);
+      if (!list) wrap.append(word(S, S.items.length));
+      const ol = h("ol", { class: "mn-list" });
+      S.items.forEach((it) => {
+        const li = h("li", { class: "mn-item" });
+        const k = h("span", { class: "mn-k" }); k.textContent = it[0];
+        const t = h("span", { class: "mn-t" }); t.textContent = it[1];
+        li.append(k, t);
+        if (it[2]) { const w = h("span", { class: "mn-w" }); w.textContent = it[2]; li.append(w); }
+        ol.append(li);
+      });
+      wrap.append(ol);
+    } else {
+      const done = next >= S.items.length;
+      ask.textContent = done
+        ? (miss ? `You have them in order, with ${miss} wrong tap${miss === 1 ? "" : "s"}. Review the reasons, then try again if you want.` : "You have them in order. Review the reasons below.")
+        : (list ? "Tap the steps in the right order. Say each one out loud first." : "Tap what each letter stands for, in order. Say it out loud first.");
+      wrap.append(ask);
+      if (!list) wrap.append(word(S, next));
+      if (next > 0) {
+        const ol = h("ol", { class: "mn-done" });
+        S.items.slice(0, next).forEach((it) => {
+          const li = h("li");
+          const t = h("span", { class: "mn-t" }); t.textContent = (list ? "" : it[0] + " · ") + it[1];
+          li.append(t);
+          if (it[2] && done) { const w = h("span", { class: "mn-w" }); w.textContent = it[2]; li.append(w); }
+          ol.append(li);
+        });
+        wrap.append(ol);
+      }
+      if (!done) {
+        const stat = h("p", { class: "mn-stat" });
+        stat.textContent = `Step ${next + 1} of ${S.items.length}` + (miss ? ` · ${miss} wrong` : "") + (flash >= 0 ? " · Not that one. What comes next?" : "");
+        wrap.append(stat);
+        const row = h("div", { class: "mn-pool" });
+        pool.filter((i) => i >= next).forEach((i) => {
+          const b = h("button", { type: "button", class: "mn-pick" + (flash === i ? " bad" : "") });
+          b.textContent = S.items[i][1];
+          b.addEventListener("click", () => {
+            if (i === next) { next++; flash = -1; draw(); }
+            else { miss++; flash = i; draw(); }
+          });
+          row.append(b);
+        });
+        wrap.append(row);
+      } else {
+        const again = h("button", { type: "button", class: "btn" }); again.textContent = "Practice again"; again.onclick = resetPractice;
+        wrap.append(again);
+      }
+    }
+    const tip = list
+      ? "Learn each item and the reason behind it."
+      : "A mnemonic is a memory aid, not the rule itself. Learn the reason behind each letter.";
+    F.explain(`${tip} <span class="src">${esc(S.src)}</span>`);
+  }
+  if (keys.length > 1) chips(F.ctrl, keys.map((k) => [k, SETS[k].name]), key, (v) => { key = v; practice = false; resetPractice(); }, { label: "Set" });
+  chips(F.ctrl, [["learn", "Learn"], ["practice", "Practice"]], "learn", (v) => { practice = v === "practice"; if (practice) resetPractice(); else draw(); }, { label: "Mode" });
   draw();
   return { destroy: () => F.destroy() };
 }

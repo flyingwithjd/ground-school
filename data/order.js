@@ -4,7 +4,7 @@
 export const PAGE_ORDER = {
   // GL1 (Nov 2026): how the airplane works and flies first, then the systems and engine, then preflight and ground ops,
   // and the paperwork (records and certificates, merged) and the path to the certificate last.
-  gl1: ["parts", "c172", "axes", "aero", "subs", "engine", "build", "insts", "walk", "ground", "wind", "runup", "papers", "poh", "cert", "certs"],
+  gl1: ["parts", "c172", "axes", "aero", "subs", "engine", "build", "insts", "walk", "ground", "handprop", "wind", "runup", "papers", "poh", "cert", "certs"],
   // GL2 in blocks: controls | engine | fuel | electrical | instruments | airframe and cabin | beyond the trainer | paperwork last
   gl2: ["primary", "secondary", "secctl", "engine", "ignition", "starting", "induct", "mixture", "combust", "oilcool", "prop", "fuel", "fuellim", "refuel", "elec", "pitot", "gyro", "airframe", "heat", "icing", "ap", "oxygen", "press", "other", "limits", "catlim", "koel"],
   // GL3 opens with the forces visual; climbs follow drag; the standard atmosphere bridges to GL5 density altitude
