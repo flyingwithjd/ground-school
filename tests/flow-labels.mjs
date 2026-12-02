@@ -88,7 +88,20 @@ for (const [route, name] of jobs) {
         const m = await measure(p);
         const bad = [...(m.labLab||[]), ...(m.labShape||[]), ...(m.ticks||[])];
         const tag = `${name} ${pn} ${mode} ${w}`;
-        if (bad.length) { fail++; console.log("FAIL", tag, "lab/lab=", m.labLab, "lab/shape=", m.labShape, "ticks=", m.ticks, m.eyebrow); }
+        if (mode === "practice") {
+          const names = await p.evaluate(() => [...document.querySelectorAll(".viz.startflow .sf-lab, .viz.startflow .sf-dim")].map((el) => el.textContent.trim()));
+          const has = (s) => names.includes(s);
+          if (has("LAND/TAXI")) bad.push("shared LAND/TAXI label is still present");
+          if (!has("LAND") || !has("TAXI")) bad.push("LAND and TAXI must each have their own label");
+          if (!has("ALT") || !has("BAT") || !has("MASTER")) bad.push("Master switch should show MASTER, ALT and BAT");
+          if (pn === "g") {
+            if (!has("BUS 1") || !has("BUS 2") || !has("AVIONICS")) bad.push("G1000 avionics should show AVIONICS, BUS 1 and BUS 2");
+          } else {
+            if (has("BUS 1") || has("BUS 2")) bad.push("Round panel should not show BUS 1/BUS 2");
+            if (!has("AVIONICS")) bad.push("Round panel is missing the AVIONICS master label");
+          }
+        }
+        if (bad.length) { fail++; console.log("FAIL", tag, "lab/lab=", m.labLab, "lab/shape=", m.labShape, "ticks=", m.ticks, "extra=", bad.filter((x) => typeof x === "string" && x.includes("should") || x.includes("must") || x.includes("missing") || x.includes("present") || x.includes("not show")), m.eyebrow); }
         else ok++;
       }
       await ctx.close();

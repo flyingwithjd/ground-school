@@ -8,12 +8,14 @@
 // (takeoff, climb, cruise, descent, preland, landing, goaround, afterland).
 // Only the controls a flow uses are labeled and tappable; the rest of the panel is drawn faint for context.
 // Static: draws only on a tap (no animation loop). Sources: C172S POH 4 (round-gauge and NAV III), AFH 1 and 2, PHAK 2.
-import { frame, chips, row } from "./base.js?v=bab87505b9";
-import { h, s, esc } from "../core/util.js?v=bab87505b9";
-import { rich } from "../core/rich.js?v=bab87505b9";
-import { DRILLS } from "./chairfly.js?v=bab87505b9";
+import { frame, chips, row } from "./base.js?v=4758bbb013";
+import { h, s, esc } from "../core/util.js?v=4758bbb013";
+import { rich } from "../core/rich.js?v=4758bbb013";
+import { DRILLS } from "./chairfly.js?v=4758bbb013";
 const T = (attrs, str) => { const e = s("text", attrs); e.textContent = str; return e; };
-const LIGHTS = ["bcn", "lts", "nav", "strb"];
+const LIGHTS = ["bcn", "land", "taxi", "nav", "strb"];
+const MASTER = ["malt", "mbat"];
+const AVN = (pn) => (pn === "g" ? ["bus1", "bus2"] : "avn");
 // ---------- engine start (shared by GL1 Start and taxi and FW1 Before start) ----------
 const WHY = {
   thr: "A crack of [[throttle]] gives just enough air to catch and idle low, not race.",
@@ -47,12 +49,12 @@ const WHY = {
   acb: "The avionics breakers are separate from the others; check them in too.",
 };
 const START = {
-  r: [["thr", 0, "thr"], ["mix", 0, "cut"], ["prop", 0, "prop"], ["mst", 0, "mst"], ["bcn", 0, "bcn"], ["pump", 1, "pon"], ["mix", 1, "prime"], ["pump", 1, "poff"], ["key", 2, "key"], ["mix", 2, "rich"], ["oil", 2, "oil"], ["nav", 3, "nav"], ["avn", 3, "avn"], ["rad", 3, "rad"], ["flp", 3, "flp"]],
-  g: [["thr", 0, "thr"], ["mix", 0, "cut"], ["stby", 0, "stby"], ["eng", 0, "eis"], ["prop", 0, "prop"], ["mst", 0, "mst"], ["bcn", 0, "bcn"], ["pump", 1, "pon"], ["mix", 1, "prime"], ["pump", 1, "poff"], ["key", 2, "key"], ["mix", 2, "rich"], ["oil", 2, "oil"], ["amm", 3, "amps"], ["nav", 3, "nav"], ["avn", 3, "avn"]],
+  r: [["thr", 0, "thr"], ["mix", 0, "cut"], ["prop", 0, "prop"], [["malt", "mbat"], 0, "mst"], ["bcn", 0, "bcn"], ["pump", 1, "pon"], ["mix", 1, "prime"], ["pump", 1, "poff"], ["key", 2, "key"], ["mix", 2, "rich"], ["oil", 2, "oil"], ["nav", 3, "nav"], ["avn", 3, "avn"], ["rad", 3, "rad"], ["flp", 3, "flp"]],
+  g: [["thr", 0, "thr"], ["mix", 0, "cut"], ["stby", 0, "stby"], ["eng", 0, "eis"], ["prop", 0, "prop"], [["malt", "mbat"], 0, "mst"], ["bcn", 0, "bcn"], ["pump", 1, "pon"], ["mix", 1, "prime"], ["pump", 1, "poff"], ["key", 2, "key"], ["mix", 2, "rich"], ["oil", 2, "oil"], ["amm", 3, "amps"], ["nav", 3, "nav"], [["bus1", "bus2"], 3, "avn"]],
 };
 const BSTART = {
-  r: [["ckl", "pre"], ["ckl", "brief"], ["seat", "seat"], ["brk", "brk"], ["cb", "cb"], [LIGHTS, "elec"], ["avn", "avoff"], ["fsel", "fsel"], ["fsh", "fsh"], ["cb", "acb"]],
-  g: [["ckl", "pre"], ["ckl", "brief"], ["seat", "seat"], ["brk", "brk"], ["cb", "cb"], [LIGHTS, "elec"], ["avn", "avoff"], ["fsel", "fsel"], ["fsh", "fsh"]],
+  r: [["ckl", "pre"], ["ckl", "brief"], ["seat", "seat"], ["brk", "brk"], ["cb", "cb"], [LIGHTS, "elec"], "AVN_PLACEHOLDER_AVOFF", ["fsel", "fsel"], ["fsh", "fsh"], ["cb", "acb"]],
+  g: [["ckl", "pre"], ["ckl", "brief"], ["seat", "seat"], ["brk", "brk"], ["cb", "cb"], [LIGHTS, "elec"], "AVN_PLACEHOLDER_AVOFF", ["fsel", "fsel"], ["fsh", "fsh"]],
 };
 const linkIgn = (t) => String(t).replace(/\bIgnition switch\b/g, "[[Ignition switch]]");
 const startSteps = (pn, shift) => START[pn].map(([c, p, w], k) => ({ c, p: p + shift, w: WHY[w], t: linkIgn((pn === "g" ? DRILLS.start.steps : DRILLS.start.r)[k]), prime: p === 1 }));
@@ -129,10 +131,10 @@ const FLOWS = {
       ST("brk", 0, "Parking brake: SET", "Holds the airplane while you shut down and get out."),
       ST("thr", 0, "Throttle: IDLE", "Pulled full out, so the engine is at its slowest before you stop it."),
       ST(LIGHTS, 0, "Electrical equipment: OFF", "Lights and other loads off, so nothing is left on to drain the battery.", "the light switches"),
-      ST("avn", 0, "AVIONICS (BUS 1 and 2): OFF", "Avionics off before the engine and power go off."),
+      ST(["bus1", "bus2"], 0, "AVIONICS (BUS 1 and 2): OFF", "Avionics off before the engine and power go off."),
       ST("mix", 0, "Mixture: IDLE CUTOFF", "Cutting off the fuel stops the engine cleanly, with no fuel left to fire."),
       ST("key", 1, "[[Ignition switch]]: OFF", "With the [[magnetos]] off the engine can't fire if the prop is moved. Still treat every prop as live (POH)."),
-      ST("mst", 1, "MASTER (ALT and BAT): OFF", "The [[master switch]] off saves the main battery."),
+      ST(MASTER, 1, "MASTER (ALT and BAT): OFF", "The [[master switch]] off saves the main battery."),
       ST("stby", 1, "STBY BATT: OFF", "The [[standby battery]] has its own switch. Left on, it drains."),
       ST("yoke", 2, "Control lock: INSTALL", "Locks the [[ailerons|Ailerons]] and [[elevator|Elevator]] so wind can't slam them against their stops ([[control lock]])."),
       ST("fsel", 2, "Fuel selector: LEFT or RIGHT", "Prevents fuel crossfeeding between the tanks while parked (POH)."),
@@ -142,7 +144,7 @@ const FLOWS = {
       ST("avn", 0, "Avionics master: OFF", "Avionics off before the engine and power go off."),
       ST("mix", 0, "Mixture: IDLE CUTOFF", "Cutting off the fuel stops the engine cleanly, with no fuel left to fire."),
       ST("key", 1, "[[Ignition switch]]: OFF", "With the [[magnetos]] off the engine can't fire if the prop is moved. Still treat every prop as live (POH)."),
-      ST("mst", 1, "Master switch: OFF", "The [[master switch]] off saves the battery."),
+      ST(MASTER, 1, "Master switch: OFF", "The [[master switch]] off saves the battery."),
       ST("yoke", 2, "Control lock: INSTALL", "Locks the [[ailerons|Ailerons]] and [[elevator|Elevator]] so wind can't slam them against their stops ([[control lock]])."),
       ST("fsel", 2, "Fuel selector: LEFT or RIGHT", "Prevents fuel crossfeeding between the tanks while parked (POH)."),
     ]),
@@ -200,12 +202,12 @@ const FLOWS = {
     text: () => DESC_NOTE,
     src: () => "C172S POH 4 Descent · AFH 8, 9" },
   preland: { cap: "Before landing flow", title: () => "Before landing", ph: ["Cabin", "Engine", "Ready"], panels: true,
-    steps: () => [
+    steps: (pn) => [
       ST("seat", 0, "Seat backs: MOST UPRIGHT; seats and belts: SECURE", "Upright seats and locked belts for landing, you and your passengers."),
       ST("fsel", 1, "Fuel selector: BOTH", "Land with the [[fuel selector]] on BOTH."),
       ST("mix", 1, "Mixture: RICH", "Full rich for the go-around you might need."),
-      ST("lts", 2, "Landing and taxi lights: ON", "See and be seen in the pattern and on the runway."),
-      ST("avn", 2, "Autopilot: OFF (if installed)", "Hand-fly the landing. If you have an autopilot, it comes off before short final."),
+      ST(["land", "taxi"], 2, "Landing and taxi lights: ON", "The 172S before-landing item is both on (POH 4). In the pattern or enroute, the POH recommends the taxi light only, to save the landing light."),
+      ST(AVN(pn), 2, "Autopilot: OFF (if installed)", "Hand-fly the landing. If you have an autopilot, it comes off before short final (POH 4)."),
     ],
     text: () => PRELAND_NOTE,
     src: () => "C172S POH 4 Before Landing · AFH 8, 9" },
@@ -248,18 +250,22 @@ const CT = {
   tach: { x: 38, y: 43, l: "TACH", ly: 124, n: "the tachometer" }, oil: { x: 38, y: 61, l: "OIL PRESS", ly: 124, n: "the oil pressure gauge" },
   fuelq: { x: 38, y: 79, l: "FUEL QTY", ly: 124, n: "the fuel quantity gauges" }, amm: { x: 38, y: 97, l: "AMMETER", ly: 124, n: "the ammeter" },
   rad: { x: 250, y: 73, l: "RADIOS", ly: 124, n: "the radios" }, mfd: { x: 285, y: 75, l: "MFD", in: 1, n: "the MFD" },
-  key: { x: 22, y: 152, l: "IGNITION", ly: 176, n: "the ignition switch" }, mst: { x: 55, y: 152, l: "MASTER", ly: 188, n: "the master switch" },
+  key: { x: 22, y: 152, l: "IGNITION", ly: 176, n: "the ignition switch" },
+  malt: { x: 46, y: 152, l: "ALT", ly: 188, n: "the ALT half of the master switch" }, mbat: { x: 64, y: 152, l: "BAT", ly: 188, n: "the BAT half of the master switch" },
   stby: { x: 82, y: 152, l: "STBY BATT", ly: 176, n: "the STBY BATT switch" }, pump: { x: 108, y: 152, l: "FUEL PUMP", ly: 188, n: "the fuel pump switch" },
-  bcn: { x: 130, y: 152, l: "BEACON", ly: 176, n: "the beacon switch" }, lts: { x: 159, y: 152, l: "LAND/TAXI", ly: 188, n: "the landing and taxi light switches" },
+  bcn: { x: 130, y: 152, l: "BEACON", ly: 176, n: "the beacon switch" },
+  land: { x: 148, y: 152, l: "LAND", ly: 188, n: "the landing light switch" }, taxi: { x: 174, y: 152, l: "TAXI", ly: 188, n: "the taxi light switch" },
   nav: { x: 188, y: 152, l: "NAV", ly: 176, n: "the nav light switch" }, strb: { x: 207, y: 152, l: "STROBE", ly: 188, n: "the strobe switch" },
-  avn: { x: 233, y: 152, l: "AVIONICS", ly: 176, n: "the avionics switch" }, thr: { x: 262, y: 152, l: "THROTTLE", ly: 188, n: "the throttle" },
+  avn: { x: 233, y: 152, l: "AVIONICS", ly: 176, n: "the avionics master switch" },
+  bus1: { x: 216, y: 152, l: "BUS 1", ly: 176, n: "avionics bus 1" }, bus2: { x: 252, y: 152, l: "BUS 2", ly: 176, n: "avionics bus 2" },
+  thr: { x: 262, y: 152, l: "THROTTLE", ly: 188, n: "the throttle" },
   mix: { x: 296, y: 152, l: "MIXTURE", ly: 176, n: "the mixture" }, flp: { x: 336, y: 147, l: "FLAPS", ly: 188, n: "the flap lever" },
   door: { x: 16, y: 222, l: "DOOR", ly: 254, n: "the door", floor: 1 }, seat: { x: 50, y: 222, l: "SEAT", ly: 266, n: "the seat and belts", floor: 1 },
   brk: { x: 86, y: 224, l: "BRAKES", ly: 254, n: "the brakes", floor: 1 }, yoke: { x: 128, y: 220, l: "YOKE", ly: 266, n: "the yoke", floor: 1 },
   trim: { x: 168, y: 222, l: "TRIM", ly: 254, n: "the trim wheel", floor: 1 }, fsel: { x: 204, y: 222, l: "FUEL SEL", ly: 266, n: "the fuel selector", floor: 1 },
   fsh: { x: 240, y: 222, l: "SHUTOFF", ly: 254, n: "the fuel shutoff valve", floor: 1 }, cb: { x: 300, y: 222, l: "BREAKERS", ly: 266, n: "the circuit breakers", floor: 1 },
 };
-const BASE = ["prop", "eng", "inst", "key", "mst", "stby", "pump", "bcn", "lts", "nav", "strb", "avn", "thr", "mix", "flp", "rad", "mfd"];
+const BASE = ["prop", "eng", "inst", "key", "malt", "mbat", "stby", "pump", "bcn", "land", "taxi", "nav", "strb", "avn", "bus1", "bus2", "thr", "mix", "flp", "rad", "mfd"];
 const FLOOR = ["door", "seat", "brk", "yoke", "trim", "fsel", "fsh", "cb"];
 // walk-around stations on a top-down outline (viewBox 360 x 216), nose up
 const STN = {
@@ -346,14 +352,16 @@ export function mount(host, opts = {}) {
       amm: (g) => g.append(P === "g" ? s("rect", { x: 208, y: 88, width: 24, height: 16, rx: 1, class: "sf-body" }) : s("rect", { x: 14, y: 90, width: 48, height: 14, rx: 3, class: "sf-body" })),
       rad: (g) => g.append(...[34, 54, 74, 94].map((y) => s("rect", { x: 220, y, width: 60, height: 16, rx: 2, class: "sf-body" }))),
       key: (g) => g.append(s("circle", { cx: 22, cy: 152, r: 10, class: "sf-body" }), s("line", { x1: 22, y1: 146, x2: 22, y2: 158, class: "sf-mark" })),
-      mst: (g) => g.append(s("rect", { x: 46, y: 141, width: 8, height: 22, rx: 2, class: "sf-body" }), s("rect", { x: 56, y: 141, width: 8, height: 22, rx: 2, class: "sf-body" })),
+      malt: (g) => g.append(s("rect", { x: 46, y: 141, width: 8, height: 22, rx: 2, class: "sf-body" })), mbat: (g) => g.append(s("rect", { x: 56, y: 141, width: 8, height: 22, rx: 2, class: "sf-body" })),
       stby: (g) => g.append(s("rect", { x: 77, y: 142, width: 10, height: 20, rx: 2, class: "sf-body" })),
       pump: (g) => g.append(s("rect", { x: 103, y: 142, width: 10, height: 20, rx: 2, class: "sf-body" })),
       bcn: (g) => g.append(s("rect", { x: 125, y: 142, width: 10, height: 20, rx: 2, class: "sf-body" })),
-      lts: (g) => g.append(s("rect", { x: 145, y: 142, width: 10, height: 20, rx: 2, class: "sf-body" }), s("rect", { x: 164, y: 142, width: 10, height: 20, rx: 2, class: "sf-body" })),
+      land: (g) => g.append(s("rect", { x: 145, y: 142, width: 10, height: 20, rx: 2, class: "sf-body" })), taxi: (g) => g.append(s("rect", { x: 164, y: 142, width: 10, height: 20, rx: 2, class: "sf-body" })),
       nav: (g) => g.append(s("rect", { x: 183, y: 142, width: 10, height: 20, rx: 2, class: "sf-body" })),
       strb: (g) => g.append(s("rect", { x: 202, y: 142, width: 10, height: 20, rx: 2, class: "sf-body" })),
-      avn: (g) => { g.append(s("rect", { x: 223, y: 141, width: P === "g" ? 9 : 18, height: 22, rx: 2, class: "sf-body" })); if (P === "g") g.append(s("rect", { x: 234, y: 141, width: 9, height: 22, rx: 2, class: "sf-body" })); },
+      avn: (g) => g.append(s("rect", { x: 223, y: 141, width: 18, height: 22, rx: 2, class: "sf-body" })),
+      bus1: (g) => g.append(s("rect", { x: 223, y: 141, width: 9, height: 22, rx: 2, class: "sf-body" })),
+      bus2: (g) => g.append(s("rect", { x: 234, y: 141, width: 9, height: 22, rx: 2, class: "sf-body" })),
       thr: (g) => g.append(s("line", { x1: 262, y1: 132, x2: 262, y2: 144, class: "sf-mark" }), s("circle", { cx: 262, cy: 152, r: 8, class: "sf-body" })),
       mix: (g) => g.append(s("line", { x1: 296, y1: 132, x2: 296, y2: 144, class: "sf-mark" }), s("circle", { cx: 296, cy: 152, r: 8, class: "sf-body" }), s("circle", { cx: 296, cy: 152, r: 4, class: "sf-mark" })),
       flp: (g) => g.append(s("rect", { x: 332, y: 128, width: 8, height: 36, rx: 3, class: "sf-mark" }), s("rect", { x: 326, y: 128, width: 20, height: 8, rx: 2, class: "sf-body" })),
@@ -366,7 +374,7 @@ export function mount(host, opts = {}) {
       fsh: (g) => g.append(s("line", { x1: 240, y1: 214, x2: 240, y2: 230, class: "sf-mark" }), s("circle", { cx: 240, cy: 214, r: 6, class: "sf-body" })),
       cb: (g) => { for (let r = 0; r < 2; r++) for (let k = 0; k < 5; k++) g.append(s("circle", { cx: 284 + k * 8, cy: 216 + r * 12, r: 3, class: "sf-body" })); },
     };
-    const has = (id) => !((P === "r" && (id === "stby" || id === "mfd")) || (P === "g" && (id === "rad" || id === "tc")));
+    const has = (id) => !((P === "r" && (id === "stby" || id === "mfd" || id === "bus1" || id === "bus2")) || (P === "g" && (id === "rad" || id === "tc" || id === "avn")));
     const instP = INST_PARTS[P], engP = ENG_PARTS, practice = mode === "practice";
     const instSplit = practice || used.has("inst") || instP.some((k) => used.has(k));
     const engSplit = practice || used.has("eng") || engP.some((k) => used.has(k));
@@ -376,7 +384,7 @@ export function mount(host, opts = {}) {
     if (instSplit) { const g = s("g", { class: "sf-off" }); D.inst(g); svg.append(g); }
     if (engSplit) { const g = s("g", { class: "sf-off" }); D.eng(g); svg.append(g); }
     const skipGroup = (id) => (id === "inst" && instSplit) || (id === "eng" && engSplit);
-    const order = ["prop", "ckl", "inst", "mfd", "eng", "ann", "rad", "asi", "att", "alt", "tc", "hdg", "vsi", "tach", "oil", "fuelq", "amm", "key", "mst", "stby", "pump", "bcn", "lts", "nav", "strb", "avn", "thr", "mix", "flp", ...FLOOR];
+    const order = ["prop", "ckl", "inst", "mfd", "eng", "ann", "rad", "asi", "att", "alt", "tc", "hdg", "vsi", "tach", "oil", "fuelq", "amm", "key", "malt", "mbat", "stby", "pump", "bcn", "land", "taxi", "nav", "strb", "avn", "bus1", "bus2", "thr", "mix", "flp", ...FLOOR];
     const isPart = (id) => instP.includes(id) || engP.includes(id);
     const tightTop = practice || instSplit;
     const partLab = (id) => (P === "g" ? {
@@ -435,6 +443,16 @@ export function mount(host, opts = {}) {
       addLab(g, id, c, practice && !needed);
       hook(g, id);
     }
+    // Panel legends from the 172S POH: the split rocker is labeled MASTER, with ALT and BAT
+    // on the two halves (POH 7). The G1000 avionics master is labeled AVIONICS over BUS 1 and 2.
+    const cap = (ids, x, y, lab) => {
+      const on = ids.some((id) => usedDraw.has(id) || (practice && has(id)));
+      if (!on) return;
+      const quiet = practice && !ids.some((id) => usedDraw.has(id));
+      svg.append(T({ x, y, class: "sf-lab" + (quiet ? " sf-qlab" : "") }, lab));
+    };
+    cap(["malt", "mbat"], 55, 136, "MASTER");
+    if (P === "g") cap(["bus1", "bus2"], 233, 136, "AVIONICS");
     }
   function drawAll() { svg.innerHTML = ""; for (const k in G) delete G[k];
     if (FL.walk) drawWalk(); else drawPanel();

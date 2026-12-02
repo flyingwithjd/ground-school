@@ -400,6 +400,8 @@ export const GLOSSARY = {
   "Grounding": { def: "Connecting the airplane (and the fuel truck or drum) to the ground with a wire so static electricity drains away before fueling.", src: "PHAK Ch 7" },
   "Carbon monoxide": { def: "CO. A colorless, odorless gas in engine exhaust. A leaking exhaust can let it into the cabin through the heater; it causes hypemic hypoxia.", src: "PHAK Ch 7, 17" },
   "Master switch": { def: "The switch that connects the battery (BAT side) and the alternator field (ALT side) to the electrical system. In the 172S it is split into two halves.", src: "C172S POH Sec 7" },
+  "Landing light": { def: "A bright forward-facing light used to illuminate the runway on takeoff and landing. The 172S POH says that in the pattern or enroute, using only the taxi light will extend the landing light's life.", src: "C172S POH 4" },
+  "Taxi light": { def: "A light aimed to illuminate the taxiway in front of the airplane, less intense than the landing light.", src: "C172S POH 4" },
   "Avionics master": { def: "A switch that powers the radios and avionics buses, so they can stay off during engine start and shutdown.", src: "C172S POH Sec 7" },
   "Induction system": { def: "The parts that bring outside air into the engine, mix it with fuel and deliver it to the cylinders: intake, filter, carburetor or fuel injection, and intake manifold.", src: "PHAK Ch 7" },
   "Hypoxia": { def: "A state of oxygen deficiency in the body great enough to impair brain and other organ function. The four types are hypoxic, hypemic, stagnant and histotoxic.", src: "PHAK Ch 17" },
