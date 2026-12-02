@@ -8,10 +8,10 @@
 // (takeoff, climb, cruise, descent, preland, landing, goaround, afterland).
 // Only the controls a flow uses are labeled and tappable; the rest of the panel is drawn faint for context.
 // Static: draws only on a tap (no animation loop). Sources: C172S POH 4 (round-gauge and NAV III), AFH 1 and 2, PHAK 2.
-import { frame, chips, row } from "./base.js?v=8cdc3e0969";
-import { h, s, esc } from "../core/util.js?v=8cdc3e0969";
-import { rich } from "../core/rich.js?v=8cdc3e0969";
-import { DRILLS } from "./chairfly.js?v=8cdc3e0969";
+import { frame, chips, row } from "./base.js?v=ea0bbe7c39";
+import { h, s, esc } from "../core/util.js?v=ea0bbe7c39";
+import { rich } from "../core/rich.js?v=ea0bbe7c39";
+import { DRILLS } from "./chairfly.js?v=ea0bbe7c39";
 const T = (attrs, str) => { const e = s("text", attrs); e.textContent = str; return e; };
 const LIGHTS = ["bcn", "lts", "nav", "strb"];
 // ---------- engine start (shared by GL1 Start and taxi and FW1 Before start) ----------
@@ -328,7 +328,7 @@ export function mount(host, opts = {}) {
     }
     const D = {
       prop: (g) => g.append(s("ellipse", { cx: 180, cy: 13, rx: 44, ry: 6, class: "sf-body" }), s("circle", { cx: 180, cy: 13, r: 3, class: "sf-body" })),
-      ckl: (g) => g.append(s("rect", { x: 14, y: 3, width: 14, height: 18, rx: 2, class: "sf-body" }), s("line", { x1: 17, y1: 10, x2: 25, y2: 10, class: "sf-mark" }), s("line", { x1: 17, y1: 14, x2: 25, y2: 14, class: "sf-mark" })),
+      ckl: (g) => g.append(s("rect", { x: 14, y: 2, width: 14, height: 12, rx: 2, class: "sf-body" }), s("line", { x1: 17, y1: 6, x2: 25, y2: 6, class: "sf-mark" }), s("line", { x1: 17, y1: 10, x2: 25, y2: 10, class: "sf-mark" })),
       ann: (g) => g.append(P === "g" ? s("rect", { x: 78, y: 34, width: 88, height: 8, rx: 1, class: "sf-body" }) : s("rect", { x: 14, y: 16, width: 48, height: 7, rx: 1, class: "sf-body" })),
       inst: (g) => { if (P === "g") g.append(s("rect", { x: 70, y: 34, width: 104, height: 82, rx: 3, class: "sf-body" })); else for (const [x, y] of [[95, 52], [135, 52], [175, 52], [95, 92], [135, 92], [175, 92]]) g.append(s("circle", { cx: x, cy: y, r: 16, class: "sf-body" })); },
       mfd: (g) => g.append(s("rect", { x: 206, y: 34, width: 112, height: 82, rx: 3, class: "sf-body" })),
@@ -388,10 +388,12 @@ export function mount(host, opts = {}) {
       tc: { x: 108, y: 124, l: "TURN COORD", anchor: "end" }, hdg: { x: 140, y: 124, l: "HEADING" }, vsi: { x: 188, y: 124, l: "VSI" },
       tach: { x: 38, y: 43, l: "TACH" }, oil: { x: 38, y: 61, l: "OIL" }, fuelq: { x: 38, y: 79, l: "FUEL" }, amm: { x: 38, y: 97, l: "AMPS" },
     })[id];
-    const topLab = (id) => !tightTop ? null : (P === "g" ? {
-      ckl: { x: 32, y: 10, l: "CHECKLIST", anchor: "start" }, ann: { x: 122, y: 32, l: "ANNUN" },
+    // Eyebrow labels: checklist sits to the right of its icon; ANNUN sits in the open
+    // glare, never in the strip, under the icon, or on the G1000 PFD bezel.
+    const topLab = (id) => (P === "g" ? {
+      ckl: { x: 36, y: 10, l: "CHECKLIST", anchor: "start" }, ann: { x: 114, y: 22, l: "ANNUN" },
     } : {
-      ckl: { x: 32, y: 10, l: "CHECKLIST", anchor: "start" }, ann: { x: 38, y: 24, l: "ANNUN" },
+      ckl: { x: 34, y: 10, l: "CHECKLIST", anchor: "start" }, ann: { x: 100, y: 10, l: "ANNUN", anchor: "start" },
     })[id];
     const addLab = (g, id, c, quiet) => {
       const cls = "sf-lab" + (quiet ? " sf-qlab" : "") + (isPart(id) ? " sf-ilab" : "");
