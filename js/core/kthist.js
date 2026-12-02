@@ -1,7 +1,7 @@
 // Practice-test history for the FAA-style knowledge test (#/ktest). Its own localStorage key, so ppg.v1 (progress) keeps its shape:
 // sqs.ktest = { runs: [{ t, n, ok, score }] }. Earlier attempts were saved inside ppg.v1 (S().sims, title "FAA-style knowledge test");
 // those are read too, so nothing taken before this change is lost.
-import { S } from "./store.js?v=4871f20554";
+import { S } from "./store.js?v=65b752bb63";
 const KEY = "sqs.ktest", TITLE = "FAA-style knowledge test";
 function load() { try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && Array.isArray(o.runs)) return o.runs; } catch (e) {} return []; }
 export function ktHistory() {   // oldest first, no duplicates

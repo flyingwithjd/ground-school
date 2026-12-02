@@ -1,18 +1,17 @@
 // Flow trainer: one component for the cockpit flows and the walk-around. Each flow is a list of POH items grouped into a few
 // phases; the control (or walk-around station) for each item lights blue in order, with a dashed arrow from the last one.
-// Three modes in fixed positions:
+// Two modes in fixed positions:
 //   Learn    step through: the control lights up and each item says why;
-//   Practice tap the control for the next item (a miss names the phase, a second miss shows it);
-//   Recall   no labels and no hints: tap the controls from memory, scored at the end.
+//   Practice tap the control for the next item (a miss names the phase, a second miss shows it).
 // Every flow ends with "flow, then verify with the printed checklist" (AFH 1, AC 120-71B 5.1.2).
 // Flows: start, bstart, runup, secure, walk, plus the in-flight normal-procedure set used on #/procedures
 // (takeoff, climb, cruise, descent, preland, landing, goaround, afterland).
 // Only the controls a flow uses are labeled and tappable; the rest of the panel is drawn faint for context.
 // Static: draws only on a tap (no animation loop). Sources: C172S POH 4 (round-gauge and NAV III), AFH 1 and 2, PHAK 2.
-import { frame, chips, row } from "./base.js?v=4871f20554";
-import { h, s, esc } from "../core/util.js?v=4871f20554";
-import { rich } from "../core/rich.js?v=4871f20554";
-import { DRILLS } from "./chairfly.js?v=4871f20554";
+import { frame, chips, row } from "./base.js?v=65b752bb63";
+import { h, s, esc } from "../core/util.js?v=65b752bb63";
+import { rich } from "../core/rich.js?v=65b752bb63";
+import { DRILLS } from "./chairfly.js?v=65b752bb63";
 const T = (attrs, str) => { const e = s("text", attrs); e.textContent = str; return e; };
 const LIGHTS = ["bcn", "lts", "nav", "strb"];
 // ---------- engine start (shared by GL1 Start and taxi and FW1 Before start) ----------
@@ -68,7 +67,7 @@ const PRELAND_NOTE = `<b>The before-landing flow, before you turn final.</b> Do 
 const LAND_NOTE = `<b>A stable approach, then a main-wheel touchdown.</b> Speeds are from the Cessna 172S POH for study. Your CFI will refine the sight picture. `;
 const GO_NOTE = `<b>Power, flaps, pitch — in that order.</b> A go-around is a normal procedure, not an emergency. Talk it through with your CFI. `;
 const AFTER_NOTE = `<b>Clear the runway first, then flaps up.</b> The 172S POH after-landing list is one item; the AFH adds when to do it. `;
-const LEARN = `<b>Learn it, practice it, then recall it.</b> Each item lights its control in the order your hand moves, with a one-line reason: knowing why makes a procedure easier to remember (the FAA's Aviation Instructor's Handbook). Say each item out loud and touch the control; saying and touching makes a missed item less likely ([[PHAK]] 2). <b>Flow, then verify:</b> once the flow is solid, do it from memory, then read the printed checklist to confirm every item ([[AFH]] 1). Until then, read each item and do it. `;
+const LEARN = `<b>Learn it, then practice it.</b> Each item lights its control in the order your hand moves, with a one-line reason: knowing why makes a procedure easier to remember (the FAA's Aviation Instructor's Handbook). Say each item out loud and touch the control; saying and touching makes a missed item less likely ([[PHAK]] 2). <b>Flow, then verify:</b> once the flow is solid, do it from memory, then read the printed checklist to confirm every item ([[AFH]] 1). Until then, read each item and do it. `;
 const FLOWS = {
   start: { cap: "Engine start flow", title: (pn) => "Starting engine · " + (pn === "g" ? "G1000" : "round gauges"), ph: ["Set up", "Prime", "Start", "After start"], warm: true, panels: true,
     steps: (pn) => startSteps(pn, 0),
@@ -159,7 +158,7 @@ const FLOWS = {
       { c: "s7", p: 4, t: "Left wing leading edge", k: "[[Fuel vent|fuel vent]] clear · [[stall warning]] opening clear · tie-down off · landing light", w: "A blocked fuel vent can starve the engine; the stall warning opening feeds the stall horn." },
       { c: "s8", p: 4, t: "Left wing trailing edge", k: "Aileron free and secure · flap secure, in good condition", w: "Last station. Before you get in, one more look: tie-downs, chocks and covers all off." },
     ],
-    text: () => `<b>Walk the same path every time.</b> The C172S POH goes counterclockwise from the cabin: tail, right wing, nose, left wing. Each station lights in order with its key checks and why. Practice hides the numbers; Recall hides the names too. Start looking as you walk up: drips, puddles, and whether the airplane sits level ([[AFH]] 2). <b>Flow, then verify:</b> the stations here carry the key checks only, so do the walk-around with the printed POH checklist in hand and read every item ([[AFH]] 1). The 3D walk-around below shows what good and bad findings look like. `,
+    text: () => `<b>Walk the same path every time.</b> The C172S POH goes counterclockwise from the cabin: tail, right wing, nose, left wing. Each station lights in order with its key checks and why. Practice hides the numbers. Start looking as you walk up: drips, puddles, and whether the airplane sits level ([[AFH]] 2). <b>Flow, then verify:</b> the stations here carry the key checks only, so do the walk-around with the printed POH checklist in hand and read every item ([[AFH]] 1). The 3D walk-around below shows what good and bad findings look like. `,
     src: () => "C172S POH 4 Preflight Inspection · AFH 1, 2 · PHAK 2 · AC 120-71B" },
   takeoff: { cap: "Normal takeoff flow", title: () => "Normal takeoff", ph: ["Set", "Roll", "Climb out"], panels: true,
     steps: () => [
@@ -400,11 +399,11 @@ export function mount(host, opts = {}) {
     render(null, tries); }
   const itemHtml = (it) => `<p class="sf-item">${esc(it.t)}</p>${it.k ? `<p class="sf-chk">${rich(it.k)}</p>` : ""}`;
   function render(justDone = null, tries2 = 0) { const L = list(), it = L[Math.min(i, L.length - 1)], prev = i > 0 ? L[i - 1] : null;
-    svg.classList.toggle("nolab", mode === "recall"); svg.classList.toggle("nonum", mode !== "learn");
+    svg.classList.remove("nolab"); svg.classList.toggle("nonum", mode !== "learn");
     phases.innerHTML = PH.map((p, k) => { const n = L.filter((x) => x.p === k).length, skip = FL.warm && warm && n === 0, cur = !done && it.p === k, past = done || (L.findIndex((x) => x.p === k) < i && !cur);
       return `<div class="sf-ph${cur ? " cur" : ""}${past && !skip ? " past" : ""}${skip ? " sf-skip" : ""}"><span class="sf-pn">${esc(p)}</span><span class="sf-pc">${skip ? "warm: skip" : n + (n === 1 ? " item" : " items")}</span></div>`; }).join("");
     const show = !done && (mode === "learn" || (mode === "practice" && tries2 >= 2)) ? expand(it.c) : [];
-    const was = mode !== "recall" && !done && prev ? expand(prev.c) : [];
+    const was = !done && prev ? expand(prev.c) : [];
     for (const [id, g] of Object.entries(G)) { g.classList.toggle("on", show.includes(id)); g.classList.toggle("was", was.includes(id) && !show.includes(id)); }
     const syncLabs = (parts, key) => {
       const on = parts.filter((id) => show.includes(id)), glab = svg.querySelector(`.sf-glab[data-for="${key}"]`);
@@ -419,26 +418,26 @@ export function mount(host, opts = {}) {
     else path.setAttribute("visibility", "hidden");
     btns.innerHTML = "";   // card + buttons keep the same slots in every mode, so nothing jumps
     const unit = FL.walk ? "Station" : "Step";
-    if (done) { const sec = t0 ? Math.round((performance.now() - t0) / 1000) : 0;
-      card.innerHTML = `<span class="label">${mode === "learn" ? "Flow learned" : `Flow complete · ${firstOk} of ${L.length} first try${mode === "recall" ? ` · ${sec} s` : ""}`}</span><p class="sf-item">Now verify with the printed checklist.</p><p class="sf-why">${FL.walk ? "Walk it again with the POH checklist in hand and read every item at each station." : "Read each item and confirm it's set, then say \"checklist complete.\""}${missed.length ? ` Missed: ${missed.map((x) => esc(x.split(":")[0])).join(", ")}.` : ""}</p>`;
-      const nx = mode === "learn" ? "practice" : mode === "practice" ? "recall" : "learn";
-      btns.append(nb("Again", reset, "btn pri"), nb(mode === "learn" ? "Practice it" : mode === "practice" ? "Try recall" : "Back to learn", () => { modeChips.set(nx); setMode(nx); }, "btn ghost")); return; }
+    if (done) {
+      card.innerHTML = `<span class="label">${mode === "learn" ? "Flow learned" : `Flow complete · ${firstOk} of ${L.length} first try`}</span><p class="sf-item">Now verify with the printed checklist.</p><p class="sf-why">${FL.walk ? "Walk it again with the POH checklist in hand and read every item at each station." : "Read each item and confirm it's set, then say \"checklist complete.\""}${missed.length ? ` Missed: ${missed.map((x) => esc(x.split(":")[0])).join(", ")}.` : ""}</p>`;
+      const nx = mode === "learn" ? "practice" : "learn";
+      btns.append(nb("Again", reset, "btn pri"), nb(mode === "learn" ? "Practice it" : "Back to learn", () => { modeChips.set(nx); setMode(nx); }, "btn ghost")); return; }
     const head = `<span class="label">${unit} ${i + 1} of ${L.length} · ${esc(PHF[it.p])}</span>`;
     if (mode === "learn") { card.innerHTML = `${head}${itemHtml(it)}<p class="sf-why">${rich(it.w)}</p>`;
       const back = nb("← Back", () => { if (i > 0) { i--; render(); } }, "btn ghost"); back.disabled = i === 0; btns.append(back, nb(i === L.length - 1 ? "Finish →" : "Next →", () => { i++; if (i >= L.length) { i = L.length; done = true; } render(); }, "btn pri")); return; }
-    const last = justDone ? `<p class="sf-ok">✓ ${esc(justDone.t)}${mode === "practice" ? ` <span class="sf-why">${rich(justDone.w)}</span>` : ""}</p>` : "";
-    const hint = tries2 === 1 && mode === "practice" ? `<p class="sf-why">Not that one. You're in ${esc(PHF[it.p])}: what comes next?</p>` : tries2 >= 2 && mode === "practice" ? `<p class="sf-why">It's ${esc(nameOf(it))}, lit in blue.</p>` : tries2 && mode === "recall" ? `<p class="sf-why">Not that one.</p>` : "";
-    card.innerHTML = `${head}<p class="sf-item">${FL.walk ? (mode === "practice" ? "Tap the next station." : "From memory: tap the next station.") : mode === "practice" ? "Tap the control for the next item." : "From memory: tap the next control."}</p>${hint || last}`;
-    btns.append(nb("Start over", reset, "btn ghost"), nb(mode === "practice" ? "Show me" : "Skip", () => { if (mode === "practice") render(null, 2); else { missed.push(it.t); tries = 0; i++; if (i >= L.length) done = true; render(); } }, "btn ghost")); }
+    const last = justDone ? `<p class="sf-ok">✓ ${esc(justDone.t)} <span class="sf-why">${rich(justDone.w)}</span></p>` : "";
+    const hint = tries2 === 1 ? `<p class="sf-why">Not that one. You're in ${esc(PHF[it.p])}: what comes next?</p>` : tries2 >= 2 ? `<p class="sf-why">It's ${esc(nameOf(it))}, lit in blue.</p>` : "";
+    card.innerHTML = `${head}<p class="sf-item">${FL.walk ? "Tap the next station." : "Tap the control for the next item."}</p>${hint || last}`;
+    btns.append(nb("Start over", reset, "btn ghost"), nb("Show me", () => render(null, 2), "btn ghost")); }
   // The card keeps the height of its tallest possible content (both panels, every step, the finish), so the buttons never move.
   function fitCard() { const L = ["r", "g"].flatMap((p) => allSteps(p)), keep = card.innerHTML; card.style.minHeight = "0"; let mx = 0;
     for (const it of L) { card.innerHTML = `<span class="label">Step 10 of 25 · ${esc(PHF[it.p])}</span>${itemHtml(it)}<p class="sf-why">${rich(it.w)}</p>`; mx = Math.max(mx, Math.ceil(card.getBoundingClientRect().height));
-      card.innerHTML = `<span class="label">Step 10 of 25 · ${esc(PHF[it.p])}</span><p class="sf-item">From memory: tap the next control.</p><p class="sf-ok">✓ ${esc(it.t)} <span class="sf-why">${rich(it.w)}</span></p>`; mx = Math.max(mx, Math.ceil(card.getBoundingClientRect().height)); }
-    card.innerHTML = `<span class="label">Flow complete · 15 of 25 first try · 99 s</span><p class="sf-item">Now verify with the printed checklist.</p><p class="sf-why">Walk it again with the POH checklist in hand and read every item at each station. Missed: Mixture, Fuel pump, Magnetos.</p>`; mx = Math.max(mx, Math.ceil(card.getBoundingClientRect().height));
+      card.innerHTML = `<span class="label">Step 10 of 25 · ${esc(PHF[it.p])}</span><p class="sf-item">Tap the control for the next item.</p><p class="sf-ok">✓ ${esc(it.t)} <span class="sf-why">${rich(it.w)}</span></p>`; mx = Math.max(mx, Math.ceil(card.getBoundingClientRect().height)); }
+    card.innerHTML = `<span class="label">Flow complete · 15 of 25 first try</span><p class="sf-item">Now verify with the printed checklist.</p><p class="sf-why">Walk it again with the POH checklist in hand and read every item at each station. Missed: Mixture, Fuel pump, Magnetos.</p>`; mx = Math.max(mx, Math.ceil(card.getBoundingClientRect().height));
     card.innerHTML = keep; card.style.minHeight = mx + "px"; }
   let rz = 0; const onRz = () => { clearTimeout(rz); rz = setTimeout(fitCard, 150); }; addEventListener("resize", onRz); F.on(() => { clearTimeout(rz); removeEventListener("resize", onRz); });
-  function setMode(m) { mode = m; reset(); }
-  const r1 = row(F.ctrl, "Mode"); const modeChips = chips(r1, [["learn", "Learn"], ["practice", "Practice"], ["recall", "Recall"]], mode, (v) => setMode(v || "learn"), { label: "Mode" });
+  function setMode(m) { mode = m === "practice" ? "practice" : "learn"; reset(); }
+  const r1 = row(F.ctrl, "Mode"); const modeChips = chips(r1, [["learn", "Learn"], ["practice", "Practice"]], mode, (v) => setMode(v || "learn"), { label: "Mode" });
   if (FL.panels) { const r2 = row(F.ctrl, null); r2.classList.add("sf-opts"); const o1 = h("div", { class: "sf-opt" }, h("span", { class: "label ctrl-lab" }, "Panel")); r2.append(o1);
     chips(o1, [["r", "Round"], ["g", "G1000"]], panel, (v) => { panel = v || "r"; try { localStorage.setItem("sqs.panel", panel); } catch (e) {} reset(); explain(); }, { label: "Panel" });
     if (FL.warm) { const o2 = h("div", { class: "sf-opt" }, h("span", { class: "label ctrl-lab" }, "Engine")); r2.append(o2); chips(o2, [["cold", "Cold"], ["warm", "Warm"]], "cold", (v) => { warm = v === "warm"; reset(); }, { label: "Engine" }); } }
