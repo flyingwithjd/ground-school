@@ -1,31 +1,31 @@
 // Landing gear and the CG (GL2 "airframe"), in 3D. Pick a gear type; the airplane changes with it:
 //   Tricycle     - the 172 with its fixed nosewheel gear (CG ahead of the main wheels)
-//   Tailwheel    - a Piper J-3 Cub: two main wheels just AHEAD of the CG, a small tailwheel, tail-low 3-point attitude, NO nosewheel
+//   Tailwheel    - the same 172 converted to conventional gear (some 172s are): mains moved forward, ahead of the CG, a small tailwheel, tail-low 3-point attitude, NO nosewheel
 //   Retractable  - the 172 with retractable gear: the mains slide in under the belly and rise into wells, the nose leg folds aft
 //   Floats, Skis - the 172 on floats (raised on its struts) or wheel-skis
 // "Start a swerve" (tricycle and tailwheel): with the CG ahead of the mains the swerve straightens out; with the CG behind the mains it grows
 // into a ground loop. The airplane yaws about its main wheels; the yellow CG mark and its drop line ride with it.
 // Sources: PHAK Ch 3 and Ch 7 (landing gear: tricycle, conventional/tailwheel, retractable; floats and skis); AFH Ch 14 (tailwheel airplanes:
 // CG behind the main wheels, ground loops). Geometry lives in gearparts.js and is checked by tests/gear-geom.mjs.
-import { frame, chips } from "./base.js?v=b876ac9c1c";
-import { planeStage } from "./planestage.js?v=b876ac9c1c";
-import { buildGearModel } from "./gearparts.js?v=b876ac9c1c";
-import { rich } from "../core/rich.js?v=b876ac9c1c";
-import { h, reduced } from "../core/util.js?v=b876ac9c1c";
-import { tags3d } from "./tags3d.js?v=b876ac9c1c";
+import { frame, chips } from "./base.js?v=e0c978cd33";
+import { planeStage } from "./planestage.js?v=e0c978cd33";
+import { buildGearModel } from "./gearparts.js?v=e0c978cd33";
+import { rich } from "../core/rich.js?v=e0c978cd33";
+import { h, reduced } from "../core/util.js?v=e0c978cd33";
+import { tags3d } from "./tags3d.js?v=e0c978cd33";
 const XM = -1.22, XN = 4.2, YEL = 0xffd23f, D = Math.PI / 180;
 const CASE = {
   ahead: { x: 0.4, y: 4.3, chip: "CG ahead of mains", cap: ["Nosewheel (tricycle) gear", "CG ahead of the main wheels"], corner: "e.g. Cessna 172",
     text: "Like the 172. If the airplane starts to swerve, the CG, ahead of the wheels, pulls it back in line, so it tracks straight. Better forward view on the ground too.",
     end: "The swerve corrected itself: the CG ahead of the mains pulls the nose back in line." },
-  behind: { x: -3.0, y: 3.9, chip: "CG behind mains", cap: ["Tailwheel (conventional) gear", "CG behind the main wheels"], corner: "e.g. Piper Cub",
-    text: "Like a Piper Cub: two main wheels up front and a small tailwheel at the back, so it sits tail-low. The CG is behind the main wheels. If the airplane starts to swerve, the CG keeps pushing the swerve wider. Caught late, it becomes a [[ground loop]]. That is why tailwheel airplanes need quick, active feet.",
+  behind: { x: -3.0, y: 3.9, chip: "CG behind mains", cap: ["Tailwheel (conventional) gear", "CG behind the main wheels"], corner: "e.g. 172 tailwheel conversion",
+    text: "Some 172s have been converted to tailwheel gear, and classic taildraggers like the Piper Cub are built that way. The main wheels move forward and a small steerable tailwheel holds the tail low. The CG is behind the main wheels. If the airplane starts to swerve, the CG keeps pushing the swerve wider. Caught late, it becomes a [[ground loop]]. That is why tailwheel airplanes need quick, active feet.",
     end: "The swerve grew into a ground loop: with the CG behind the mains, a small swerve keeps getting bigger." },
 };
 // Low 3/4 front-side views: whole airplane in frame, gear visible. Overhead is reserved for the swerve.
 const VIEW = {
   tri:   { tg: [-1.4, 1.55, 0], az: -68, el: 6, d: 50 },
-  tail:  { tg: [-5.5, 2.6, 0], az: -82, el: 5, d: 47 },
+  tail:  { tg: [-8.5, 2.4, 0], az: -82, el: 5, d: 52 },
   retr:  { tg: [-1.4, 1.9, 0], az: -68, el: 6, d: 50 },
   float: { tg: [-2.0, 2.3, 0], az: -68, el: 7, d: 54 },
   ski:   { tg: [-1.4, 1.5, 0], az: -68, el: 6, d: 50 }
@@ -51,8 +51,8 @@ export function mount(host, opts = {}) {
   const S = planeStage(F.stage, { view: VIEW.tri, ground: true, maxFps: 30, model: (THREE) => (G = buildGearModel(THREE)).model });
   const band = () => { const c = F.stage.querySelector(".corner.tl"); if (c) S.setTopBand(c.offsetTop + c.offsetHeight + 6); }; band(); requestAnimationFrame(band);
   let cs = "ahead", gt = "tri", yaw = 0, t0 = 0, run = false, retrCap = "", retrT0 = 0, pin = null;   // pin: a test can hold the retract animation at one frame
-  const HL = { tri: ["gear"], tail: ["cgear"], retr: ["rgear"], float: ["floats"], ski: ["skis"] };
-  const cubCG = G.cub0.cg(); CASE.behind.x = cubCG.x; CASE.behind.y = cubCG.y;   // the CG mark sits inside the Cub, measured from its model
+  const HL = { tri: ["gear"], tail: ["tgear"], retr: ["rgear"], float: ["floats"], ski: ["skis"] };
+  G.mode("tail"); const tailCG = G.tail0.cg(); CASE.behind.x = tailCG.x; CASE.behind.y = tailCG.y;   // the CG mark is the 172's own CG point, tipped with the airplane
   const drop = S.cueLine(2, { color: YEL, width: 1.6, opacity: 0.9, dash: [0.3, 0.22] }), ring = S.cueLine(33, { color: YEL, width: 2.6, opacity: 1 }), axle = S.cueLine(2, { width: 1.6, opacity: 0.75, dash: [0.35, 0.25] });
   const path = S.cueArrow({ width: 2, head: 0.9 });
   const TG = tags3d(F.stage), tag = TG.add("CG", { cls: "cg", dx: -46, dy: -40 }), atag = TG.add("Main wheels", { dx: 56, dy: 36, extras: 1 }), ntag = TG.add("Nosewheel", { dx: -72, dy: 22 }), ttag = TG.add("Tailwheel", { dx: -20, dy: 44 }), ftag = TG.add("Floats", { dx: -36, dy: 48 }), stag = TG.add("Skis", { dx: 40, dy: 36 });
@@ -63,7 +63,7 @@ export function mount(host, opts = {}) {
     drop.set([top, [cx, 0.04, 0]]); ring.set(Array.from({ length: 33 }, (_, i) => { const a = (i / 32) * Math.PI * 2; return [cx + 0.55 * Math.cos(a), 0.04, 0.55 * Math.sin(a)]; }));
     axle.set([[XM, 0.04, -5.4], [XM, 0.04, 5.4]]); path.set(rot(5.5, 0.03, 0), rot(13.5, 0.03, 0)); path.opacity = cgOn() && run ? 1 : 0;
     let mainR = [XM, 0.73, 4.1], mainL = [XM, 0.73, -4.1], nose = [XN, 0.58, 0], tail = null;
-    if (gt === "tail") { mainR = arr(G.cub0.mainR()); mainL = arr(G.cub0.mainL()); tail = arr(G.cub0.tail()); }
+    if (gt === "tail") { mainR = arr(G.tail0.mainR()); mainL = arr(G.tail0.mainL()); tail = arr(G.tail0.tail()); }
     if (gt === "retr") { const c = G.rgCenters(); mainR = arr(c.mainR); mainL = arr(c.mainL); nose = arr(c.nose); const down = G.retract() < 0.12; atag.on = ntag.on = down; }
     const items = [];
     if (tag.on) items.push({ t: tag, q: S.project(top) });

@@ -1,34 +1,21 @@
-// Geometry for the landing-gear visual (gear3d.js): a 172 with its fixed gear, a 172 with RETRACTABLE gear, a Piper J-3 Cub on its
-// tailwheel (a separate high-wing taildragger, 3-point attitude), floats and skis. Units: feet. x forward, y up, z right.
+// Geometry for the landing-gear visual (gear3d.js): a 172 with its fixed gear, a 172 with RETRACTABLE gear, a 172 converted to
+// TAILWHEEL gear (mains moved forward, no nosewheel, small tailwheel, tail-low 3-point attitude), floats and skis. Units: feet. x forward, y up, z right.
 // Pure three.js (no addons), so tests/gear-geom.mjs can run it in node and sample the retract animation frame by frame.
 // Every piece is registered as a "part" ({ obj, segs }) so planeStage draws it in the accent blue like any other highlighted part.
 // Retractable gear (a 172RG-style layout, schematic):
 //   mains  - each wheel slides inward UNDER the belly, then rises straight up into a wheel well in the belly (never through a side or the top);
 //   nose   - the leg swings aft about a hinge inside the nose and the wheel tucks into the nose bay under the engine.
 // The struts run from a fixed attach point inside the fuselage to the wheel hub, so they are always short and hidden once stowed.
-import { buildPlane } from "./c172-model.js?v=b876ac9c1c";
-import { buildClassic } from "./classic-models.js?v=b876ac9c1c";
+import { buildPlane } from "./c172-model.js?v=e0c978cd33";
+import { buildClassic } from "./classic-models.js?v=e0c978cd33";
 export const XM = -1.22, XN = 4.2, FL = 1.0, SKI_LIFT = 0.08;   // main-wheel x, nosewheel x, how far floats lift the airplane
-export const CUB_AXLE_X = 1.45;
+export const XMT = 2.2;   // tailwheel conversion: the main wheels move forward to about the wing's leading edge, ahead of the CG
 const TAU = Math.PI * 2;
 export function buildGearModel(THREE) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z), lerp = (a, b, k) => a + (b - a) * k, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
   const p172 = buildPlane(THREE);
-  const cub = buildClassic(THREE, "cub", { WCUT: 17.6, gear: false });
   const body = new THREE.MeshBasicMaterial({ color: 0x0a0a0b, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
-  const W = new THREE.Group(), A = new THREE.Group(), cubW = new THREE.Group(); W.add(A, cubW);
-  A.add(p172.root); cubW.position.x = XM - CUB_AXLE_X; cubW.add(cub.root);
-  // The Cub model has no fuselage body of its own (the construction visual draws one per style), so loft one from its cross-sections:
-  // dark faces that hide what is inside, thin ink rings and longerons like the 172's.
-  { const NRG = 24, rings = []; for (let i = 0; i <= 44; i++) { const x = lerp(cub.XF, cub.XT, i / 44); rings.push(Array.from({ length: NRG }, (_, j) => cub.surf(x, -Math.PI / 2 + (TAU * j) / NRG))); }
-    const pos = [], idx = [], segs = []; rings.forEach((r) => r.forEach((q) => pos.push(q.x, q.y, q.z)));
-    for (let k = 0; k < rings.length - 1; k++) for (let j = 0; j < NRG; j++) { const a = k * NRG + j, b = k * NRG + ((j + 1) % NRG), c = a + NRG, d = b + NRG; idx.push(a, b, d, a, d, c); }
-    rings.forEach((r, k) => { if (k % 3 === 0 || k === rings.length - 1) for (let j = 0; j < NRG; j++) { const a = r[j], b = r[(j + 1) % NRG]; segs.push(a.x, a.y, a.z, b.x, b.y, b.z); } });
-    [0, 3, 6, 9, 12, 15, 18, 21].forEach((j) => { for (let k = 0; k < rings.length - 1; k++) { const a = rings[k][j], b = rings[k + 1][j]; segs.push(a.x, a.y, a.z, b.x, b.y, b.z); } });
-    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-    const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.Float32BufferAttribute(segs, 3));
-    const lines = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xf2f1ec, transparent: true, opacity: 0.5 })); lines.renderOrder = 5;
-    cub.root.add(new THREE.Mesh(g, body), lines); }
+  const W = new THREE.Group(), A = new THREE.Group(); W.add(A); A.add(p172.root);
   const parts = { ...p172.parts }, meshes = p172.meshes.slice();
   const part = (n) => (parts[n] ||= { name: n, subs: [] });
   const add = (n, obj, segs, parent) => { parent.add(obj); part(n).subs.push({ obj, segs }); return obj; };
@@ -40,19 +27,21 @@ export function buildGearModel(THREE) {
     return { g, segs, r, w };
   }
   const rods = (list) => list.flatMap(([a, b]) => [a.x, a.y, a.z, b.x, b.y, b.z]);
-  // ---- Piper J-3 Cub gear, in the Cub's own level frame (a child of the Cub root, so it tilts with the tail-low attitude) ----
-  const CUBW = { r: 0.85, w: 0.5, z: 3.18, y: 0.9 }, TAILW = { r: 0.26, w: 0.16, x: -15.2, y: 2.82 };
-  for (const sd of [1, -1]) {
-    const wh = wheel(CUBW.r, CUBW.w); wh.g.position.set(CUB_AXLE_X, CUBW.y, sd * CUBW.z); add("cgear", wh.g, wh.segs, cub.root);
-    const hub = V(CUB_AXLE_X, CUBW.y, sd * (CUBW.z - CUBW.w / 2 - 0.02)), g = new THREE.Group();
-    add("cgear", g, rods([[V(2.3, 2.3, sd * 0.9), hub], [V(0.3, 2.3, sd * 0.9), hub], [V(2.3, 2.3, sd * 0.9), V(0.3, 2.3, sd * 0.9)]]), cub.root);
-  }
-  { const wh = wheel(TAILW.r, TAILW.w); wh.g.position.set(TAILW.x, TAILW.y, 0); add("cgear", wh.g, wh.segs, cub.root);
-    add("cgear", new THREE.Group(), rods([[V(-14.6, 4.1, 0), V(-15.15, 2.95, 0)], [V(-15.15, 2.95, 0), V(TAILW.x, TAILW.y, 0)]]), cub.root); }
-  cubW.updateMatrixWorld(true);
-  const cubPt = (x, y, z) => V(x, y, z).applyMatrix4(cub.root.matrix).applyMatrix4(cubW.matrix);   // Cub level frame -> airplane (stage) frame
-  // ---- retractable gear on the 172 (the fixed gear is hidden in this mode) ----
   const RW = 17.5 / 24, NR = 14 / 24, TR = 4.1;
+  // ---- tailwheel conversion of the 172 (level frame = the 172's own frame; the whole airplane is then tipped nose-up about the main wheels) ----
+  // Mains: the stock leg shape, moved forward to XMT. Tailwheel: a leaf spring under the tail cone and a small wheel. No nosewheel.
+  const TW = { r: 0.3, w: 0.16, x: -15.9, y: 2.55 };   // tailwheel hub (level frame)
+  const TMR = 0.8;   // main wheel radius (a bit larger tyre than the stock 172)
+  for (const sd of [1, -1]) {
+    const wh = wheel(TMR, 0.4); wh.g.position.set(XMT, TMR, sd * TR); add("tgear", wh.g, wh.segs, A);
+    const top = p172.surf(XMT + 0.1, sd > 0 ? -0.9 : Math.PI + 0.9, -0.04), hub = V(XMT, TMR + 0.1, sd * (TR - 0.2));
+    add("tgear", new THREE.Group(), rods([[top, hub], [V(XMT - 0.55, 2.35, sd * 1.2), hub]]), A); }
+  { const wh = wheel(TW.r, TW.w); wh.g.position.set(TW.x, TW.y, 0); add("tgear", wh.g, wh.segs, A);
+    add("tgear", new THREE.Group(), rods([[V(-14.7, 4.1, 0), V(-15.55, 3.0, 0)], [V(-15.55, 3.0, 0), V(TW.x, TW.y, 0)]]), A); }
+  // 3-point attitude: tip nose-up about the main-wheel contact until the tailwheel just touches; then slide the airplane so the mains sit on the yaw axis (XM)
+  const TILT = Math.atan2(TW.y - TW.r, XMT - TW.x), TCOS = Math.cos(TILT), TSIN = Math.sin(TILT);
+  const tailPose = () => { A.rotation.z = TILT; A.position.set(XMT - XMT * TCOS + (XM - XMT), -XMT * TSIN, 0); };
+  // ---- retractable gear on the 172 (the fixed gear is hidden in this mode) ----
   const MAIN = { A: V(XM + 0.1, 2.6, 1.0), D: [TR, RW], M: [1.05, 1.18], S: [1.05, 3.25] };   // strut attach inside the belly; wheel path (z, y): out -> under belly -> up into the well
   // nose hinge: straight above the wheel, inside the cowl; the leg swings aft
   const NOSE = { H: V(XN, 2.9, 0) }; NOSE.L = Math.hypot(XN - NOSE.H.x, NOSE.H.y - NR); NOSE.t0 = Math.asin((XN - NOSE.H.x) / NOSE.L); NOSE.t1 = -Math.PI / 2;
@@ -82,11 +71,12 @@ export function buildGearModel(THREE) {
       g.add(new THREE.Mesh(a, body), new THREE.Mesh(tip, body)); add("skis", g, [...new THREE.EdgesGeometry(a, 30).attributes.position.array, ...new THREE.EdgesGeometry(tip, 30).attributes.position.array], W); } }
   // ---- model object for planeStage ----
   const model = { ...p172, root: W, parts, meshes };
-  const api = { model, W, A, cubW, cub, p172, setRetract, retract: () => retract, rgCenters, cubPt, XM, XN, FL, SKI_LIFT,
-    cub0: { mainR: () => cubPt(CUB_AXLE_X, CUBW.y, CUBW.z), mainL: () => cubPt(CUB_AXLE_X, CUBW.y, -CUBW.z), tail: () => cubPt(TAILW.x, TAILW.y, 0), cg: () => cubPt(0.05, 3.7, 0) },
-    mode(gt) { p172.root.visible = gt !== "tail"; A.visible = gt !== "tail"; cubW.visible = gt === "tail"; A.position.y = gt === "float" ? FL : gt === "ski" ? SKI_LIFT : 0;
+  const aPt = (x, y, z) => V(x, y, z).applyMatrix4(A.matrix);   // 172 level frame -> stage frame (valid after mode("tail") has tipped the airplane)
+  const api = { model, W, A, p172, setRetract, retract: () => retract, rgCenters, XM, XN, FL, SKI_LIFT, XMT, TILT, TW, TMR,
+    tail0: { mainR: () => aPt(XMT, TMR, TR), mainL: () => aPt(XMT, TMR, -TR), tail: () => aPt(TW.x, TW.y, 0), cg: (x = 0.4, y = 4.3) => aPt(x, y, 0), pt: aPt },
+    mode(gt) { A.visible = true; A.rotation.set(0, 0, 0); A.position.set(0, gt === "float" ? FL : gt === "ski" ? SKI_LIFT : 0, 0); if (gt === "tail") tailPose();
       const fixed = p172.parts.gear.subs.map((s) => s.obj); fixed.forEach((o) => (o.visible = gt === "tri" || gt === "ski"));
-      part("rgear").subs.forEach((s) => (s.obj.visible = gt === "retr")); part("cgear").subs.forEach((s) => (s.obj.visible = gt === "tail"));
+      part("rgear").subs.forEach((s) => (s.obj.visible = gt === "retr")); part("tgear").subs.forEach((s) => (s.obj.visible = gt === "tail"));
       part("floats").subs.forEach((s) => (s.obj.visible = gt === "float")); part("skis").subs.forEach((s) => (s.obj.visible = gt === "ski")); W.updateMatrixWorld(true); } };
   setRetract(0);
   return api;

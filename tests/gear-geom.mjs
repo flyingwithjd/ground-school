@@ -17,7 +17,7 @@ function verts(names, only = () => true, meshOnly = false) {
 function isVis(o) { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; }
 const BELLY = 0.5;   // gear may only leave the hull through the lowest half foot of the fuselage (wheel wells, leg fairings)
 function clips(vs, sec, dy = 0) { return vs.filter((v) => { const u = v.clone(); u.y -= dy; if (u.x > 7.3 || u.x < -17.2) return false; const [, yb] = sec(u.x); return hull(sec, u) > 1.001 && u.y > yb + BELLY; }); }
-const sec172 = G.p172.sec, secCub = G.cub.sec;
+const sec172 = G.p172.sec;
 const worst = (vs) => vs.slice(0, 2).map((v) => v.toArray().map((x) => +x.toFixed(2)).join(",")).join(" | ");
 
 // ---- Retractable: sample the whole cycle ----
@@ -40,21 +40,26 @@ G.setRetract(0);
 // ---- Tricycle (fixed gear, the 172 model itself) ----
 G.mode("tri"); { const c = clips(verts(["gear"]), sec172); ok(c.length === 0, "tricycle: fixed gear stays under the fuselage" + (c.length ? " " + worst(c) : "")); }
 
-// ---- Tailwheel: a Piper Cub ----
+// ---- Tailwheel: the same 172, converted to conventional gear ----
 G.mode("tail");
-ok(!G.p172.root.visible && !G.A.visible && G.cubW.visible, "tailwheel: the 172 (and its nosewheel) is hidden; the Cub is shown");
-{ const wheels = G.model.parts.cgear.subs.filter((s) => s.obj.children.some((o) => o.isMesh)); ok(wheels.length === 3, `tailwheel: exactly 3 wheels (2 mains + 1 tailwheel), found ${wheels.length}`);
-  const noNose = G.model.parts.rgear.subs.every((s) => !isVis(s.obj)) && G.p172.parts.gear.subs.every((s) => !isVis(s.obj)); ok(noNose, "tailwheel: no nosewheel anywhere in the scene (172 gear and retractable gear are hidden)"); }
-{ const mr = G.cub0.mainR(), ml = G.cub0.mainL(), tw = G.cub0.tail(), cg = G.cub0.cg();
+ok(G.A.visible && G.p172.root.visible, "tailwheel: it is the same 172 model as the other modes");
+{ const wheels = G.model.parts.tgear.subs.filter((s) => s.obj.children.some((o) => o.isMesh) && isVis(s.obj)); ok(wheels.length === 3, `tailwheel: exactly 3 wheels (2 mains + 1 tailwheel), found ${wheels.length}`);
+  const noNose = G.model.parts.rgear.subs.every((s) => !isVis(s.obj)) && G.p172.parts.gear.subs.every((s) => !isVis(s.obj)); ok(noNose, "tailwheel: no nosewheel anywhere in the scene (stock 172 gear and retractable gear are hidden)");
+  const mr = G.tail0.mainR(), ml = G.tail0.mainL(), tw = G.tail0.tail(), cg = G.tail0.cg();
   ok(cg.x < mr.x - 1.2, `tailwheel: CG is ${(mr.x - cg.x).toFixed(1)} ft BEHIND the main wheels`);
-  ok(Math.abs(mr.x - XM) < 0.3 && Math.abs(ml.x - XM) < 0.3, "tailwheel: main wheels sit on the same line the airplane yaws about");
-  ok(tw.x < mr.x - 12, `tailwheel: tailwheel is ${(mr.x - tw.x).toFixed(1)} ft aft of the mains`);
-  ok(G.cub.root.rotation.z > 0.12 && G.cub.root.rotation.z < 0.2, `tailwheel: nose-high 3-point attitude (${(G.cub.root.rotation.z * 57.3).toFixed(1)}°)`);
-  const lows = verts(["cgear"]); const mainsLow = Math.min(...lows.filter((v) => v.x > -5).map((v) => v.y)), tailLow = Math.min(...lows.filter((v) => v.x < -14).map((v) => v.y));
+  ok(Math.abs(mr.x - XM) < 0.3 && Math.abs(ml.x - XM) < 0.3, "tailwheel: main wheels sit on the line the airplane yaws about");
+  ok(tw.x < mr.x - 14, `tailwheel: tailwheel is ${(mr.x - tw.x).toFixed(1)} ft aft of the mains`);
+  const tilt = G.A.rotation.z; ok(tilt > 0.09 && tilt < 0.2, `tailwheel: nose-high 3-point attitude (${(tilt * 57.3).toFixed(1)}°)`);
+  // mains moved forward to about the wing's leading edge (level frame), as in real 172 tailwheel conversions
+  const inv = G.A.matrix.clone().invert(); const wing = verts(["wing"]).map((v) => v.applyMatrix4(inv)); const le = Math.max(...wing.filter((v) => Math.abs(v.z) < 2.5).map((v) => v.x));
+  ok(Math.abs(G.XMT - le) < 1.6, `tailwheel: mains (x=${G.XMT}) are near the wing leading edge (x=${le.toFixed(1)}), ${(G.XMT - XM).toFixed(1)} ft ahead of the stock 172 mains`);
+  const lows = verts(["tgear"]); const mainsLow = Math.min(...lows.filter((v) => v.x > -5).map((v) => v.y)), tailLow = Math.min(...lows.filter((v) => v.x < -14).map((v) => v.y));
   ok(Math.abs(mainsLow) < 0.1 && Math.abs(tailLow) < 0.1, `tailwheel: mains (${mainsLow.toFixed(2)}) and tailwheel (${tailLow.toFixed(2)}) both touch the ground`);
-  const M = G.cub.root.matrixWorld.clone().premultiply(G.cubW.matrixWorld), inv = M.clone().invert(), local = lows.map((v) => v.clone().applyMatrix4(inv));
-  const c = clips(local, secCub); ok(c.length === 0, "tailwheel: gear stays under the Cub's fuselage" + (c.length ? " " + worst(c) : ""));
-  const cgLocal = cg.clone().applyMatrix4(inv); ok(hull(secCub, cgLocal) < 0.6, `tailwheel: CG marker is inside the fuselage (superellipse value ${hull(secCub, cgLocal).toFixed(2)})`); }
+  const c = clips(lows.map((v) => v.clone().applyMatrix4(inv)), sec172); ok(c.length === 0, "tailwheel: gear stays under the fuselage" + (c.length ? " " + worst(c) : ""));
+  const cgL = cg.clone().applyMatrix4(inv); ok(hull(sec172, cgL) < 0.6, `tailwheel: CG marker is inside the fuselage (superellipse value ${hull(sec172, cgL).toFixed(2)})`);
+  const prop = verts(["propeller"]); const propLow = Math.min(...prop.map((v) => v.y)); ok(propLow > 1.0, `tailwheel: the propeller clears the ground by ${propLow.toFixed(2)} ft at the nose-high attitude (the stock 172 level has ${(Math.min(...(G.mode("tri"), verts(["propeller"])).map((v) => v.y))).toFixed(2)} ft)`); G.mode("tail");
+  const hullLow = Math.min(...Array.from({ length: 60 }, (_, i) => { const x = 7 - (i / 59) * 24, [, yb] = sec172(x); return V(x, yb, 0).applyMatrix4(G.A.matrix).y; })); ok(hullLow > 1.2, `tailwheel: the belly and tail cone stay ${hullLow.toFixed(1)} ft above the ground`);
+  const tailTop = verts(["rudder", "elevator", "hstab"]); ok(Math.min(...tailTop.map((v) => v.y)) > 1.2, "tailwheel: rudder and elevator clear the ground"); }
 
 // ---- Floats and skis ----
 G.mode("float"); { const vs = verts(["floats"]), c = clips(vs, sec172, FL); ok(c.length === 0, "floats: struts reach the airplane only at the belly" + (c.length ? " " + worst(c) : ""));
