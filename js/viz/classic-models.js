@@ -4,7 +4,7 @@
 //   Lockheed Vega   (monocoque example): high cantilever wing (no struts), round molded-plywood shell, cowled radial, wheel pants, tailwheel. Span 41 ft, length 27 ft 6 in.
 // Dimensions are approximate (published span / length); shapes are simplified for teaching.
 // Performance: everything is merged into four objects (dark faces, solid gray, ink lines, ghosted wing lines) = 4 draw calls.
-export function buildClassic(THREE, kind, { WCUT = 8.75 } = {}) {
+export function buildClassic(THREE, kind, { WCUT = 8.75, gear = true } = {}) {  // gear:false leaves the wheels and legs off (the gear visual draws its own)
   const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, w) => a + (b - a) * w;
   const range = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => lerp(a, b, i / n));
   const cub = kind === "cub";
@@ -74,12 +74,12 @@ export function buildClassic(THREE, kind, { WCUT = 8.75 } = {}) {
     wingLines(wst, [0, 1.2, 2.4, 3.6, 4.8, 6.0, 7.2, 8.0, WCUT]);
     // V-struts (front + rear) from the lower longeron to the wing underside, clipped at the wing cut; jury struts
     for (const sd of [1, -1]) { const base = V(0.6, 1.85, sd * 1.2), wf = V(1.1, 5.86, sd * 10.6), wr = V(-2.5, 5.86, sd * 10.6);
-      const cut = (a, b) => a.clone().lerp(b, (WCUT - Math.abs(a.z)) / (Math.abs(b.z) - Math.abs(a.z)));
+      const cut = (a, b) => a.clone().lerp(b, Math.min(1, (WCUT - Math.abs(a.z)) / (Math.abs(b.z) - Math.abs(a.z))));   // never past the wing-strut attach point, however far the wing is drawn
       const f1 = cut(base, wf), r1 = cut(base, wr); rod(base, f1, 0.09); rod(base, r1, 0.08); seg(L, base, f1); seg(L, base, r1);
       const m = base.clone().lerp(wf, 0.62); rod(m, V(m.x, 5.86, m.z), 0.04); seg(L, m, V(m.x, 5.86, m.z)); }
     // main gear: V legs to the axle, bungee box; tailwheel on a leaf spring
-    for (const sd of [1, -1]) { const ax = V(1.45, 0.9, sd * 3.0); rod(V(2.3, 1.8, sd * 0.95), ax, 0.07); rod(V(0.3, 1.8, sd * 0.95), ax, 0.07); seg(L, V(2.3, 1.8, sd * 0.95), ax); seg(L, V(0.3, 1.8, sd * 0.95), ax); wheel(V(1.45, 0.9, sd * 3.18), 0.85, 0.5); }
-    rod(V(-14.6, 3.9, 0), V(-15.15, 2.95, 0), 0.05); wheel(V(-15.2, 2.82, 0), 0.26, 0.16);
+    if (gear) for (const sd of [1, -1]) { const ax = V(1.45, 0.9, sd * 3.0); rod(V(2.3, 1.8, sd * 0.95), ax, 0.07); rod(V(0.3, 1.8, sd * 0.95), ax, 0.07); seg(L, V(2.3, 1.8, sd * 0.95), ax); seg(L, V(0.3, 1.8, sd * 0.95), ax); wheel(V(1.45, 0.9, sd * 3.18), 0.85, 0.5); }
+    if (gear) { rod(V(-14.6, 3.9, 0), V(-15.15, 2.95, 0), 0.05); wheel(V(-15.2, 2.82, 0), 0.26, 0.16); }
     // tail: rounded Cub stabilizer + elevator, rounded fin + rudder
     const HY = 4.22;
     panel([[-12.9, 0.3], ...arc(-13.85, 3.4, 0.85, 1.0, 0, Math.PI, 8), [-14.75, 3.4], [-14.75, -3.4], ...arc(-13.85, -3.4, 0.85, 1.0, Math.PI, Math.PI * 2, 8), [-12.9, -0.3]], "xz", HY);
