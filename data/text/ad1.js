@@ -13,7 +13,7 @@ export default {
       kdr: { k: "Pilot self-assessment and risk categories.", d: "Set personal minimums.", r: "Pilot, aircraft, environment and external pressures.", codes: ["PA.II.A.K1", "PA.II.A.R1", "PA.II.A.R3", "PA.II.A.R4"] } },
     { id: "att", label: "Attitudes · PHAK Ch 2, Fig 2-4", title: "Catch the thought, say the antidote",
       body: `<p>Five hazardous attitudes lead to poor judgment. Recognize the thought, label it hazardous, then say its antidote. Memorize the antidotes so they come to mind on their own. <span class="src">PHAK Ch 2</span></p>
-<p>The five, with the thought that gives each away and its antidote. Anti-authority, "Don't tell me": Follow the rules. They are usually right. Impulsivity, "Do it quickly": Not so fast. Think first. Invulnerability, "It won't happen to me": It could happen to me. Macho, "I can do it": Taking chances is foolish. Resignation, "What's the use?": I'm not helpless. I can make a difference. <span class="src">PHAK Ch 2, Fig 2-4</span></p>`,
+<p>The five, with the thought that gives each away and its antidote. Anti-authority, "Don't tell me": Follow the rules. They are usually right. Impulsivity, "Do something quickly": Not so fast. Think first. Invulnerability, "It won't happen to me": It could happen to me. Macho, "I can do it": Taking chances is foolish. Resignation, "What's the use?": I'm not helpless. I can make a difference. <span class="src">PHAK Ch 2, Fig 2-4</span></p>`,
       viz: { type: "attitude", opts: {} },
       kdr: { k: "Hazardous attitudes.", d: "Identify and counter hazardous attitudes.", r: "Hazardous attitudes.", codes: ["PA.I.H.K4", "PA.I.H.R2"] } },
     { id: "scn", label: "Scenarios · ACS", title: "What would you do?",

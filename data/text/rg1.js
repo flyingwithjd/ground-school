@@ -2,7 +2,7 @@ export default {
   sections: [
     { id: "elig", label: "Eligibility · 14 CFR 61.83, 61.23", title: "Sixteen, English and a medical",
       body: `<p>For airplanes, you must be at least 16 and able to read, speak, write and understand English. <span class="src">14 CFR 61.83</span> To act as pilot in command, you need at least a third-class medical certificate, unless you fly under the BasicMed conditions of 61.113(i). Under 40, a third class lasts 60 calendar months; at 40 or older, 24. <span class="src">14 CFR 61.23</span></p>
-<p>Your student pilot certificate and medical must be on you or readily accessible in the aircraft. <span class="src">14 CFR 61.3</span></p>`,
+<p>Your student pilot certificate, your medical certificate and a government-issued photo ID (a driver's license, passport or similar) must be on you or readily accessible in the aircraft. <span class="src">14 CFR 61.3(a), (c)</span></p>`,
       kdr: { k: "Certification requirements and medical certificates.", d: "Present your certificate and medical.", r: "Flying without valid documents.", codes: ["PA.I.A.K1", "PA.I.A.K3", "PA.I.A.K4"] } },
     { id: "solo", label: "Solo · 14 CFR 61.87", title: "Three gates before you solo",
       body: `<p><b>Knowledge.</b> Your instructor gives a test on Parts 61 and 91, the solo airport's airspace and procedures, and your airplane's flight characteristics and limits. Your instructor then reviews every wrong answer with you. <span class="src">61.87(b)</span></p>

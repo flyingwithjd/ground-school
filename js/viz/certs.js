@@ -1,18 +1,18 @@
-// Aircraft papers you can see (GL1 "design"): an AROW strip on top, and the document it names drawn below as a SAMPLE.
+// Aircraft papers you can see (GL1 "design"): an ARROW strip on top, and the document it names drawn below as a SAMPLE.
 // A = standard airworthiness certificate (FAA Form 8100-2, white) or special (FAA Form 8130-7, pink), R = certificate of
 // aircraft registration (AC Form 8050-3), O = operating limitations, W = weight and balance; the ghosted fifth tile is the
 // radio station license, needed only outside the US. Tap a field to light it in blue and read what it means.
 // A shows BOTH airworthiness certificates at once (white standard and pink special), side by side, as compact mock-ups;
 // the stage height is set from the width to fit them exactly, and the other papers reuse that same height.
 // Sources: PHAK Ch 9 (Fig 9-8, 9-9); 14 CFR 21.175, 21.181, 47.31(c), 47.40, 47.41, 91.9, 91.203.
-import { pxScene, T, R, L, hit, INK, GRAY, DIM, ACC, ACCF } from "./kit.js?v=4758bbb013";
-import { s } from "../core/util.js?v=4758bbb013";
+import { pxScene, T, R, L, hit, INK, GRAY, DIM, ACC, ACCF } from "./kit.js?v=c3a65a974e";
+import { s } from "../core/util.js?v=c3a65a974e";
 const PINK = "#F2A7C3", PINKF = "rgba(242,167,195,.13)", WHITEF = "rgba(242,241,236,.07)";
 const wrapT = (str, n) => { const out = []; let line = ""; for (const w of String(str).split(" ")) { if ((line + " " + w).trim().length > n) { out.push(line.trim()); line = w; } else line += " " + w; } if (line.trim()) out.push(line.trim()); return out; };
 const TILES = [
   { k: "A", name: "Airworthiness certificate" }, { k: "R", name: "Registration certificate" },
-  { k: "O", name: "Operating limitations" }, { k: "W", name: "Weight and balance" },
   { k: "X", letter: "R", name: "Radio station license", ghost: true },
+  { k: "O", name: "Operating limitations" }, { k: "W", name: "Weight and balance" },
 ];
 // Each document: title lines, then fields [id, label, value, what it means, source].
 // compact rows for the side-by-side airworthiness cards: field id -> [short label, short value]
@@ -64,13 +64,13 @@ const DOCS = {
     ] },
   radio: { tint: "none", edge: DIM, ghost: true, head: ["FEDERAL COMMUNICATIONS COMMISSION"], title: "RADIO STATION LICENSE",
     fields: [
-      ["intl", "WHEN IT'S NEEDED", "Only for flights outside the US", "The second R of the old ARROW memory aid. It is not needed for flights within the United States, which is why this course uses AROW.", "PHAK Ch 9 · AFH Ch 2"],
+      ["intl", "WHEN IT'S NEEDED", "Only for flights outside the US", "The second R in ARROW. Flying only inside the US with a VHF radio, an airplane is licensed by rule and needs no individual license. For a flight to another country, or to talk to foreign ground stations, it needs one. It is an FCC license, not an FAA one.", "47 CFR 87.18(b) · FCC, Aircraft Stations"],
     ] },
 };
 export function mount(host) {
   let tile = "A", sel = null;   // sel: "std:reg" style key (doc:field)
   const docKey = () => (tile === "R" ? "reg" : tile === "O" ? "ops" : tile === "W" ? "wb" : "radio");
-  const sc = pxScene(host, { cls: "certs", corners: { tl: "AROW papers", tr: "Sample" } }, draw);
+  const sc = pxScene(host, { cls: "certs", corners: { tl: "ARROW papers", tr: "Sample" } }, draw);
   // layout metrics shared by the height calculation and the drawing
   const M = (W) => { const ph = W < 520, m = ph ? 10 : 18, tw = Math.min(W - 2 * m, 680); return { ph, m, tw, x0: (W - tw) / 2, th: ph ? 44 : 50, rowH: ph ? 31 : 36, headH: ph ? 46 : 52 }; };
   const needH = (W, top) => { const k = M(W); return Math.round(top + k.th + 24 + k.headH + 7 * k.rowH + 12 + 8); };
@@ -112,9 +112,9 @@ export function mount(host) {
       lines.slice(0, nl).forEach((t, i) => T(p.cg, p.ix, p.cy + 8 + i * 13, nl < lines.length && i === nl - 1 ? t.replace(/\W*$/, "…") : t, { size: 11, fill: GRAY, base: "hanging", mono: false }));
     } else { const dk = docKey(), D = DOCS[dk]; card(g, dk, x0, y, tw, ch, k, false, D.title.length * 8 > tw - 20 ? D.title.replace("CERTIFICATE OF ", "") : D.title, D.head.join(" · ").length * 6.9 < tw - 20 ? D.head.join(" · ") : D.head[D.head.length - 1]); }
     if (!sel) { sc.F.caption(cur.name, tile === "A" ? "White = standard · pink = special" : tile === "R" ? "Expires after 7 years" : tile === "O" ? "AFM/POH, markings, placards" : tile === "W" ? "Current empty weight and CG" : "Outside the US only");
-      sc.F.explain(tile === "X" ? "AROW lists what must be on board for a flight in the US. The radio station license only matters for international flights. <span class=\"src\">14 CFR 91.9, 91.203 · PHAK Ch 9</span>"
+      sc.F.explain(tile === "X" ? "ARROW lists the papers on board. The second R, the FCC radio station license, only matters for international flights. <span class=\"src\">47 CFR 87.18 · 14 CFR 91.203 · PHAK Ch 9</span>"
         : tile === "A" ? "Every airplane carries one airworthiness certificate: <strong>white</strong> (standard) for normal, utility, acrobatic, commuter and transport category aircraft, or <strong>pink</strong> (special) for the others. Tap any field to see what it means. Generic samples, not real certificates. <span class=\"src\">14 CFR 21.175, 91.203 · PHAK Ch 3, 9</span>"
-        : "Tap a field on the document to see what it means. The letters on top are the AROW papers that must be on board; this is a generic sample, not a real certificate. <span class=\"src\">14 CFR 91.9, 91.203 · PHAK Ch 9</span>"); }
+        : "Tap a field on the document to see what it means. The letters on top are the ARROW papers; the dashed one, the radio station license, is only for international flights; this is a generic sample, not a real certificate. <span class=\"src\">14 CFR 91.9, 91.203 · PHAK Ch 9</span>"); }
   }
   return { destroy() { ro.disconnect(); sc.F.destroy(); } };
 }

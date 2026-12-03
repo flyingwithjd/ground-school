@@ -72,7 +72,7 @@ export default {
     { id: "att", label: "Hazardous attitudes · PHAK 2, Fig 2-4", title: "Recognize, label, antidote",
       body: `<p>Five hazardous attitudes interfere with sound decisions. When you catch the thought, <strong>label it as hazardous</strong>, then say its <strong>antidote</strong>. <span class="src">PHAK 2</span></p>
 <ul><li><strong>Anti-authority</strong>: "Don't tell me." Antidote: "Follow the rules. They are usually right."</li>
-<li><strong>Impulsivity</strong>: "Do it quickly." Antidote: "Not so fast. Think first."</li>
+<li><strong>Impulsivity</strong>: "Do something quickly!" Antidote: "Not so fast. Think first."</li>
 <li><strong>Invulnerability</strong>: "It won't happen to me." Antidote: "It could happen to me."</li>
 <li><strong>Macho</strong>: "I can do it." Antidote: "Taking chances is foolish."</li>
 <li><strong>Resignation</strong>: "What's the use?" Antidote: "I'm not helpless. I can make a difference."</li></ul>

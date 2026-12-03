@@ -1,7 +1,7 @@
 // Memory drills: Learn is a clean list (each item plus why). Practice is tap-the-items-in-order, with feedback.
 // Letter sets show the actual acronym; numbered or named lists do not pretend to be a mnemonic. HTML only; every set is cited.
-import { frame, chips } from "./base.js?v=4758bbb013";
-import { h, esc, shuffle } from "../core/util.js?v=4758bbb013";
+import { frame, chips } from "./base.js?v=c3a65a974e";
+import { h, esc, shuffle } from "../core/util.js?v=c3a65a974e";
 export const SETS = {
   handprop: { list: true, name: "Hand propping", what: "Steps and safeguards, in order", src: "AFH 2", items: [
     ["1", "Assume the ignition is on", "A faulty magneto switch can read OFF and still let the engine fire."],
@@ -18,14 +18,14 @@ export const SETS = {
     ["A", "Altimeter", "Terrain, traffic and airspace separation."], ["T", "Temperature gauge (liquid-cooled engines)", "Not applicable to the air-cooled C172S."],
     ["O", "Oil temperature gauge (air-cooled engines)", "Overheating shows here."], ["F", "Fuel gauge for each tank", "Know what's in each tank."],
     ["L", "Landing gear position indicator (retractable gear)", "Fixed gear on a C172S."], ["A", "Anticollision lights (small airplanes certificated after March 11, 1996)", "If one fails, you may continue to where it can be repaired."],
-    ["M", "Magnetic direction indicator", "The compass is the backup when everything else fails."], ["E", "ELT, if required by 91.207", "Inspected every 12 calendar months; battery replaced after 1 cumulative hour of use or 50% of its life."],
+    ["M", "Magnetic direction indicator", "The compass is the backup when everything else fails."], ["E", "ELT, if required by 91.207", "Inspected every 12 calendar months; battery replaced after 1 cumulative hour of use or 50% of its life. Not required for training flights entirely within 50 NM of the airport they began at (91.207(f)(3))."],
     ["S", "Safety belts, and shoulder harnesses where required", "Belt for each occupant 2 years or older; front-seat harness for airplanes made after July 18, 1978."]] },
   flaps: { name: "FLAPS", what: "Night VFR adds", src: "14 CFR 91.205(c)", items: [
     ["F", "Fuses: one spare set, or three of each kind, accessible in flight", "Only if the airplane uses fuses; many use circuit breakers."], ["L", "Landing light, if operated for hire", ""],
     ["A", "Anticollision light system", "Aviation red or white."], ["P", "Position lights", "Red left, green right, white tail."], ["S", "Source of electrical energy, adequate for all installed equipment", ""]] },
   arrow: { name: "ARROW", what: "Documents on board", src: "14 CFR 91.203, 91.9; PHAK Ch 9", items: [
-    ["A", "Airworthiness certificate", "Displayed at the cabin or cockpit entrance, legible to passengers or crew. 91.203(a)(1), (b)."], ["R", "Registration certificate", "91.203(a)(2)."],
-    ["R", "Radio station license (FCC)", "Needed only when operating outside the United States. It's an FCC requirement, not an FAA one. PHAK Ch 9."],
+    ["A", "Airworthiness certificate", "Displayed at the cabin or cockpit entrance, legible to passengers or crew. 91.203(a)(1), (b)."], ["R", "Registration certificate", "Expires 7 years after the last day of the month it was issued. 91.203(a)(2), 47.40."],
+    ["R", "Radio station license (FCC)", "Needed only for international flights (or talking to foreign ground stations). It's an FCC requirement, not an FAA one, and not in 91.203. 47 CFR 87.18(b)."],
     ["O", "Operating limitations", "The approved flight manual or POH, markings and placards. 91.9."], ["W", "Weight and balance data", "Part of the approved flight manual for the airplane."]] },
   av1ate: { name: "AV1ATE", what: "Required inspections", src: "14 CFR 91.207, 91.409, 91.411, 91.413", items: [
     ["A", "Annual inspection, within the preceding 12 calendar months", "Every aircraft. 91.409(a)."], ["V", "VOR check", "IFR only. Not needed for VFR flight."],
@@ -49,7 +49,7 @@ export const SETS = {
     ["P", "Perceive", "The hazards: use PAVE (Pilot, Aircraft, enVironment, External pressures)."], ["P", "Process", "Their impact: use CARE (Consequences, Alternatives, Reality, External factors)."],
     ["P", "Perform", "The best course of action: use TEAM (Transfer, Eliminate, Accept, Mitigate). Then evaluate and repeat."]] },
   attitudes: { list: true, name: "Five attitudes", what: "Hazardous attitudes and antidotes", src: "PHAK Ch 2, Fig 2-4", items: [
-    ["A", "Anti-authority: \"Don't tell me.\"", "Antidote: Follow the rules. They are usually right."], ["I", "Impulsivity: \"Do it quickly.\"", "Antidote: Not so fast. Think first."],
+    ["A", "Anti-authority: \"Don't tell me.\"", "Antidote: Follow the rules. They are usually right."], ["I", "Impulsivity: \"Do something quickly!\"", "Antidote: Not so fast. Think first."],
     ["I", "Invulnerability: \"It won't happen to me.\"", "Antidote: It could happen to me."], ["M", "Macho: \"I can do it.\"", "Antidote: Taking chances is foolish."],
     ["R", "Resignation: \"What's the use?\"", "Antidote: I'm not helpless. I can make a difference."]] },
   care: { name: "CARE", what: "Process the hazards (3P step 2)", src: "PHAK Ch 2", items: [
@@ -62,7 +62,7 @@ export const SETS = {
     ["P", "Plan", "Route, weather, fuel, publications: updated throughout the flight."], ["P", "Plane", "Mechanical condition, equipment, database currency, automation and backups."],
     ["P", "Pilot", "IMSAFE, proficiency, fatigue. Your guard is lowest at the end of a long day."], ["P", "Passengers", "Their needs and pressures. Give them a factual picture and an alternative."],
     ["P", "Programming", "Plan when (and when not) to program avionics, so it doesn't capture your attention."]] },
-  safety: { name: "SAFETY", what: "Passenger briefing", src: "PHAK Ch 2", items: [
+  safety: { name: "SAFETY", what: "Passenger briefing", src: "FAA Safety Briefing, Jul/Aug 2014 · 14 CFR 91.107", items: [
     ["S", "Seat belts, shoulder harness, seat position", "Belts for taxi, takeoff and landing; harness for takeoff and landing; seat locked."], ["A", "Air vents and environmental controls", "And what to do if anyone feels unwell."],
     ["F", "Fire extinguisher", "Location and operation."], ["E", "Exits, emergency evacuation, survival kit", "How doors open and secure; the evacuation plan; where the kit is."],
     ["T", "Traffic and talking", "Help spot traffic; sterile flight deck expectations."], ["Y", "Your questions?", "Speak up!"]] },
