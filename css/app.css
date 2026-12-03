@@ -443,6 +443,10 @@ svg text:not([font-family]) { font-family: var(--mono); }
 .viz.px.xtall .stage { aspect-ratio: 4 / 3; }
 @media (max-width: 700px) { .viz.px .stage { aspect-ratio: 4 / 3.6; } .viz.px.tall .stage { aspect-ratio: 3 / 3.6; } .viz.px.xtall .stage { aspect-ratio: 3 / 4.4; } .viz.px.xtall.slfirst.vg .stage, .viz.px.xtall.slfirst.fuellim .stage, .viz.px.xtall.slfirst.elecsys .stage, .viz.px.xtall.slfirst.enggauges .stage { aspect-ratio: 3 / 4.05; } }
 .viz.px svg text { pointer-events: none; }
+/* POH Find-it: Next / Show me sit in a fixed row inside the book, so the way forward is a real button */
+.viz.px .poh-bar { position: absolute; z-index: 4; display: none; grid-template-columns: 1fr 1fr; gap: 10px; align-items: center; min-height: 48px; pointer-events: none; }
+.viz.px .poh-bar.on { display: grid; }
+.viz.px .poh-bar .btn { pointer-events: auto; min-height: 48px; width: 100%; justify-content: center; font-size: 16px; padding: 0 16px; }
 .viz.px svg [role="button"]:focus-visible { outline: none; stroke: var(--acc); }
 .viz.hv .stage { aspect-ratio: auto; min-height: 0; display: block; touch-action: auto; user-select: text; -webkit-user-select: text; }
 .hv-body { padding: clamp(16px, 3vw, 30px); display: flex; flex-direction: column; gap: 14px; }

@@ -1,7 +1,8 @@
 // The POH's nine sections (PHAK 9; GAMA Specification No. 1 layout): a closed book with tabs. Browse a tab to see what it
 // holds, or switch to Find it and tap the tab where you'd look. Static scene: redraws only on a tap or a resize.
-import { chips } from "./base.js?v=fcfd7b8fd3";
-import { pxScene, T, R, P, L, C, hit, wrapT, BODY, ACC, INK, GRAY, DIM, ACCF } from "./kit.js?v=fcfd7b8fd3";
+import { chips } from "./base.js?v=f482fd131f";
+import { pxScene, T, R, P, L, C, hit, wrapT, BODY, ACC, INK, GRAY, DIM, ACCF } from "./kit.js?v=f482fd131f";
+import { h } from "../core/util.js?v=f482fd131f";
 // a small schematic of what each section looks like inside, drawn in the box x,y,w,h
 function glyph(g, i, x, y, w, h) {
   const cx = x + w / 2, cy = y + h / 2, m = Math.min(w, h);
@@ -39,20 +40,47 @@ const SEC = [
 const QUIZ = [["The never-exceed speed (VNE)", 1], ["The checklist for an engine fire in flight", 2], ["Takeoff distance over a 50 ft obstacle", 4], ["This airplane's basic empty weight", 5],
   ["How the fuel system's selector works", 6], ["Limits for an autopilot installed later", 8], ["Approved oil grades and capacity", 0], ["The before-takeoff checklist", 3], ["How often the airplane needs an inspection", 7], ["The crosswind component chart", 4]];
 export function mount(host) {
-  let sel = 4, mode = "browse", qi = 0, ans = null;
+  let sel = 4, mode = "browse", qi = 0, ans = null, shown = false, firstOk = 0, missed = false, finished = false;
   const S = pxScene(host, { cls: "tall", corners: { tl: "POH · 9 sections", tr: "Same order in every POH" } }, draw);
-  chips(S.F.ctrl, [["browse", "Browse"], ["quiz", "Find it"]], mode, (v) => { mode = v; ans = null; S.redraw(); }, { label: "Mode" });
+  chips(S.F.ctrl, [["browse", "Browse"], ["quiz", "Find it"]], mode, (v) => { mode = v; ans = null; shown = false; finished = false; S.redraw(); }, { label: "Mode" });
+  // A fixed button row inside the book: the way forward is a normal Next, never a hidden tab tap.
+  const bar = h("div", { class: "poh-bar" });
+  const bShow = h("button", { type: "button", class: "btn ghost" }, "Show me");
+  const bNext = h("button", { type: "button", class: "btn pri" }, "Next");
+  bar.append(bShow, bNext);
+  S.F.stage.append(bar);
+  const resolved = () => shown || (ans != null && ans === QUIZ[qi][1]);
+  const last = () => qi === QUIZ.length - 1;
+  bShow.addEventListener("click", () => { if (mode !== "quiz" || finished || resolved()) return; shown = true; S.redraw(); });
+  bNext.addEventListener("click", () => {
+    if (mode !== "quiz") return;
+    if (finished || (last() && resolved())) {
+      qi = 0; ans = null; shown = false; firstOk = 0; missed = false; finished = false;
+    } else if (resolved()) {
+      qi++; ans = null; shown = false; missed = false;
+    }
+    S.redraw();
+  });
   function draw(g, W, H, top) {
     const ph = W < 520, x0 = 16, tabW = ph ? 62 : 90, d = ph ? 8 : 12, bx = x0, bw = W - 32 - tabW - d, by = top + d * 0.6 + 4, bh = H - by - 14;
+    const barH = 64;
     // book: back edge (pages) then cover
     P(g, `M${bx},${by} l${d},${-d * 0.6} h${bw} l${-d},${d * 0.6} Z`, { stroke: INK, w: 1.3, fill: "#1A1A1D" });
     R(g, bx, by, bw, bh, { stroke: INK, sw: 1.6, fill: BODY });
-    const th = bh / 9;
-    SEC.forEach((s, i) => { const on = mode === "browse" ? i === sel : ans != null && (i === ans || i === QUIZ[qi][1]);
-      const good = mode === "quiz" && ans != null && i === QUIZ[qi][1], ty = by + i * th;
+    const th = bh / 9, okTab = QUIZ[qi][1], locked = mode === "quiz" && (finished || resolved());
+    SEC.forEach((s, i) => { const ty = by + i * th;
+      const on = mode === "browse" ? i === sel : (ans != null && i === ans) || (locked && i === okTab);
+      const good = mode === "quiz" && locked && i === okTab;
       const tab = R(g, bx + bw, ty + 2, tabW, th - 4, { stroke: on ? ACC : DIM, sw: 1.4, fill: on && (mode === "browse" || good) ? ACCF : "#0E0E10", rx: 4 });
       T(g, bx + bw + 10, ty + th / 2 + 1, `${i + 1} ${s[0]}`, { size: ph ? 11 : 13, base: "middle", fill: on ? ACC : INK, weight: on ? 700 : 500 });
-      hit(g, tab, `Section ${i + 1}, ${s[1]}`, () => { if (mode === "browse") sel = i; else if (ans == null) ans = i; else { qi = (qi + 1) % QUIZ.length; ans = null; } S.redraw(); });
+      hit(g, tab, `Section ${i + 1}, ${s[1]}`, () => {
+        if (mode === "browse") sel = i;
+        else if (!locked) {
+          if (ans == null && !shown) { if (i === okTab) firstOk++; else missed = true; }
+          ans = i;
+        }
+        S.redraw();
+      });
     });
     const px = bx + 16, maxc = Math.floor((bw - 32) / (ph ? 7.4 : 8));
     if (mode === "browse") { const s = SEC[sel];
@@ -66,11 +94,43 @@ export function mount(host) {
       T(g, px, by + 28, `FIND IT · ${qi + 1} OF ${QUIZ.length}`, { size: 11, fill: GRAY });
       let y = by + 54; wrapT(q, Math.floor((bw - 32) / 9.5)).forEach((t) => { T(g, px, y, t, { size: ph ? 17 : 19, fill: INK, weight: 700, mono: false }); y += ph ? 22 : 25; });
       y += 10;
-      if (ans == null) T(g, px, y, "Tap the tab where you'd look.", { size: 14, fill: GRAY, mono: false });
-      else { const ok = ans === a; T(g, px, y, ok ? "Yes." : `Not section ${ans + 1}.`, { size: 15, fill: ok ? ACC : INK, weight: 700, mono: false }); y += 22;
-        wrapT(`It's in section ${a + 1}, ${SEC[a][1]}.`, maxc).forEach((t) => { T(g, px, y, t, { size: 14, fill: INK, mono: false }); y += 20; });
-        T(g, px, by + bh - 18, "TAP ANY TAB FOR THE NEXT ONE", { size: 11, fill: GRAY }); }
-      S.F.caption("Find it", ans == null ? "Where would you look?" : ans === a ? "Found it" : `Section ${a + 1}`);
+      const floor = by + bh - barH;
+      const lines = (str, size, fill, weight = 500) => {
+        wrapT(str, Math.floor((bw - 32) / (size * 0.52))).forEach((t) => {
+          if (y + size > floor) return;
+          T(g, px, y, t, { size, fill, weight, mono: false }); y += size + 6;
+        });
+      };
+      if (ans == null && !shown) {
+        lines("Tap the tab where you'd look.", 16, GRAY);
+        S.F.caption("Find it", "Where would you look?");
+      } else if (!resolved()) {
+        lines(`Not section ${ans + 1}. Try another tab, or Show me.`, 16, INK, 700);
+        S.F.caption("Find it", `Not section ${ans + 1}`);
+      } else {
+        const ok = ans === a && !shown;
+        lines(ok ? "Yes." : "It's in this section:", 16, ok ? ACC : INK, 700);
+        lines(`Section ${a + 1}, ${SEC[a][1]}.`, 15, INK);
+        if (last()) {
+          y += 4;
+          lines(`You found ${firstOk} of ${QUIZ.length} on the first try.`, 16, ACC, 700);
+          finished = true;
+          S.F.caption("Find it", `${firstOk} of ${QUIZ.length} first try`);
+        } else S.F.caption("Find it", ok ? "Found it" : `Section ${a + 1}`);
+      }
+    }
+    bar.classList.toggle("on", mode === "quiz");
+    if (mode === "quiz") {
+      const goNext = finished || resolved();
+      // Both slots stay filled so the row never jumps. Next stays disabled until the item is resolved.
+      bShow.style.visibility = "visible";
+      bShow.disabled = goNext;
+      bNext.style.visibility = "visible";
+      bNext.disabled = !goNext;
+      bNext.textContent = finished || (last() && resolved()) ? "Start over" : "Next";
+      bar.style.left = (bx + 16) + "px";
+      bar.style.width = Math.max(120, bw - 32) + "px";
+      bar.style.top = (by + bh - 12 - 48) + "px";
     }
     S.F.explain(`Every POH written to the industry standard layout uses these nine sections in this order, so you can find a limit, a checklist or a chart in any airplane's book. Section 2 is FAA-approved and part of the operating limitations you must follow. Use the book for your airplane's serial number, with its supplements. <span class="src">PHAK 9 · 14 CFR 91.9</span>`);
   }
