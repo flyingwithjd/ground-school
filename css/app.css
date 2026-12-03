@@ -164,6 +164,15 @@ button.cell { border: 0; text-align: left; width: 100%; }
 
 /* ---------- viz ---------- */
 .viz { margin: 34px 0 10px; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; position: relative; background: var(--bg); }
+/* Labels and captions inside a visual must never highlight or pop the iOS callout on a long press. Lesson prose outside these containers stays selectable. */
+.viz, .viz *,
+.figv, .figv *,
+.hero172, .hero172 * {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
 /* Stages let the page scroll and pinch-zoom by default. Only real drag surfaces opt out: OrbitControls sets touch-action:none on its own
    canvas, and drag pads (.pad) set it below, so a swipe anywhere else on a visual scrolls the page. */
 .viz .stage { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
@@ -448,7 +457,7 @@ svg text:not([font-family]) { font-family: var(--mono); }
 .viz.px .poh-bar.on { display: grid; }
 .viz.px .poh-bar .btn { pointer-events: auto; min-height: 48px; width: 100%; justify-content: center; font-size: 16px; padding: 0 16px; }
 .viz.px svg [role="button"]:focus-visible { outline: none; stroke: var(--acc); }
-.viz.hv .stage { aspect-ratio: auto; min-height: 0; display: block; touch-action: auto; user-select: text; -webkit-user-select: text; }
+.viz.hv .stage { aspect-ratio: auto; min-height: 0; display: block; touch-action: auto; }
 .hv-body { padding: clamp(16px, 3vw, 30px); display: flex; flex-direction: column; gap: 14px; }
 .hv-tag { font: 500 11px/1.4 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink2); }
 .hv-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; counter-reset: st; }
@@ -517,7 +526,7 @@ svg text:not([font-family]) { font-family: var(--mono); }
 .viz .corner.tl{white-space:pre-line}
 
 /* ---------- V-speeds dial (real ASI colors, muted; only the accent tick glows) ---------- */
-.viz.vspd .stage { aspect-ratio: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(18px, 3vw, 40px); align-items: start; padding: 46px clamp(16px, 2.6vw, 30px) clamp(18px, 2.6vw, 28px); touch-action: manipulation; user-select: text; -webkit-user-select: text; }
+.viz.vspd .stage { aspect-ratio: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(18px, 3vw, 40px); align-items: start; padding: 46px clamp(16px, 2.6vw, 30px) clamp(18px, 2.6vw, 28px); touch-action: manipulation; }
 .viz.vspd .stage, .viz.square.vspd .stage { max-height: none !important; overflow: visible; }
 .viz.vspd .stage > .caption { display: none; }
 .viz.vspd .vs-dial { width: 100%; max-width: 560px; justify-self: center; }
@@ -558,7 +567,7 @@ svg text:not([font-family]) { font-family: var(--mono); }
 .vsref .r .src { display: block; margin-top: 4px; }
 @media (max-width: 760px) { .vsref .r { grid-template-columns: 72px minmax(0, 1fr); } .vsref .r.h { display: none; } .vsref .r > .val, .vsref .r > .where { grid-column: 2; } }
 /* Instrument groups (static drawings, js/viz/instpanel.js) */
-.viz.instp .stage, .viz.square.instp .stage { aspect-ratio: auto; max-height: none !important; overflow: visible; display: block; padding: 46px clamp(16px, 2.6vw, 30px) clamp(18px, 2.6vw, 26px); touch-action: auto; user-select: text; -webkit-user-select: text; }
+.viz.instp .stage, .viz.square.instp .stage { aspect-ratio: auto; max-height: none !important; overflow: visible; display: block; padding: 46px clamp(16px, 2.6vw, 30px) clamp(18px, 2.6vw, 26px); touch-action: auto; }
 .viz.instp .stage > .caption { display: none; }
 .viz.instp .ip-group + .ip-group { border-top: 1px solid var(--line); margin-top: 22px; padding-top: 20px; }
 .viz.instp .ip-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-bottom: 14px; }

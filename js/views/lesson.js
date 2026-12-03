@@ -1,22 +1,22 @@
-import { h, esc, pct } from "../core/util.js?v=f482fd131f";
-import { S, save, lessonState } from "../core/store.js?v=f482fd131f";
-import { LESSONS, lessonItems } from "../../data/index.js?v=f482fd131f";
-import { lessonStats, onlyReached, nextLesson } from "../core/progress.js?v=f482fd131f";
-import { plan, pick, wrapPool, pageIds, pageStats, pageBlind, cpState, cpMark, finish } from "../core/flow.js?v=f482fd131f";
-import { get } from "../core/srs.js?v=f482fd131f";
-import { rich, autoTerms } from "../core/rich.js?v=f482fd131f";
-import { mountViz, destroyAll } from "../viz/index.js?v=f482fd131f";
-import { practiceSet, allLabel, session } from "./quiz.js?v=f482fd131f";
-import { mergeSections } from "./merge-sections.js?v=f482fd131f";
-import { PAGE_ORDER } from "../../data/order.js?v=f482fd131f";
-import { figLinks } from "./figview.js?v=f482fd131f";
-import { accLinks } from "./accidents.js?v=f482fd131f";
+import { h, esc, pct } from "../core/util.js?v=fef0bab064";
+import { S, save, lessonState } from "../core/store.js?v=fef0bab064";
+import { LESSONS, lessonItems } from "../../data/index.js?v=fef0bab064";
+import { lessonStats, onlyReached, nextLesson } from "../core/progress.js?v=fef0bab064";
+import { plan, pick, wrapPool, pageIds, pageStats, pageBlind, cpState, cpMark, finish } from "../core/flow.js?v=fef0bab064";
+import { get } from "../core/srs.js?v=fef0bab064";
+import { rich, autoTerms } from "../core/rich.js?v=fef0bab064";
+import { mountViz, destroyAll } from "../viz/index.js?v=fef0bab064";
+import { practiceSet, allLabel, session } from "./quiz.js?v=fef0bab064";
+import { mergeSections } from "./merge-sections.js?v=fef0bab064";
+import { PAGE_ORDER } from "../../data/order.js?v=fef0bab064";
+import { figLinks } from "./figview.js?v=fef0bab064";
+import { accLinks } from "./accidents.js?v=fef0bab064";
 export { mergeSections };
 const KIND = { ground: "Ground lesson", flight: "Flight lesson briefing", module: "Module unit" };
 // Lesson text is code-split: question banks load up front (the review engine needs them); prose loads when the lesson opens.
 // Supplement sections (data/text/x/<id>.js) slot in after the section named by `at` ("^" = first), else at the end.
 export function loadLesson(id) { const L0 = LESSONS[id]; if (!L0) return Promise.reject(new Error("Lesson not found."));
-  return Promise.all([import(`../../data/text/${id}.js?v=f482fd131f`), L0.textx ? import(`../../data/text/x/${id}.js?v=f482fd131f`) : null])
+  return Promise.all([import(`../../data/text/${id}.js?v=fef0bab064`), L0.textx ? import(`../../data/text/x/${id}.js?v=fef0bab064`) : null])
     .then(([m, x]) => ({ ...L0, ...m.default, sections: mergeSections(m.default.sections || [], x ? x.default.sections || [] : [], PAGE_ORDER[id]) })); }
 // One page of lesson prose with its visuals, Know/Do/Risk card and ACS codes (also used by the Review blind spots lesson).
 export function renderPage(sec, S0, terms = autoTerms, lesson = null) {
