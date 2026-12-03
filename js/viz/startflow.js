@@ -299,9 +299,72 @@ export function mount(host, opts = {}) {
   const pos = (id) => (FL.walk ? STN[id] : CT[id]);
   const nameOf = (it) => it.n || ids(it.c).map((c) => (G[c] ? G[c].getAttribute("aria-label") : (FL.walk ? STN[c].l.toLowerCase() : CT[c].n))).join(" or ");
   const G = {};   // control id -> <g>
-  function hook(g, id) { const bb = g.getBBox(), c = pos(id), w = Math.max(28, bb.width + 8), hh = Math.max(c.hmin || 32, bb.height + 8);
-    g.prepend(s("rect", { x: bb.x + bb.width / 2 - w / 2, y: bb.y + bb.height / 2 - hh / 2, width: w, height: hh, class: "sf-hit" }));   // generous invisible touch target
+  function hook(g, id) { g.setAttribute("data-id", id);
     g.addEventListener("click", () => tap(id)); g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tap(id); } }); G[id] = g; }
+  // Hit targets follow the visible body (and the label, if it is unambiguous), never the
+  // group's bbox. Including the label in getBBox made short words like STROBE sit under a
+  // later, wider neighbor such as AVIONICS. Padding is split at the midpoint of each gap.
+  function boxOf(els) { let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+    for (const el of els) { const b = el.getBBox(); x1 = Math.min(x1, b.x); y1 = Math.min(y1, b.y); x2 = Math.max(x2, b.x + b.width); y2 = Math.max(y2, b.y + b.height); }
+    return isFinite(x1) ? { x: x1, y: y1, w: x2 - x1, h: y2 - y1 } : null; }
+  const ov = (a, b) => a.x + a.w > b.x + 0.05 && b.x + b.w > a.x + 0.05 && a.y + a.h > b.y + 0.05 && b.y + b.h > a.y + 0.05;
+  const gap = (a, b, xy) => { const s = xy === "x" ? "w" : "h", a0 = a[xy], a1 = a[xy] + a[s], b0 = b[xy], b1 = b[xy] + b[s];
+    return a1 <= b0 ? { mid: (a1 + b0) / 2, g: b0 - a1 } : b1 <= a0 ? { mid: (b1 + a0) / 2, g: a0 - b1 } : { mid: (a0 + a1 + b0 + b1) / 4, g: Math.max(a0, b0) - Math.min(a1, b1) }; };
+  function shrink(A, r, xy, m, aLow, past) {
+    const s = xy === "x" ? "w" : "h", end = A[xy] + A[s];
+    const edge = past ? m : (aLow ? Math.max(m, r[xy] + r[s]) : Math.min(m, r[xy]));
+    if (aLow) A[s] = Math.max(0.01, Math.min(end, edge) - A[xy]);
+    else { A[xy] = Math.min(Math.max(A[xy], edge), end - 0.01); A[s] = Math.max(0.01, end - A[xy]); }
+  }
+  const inside = (outer, inner) => { const ox = Math.min(outer.x + outer.w, inner.x + inner.w) - Math.max(outer.x, inner.x), oy = Math.min(outer.y + outer.h, inner.y + inner.h) - Math.max(outer.y, inner.y); const ia = inner.w * inner.h; return ia > 1 && ox > 0 && oy > 0 && ox * oy > 0.6 * ia; };
+  function clipOne(A, aR, B, bR) {
+    if (!ov(A, B)) return;
+    if (inside(aR, bR)) {   // A is the larger body; yield the strip the smaller control occupies (G1000 MFD vs engine column)
+      const l = bR.x - aR.x, rgt = aR.x + aR.w - (bR.x + bR.w), t = bR.y - aR.y, bo = aR.y + aR.h - (bR.y + bR.h);
+      const edge = Math.min(l, rgt, t, bo);
+      if (edge === l) shrink(A, aR, "x", Math.max(bR.x + bR.w, B.x + B.w), false, true);
+      else if (edge === rgt) shrink(A, aR, "x", Math.min(bR.x, B.x), true, true);
+      else if (edge === t) shrink(A, aR, "y", Math.max(bR.y + bR.h, B.y + B.h), false, true);
+      else shrink(A, aR, "y", Math.min(bR.y, B.y), true, true);
+      return;
+    }
+    const gx = gap(aR, bR, "x"), gy = gap(aR, bR, "y"), aLowX = aR.x + aR.w / 2 <= bR.x + bR.w / 2, aLowY = aR.y + aR.h / 2 <= bR.y + bR.h / 2;
+    if (gx.g >= gy.g) shrink(A, aR, "x", gx.mid, aLowX, false); else shrink(A, aR, "y", gy.mid, aLowY, false);
+  }
+  function placeHits() {
+    const items = [];
+    for (const id of Object.keys(G)) {
+      const g = G[id];
+      g.querySelectorAll(".sf-hit").forEach((el) => el.remove());
+      const body = boxOf([...g.querySelectorAll(".sf-body")]);
+      if (!body) continue;
+      const pad = 8, cx = body.x + body.w / 2, cy = body.y + body.h / 2;
+      const hw = Math.max(28, body.w + pad * 2), hh = Math.max((pos(id) || {}).hmin || 32, body.h + pad * 2);
+      const labs = [...g.querySelectorAll(".sf-lab")].map((el) => {
+        const b = el.getBBox();
+        return { ref: { x: b.x, y: b.y, w: b.width, h: b.height }, hit: { x: b.x - 3, y: b.y - 3, w: b.width + 6, h: b.height + 6 } };
+      }).filter((x) => x.ref.w > 0.2 && x.ref.h > 0.2);
+      items.push({ g, body, bodyHit: { x: cx - hw / 2, y: cy - hh / 2, w: hw, h: hh }, labs });
+    }
+    const refs = (it) => [it.body, ...it.labs.map((L) => L.ref)];
+    const hits = (it) => [it.bodyHit, ...it.labs.map((L) => L.hit)];
+    for (let pass = 0; pass < 3; pass++) for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
+      const A = items[i], B = items[j];
+      const aHits = hits(A), bHits = hits(B), aRefs = refs(A), bRefs = refs(B);
+      for (let ai = 0; ai < aHits.length; ai++) for (let bi = 0; bi < bHits.length; bi++) {
+        clipOne(aHits[ai], aRefs[ai], bHits[bi], bRefs[bi]);
+        clipOne(bHits[bi], bRefs[bi], aHits[ai], aRefs[ai]);
+      }
+    }
+    for (const it of items) {
+      it.g.prepend(s("rect", { x: it.bodyHit.x, y: it.bodyHit.y, width: it.bodyHit.w, height: it.bodyHit.h, class: "sf-hit" }));
+      for (const L of it.labs) {
+        const c = { x: L.ref.x + L.ref.w / 2, y: L.ref.y + L.ref.h / 2 };
+        if (L.hit.w < 2 || L.hit.h < 2 || c.x < L.hit.x || c.x > L.hit.x + L.hit.w || c.y < L.hit.y || c.y > L.hit.y + L.hit.h) continue;
+        it.g.prepend(s("rect", { x: L.hit.x, y: L.hit.y, width: L.hit.w, height: L.hit.h, class: "sf-hit" }));
+      }
+    }
+  }
   function drawWalk() { const add = (el) => (svg.append(el), el);
     add(s("rect", { x: 18, y: 66, width: 324, height: 26, rx: 4, class: "sf-air" }));                       // wing
     for (const [x1, x2] of [[30, 100], [100, 162], [198, 260], [260, 330]]) add(s("line", { x1, y1: 85, x2, y2: 85, class: "sf-faint" }));
@@ -457,7 +520,8 @@ export function mount(host, opts = {}) {
   function drawAll() { svg.innerHTML = ""; for (const k in G) delete G[k];
     if (FL.walk) drawWalk(); else drawPanel();
     svg.append(s("line", { class: "sf-path", x1: 0, y1: 0, x2: 0, y2: 0, "marker-end": "url(#sfarr)", visibility: "hidden" }));
-    const defs = s("defs"); const m = s("marker", { id: "sfarr", viewBox: "0 0 8 8", refX: 7, refY: 4, markerWidth: 6, markerHeight: 6, orient: "auto" }); m.append(s("path", { d: "M0,0 L8,4 L0,8 z", class: "sf-arrhead" })); defs.append(m); svg.prepend(defs); }
+    const defs = s("defs"); const m = s("marker", { id: "sfarr", viewBox: "0 0 8 8", refX: 7, refY: 4, markerWidth: 6, markerHeight: 6, orient: "auto" }); m.append(s("path", { d: "M0,0 L8,4 L0,8 z", class: "sf-arrhead" })); defs.append(m); svg.prepend(defs);
+    placeHits(); }
   const nb = (label, fn, cls = "btn") => { const b = h("button", { type: "button", class: cls }, label); b.onclick = fn; return b; };
   function reset() { i = 0; tries = 0; firstOk = 0; missed = []; t0 = 0; done = false; drawAll(); fitCard(); render(); }
   function tap(id) { if (mode === "learn" || done) return; const L = list(), it = L[i]; if (!t0) t0 = performance.now();
