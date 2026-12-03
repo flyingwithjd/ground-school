@@ -1,7 +1,7 @@
 // ATC light gun signals (AIM 4-3-13; 14 CFR 91.125). Pick where you are, tap a signal, read its meaning.
-import { frame, chips, svg, loop, FAINT, FAINT2, INK } from "./base.js?v=e1e4c804c9";
-import { s, reduced } from "../core/util.js?v=e1e4c804c9";
-import { T } from "./shapes.js?v=e1e4c804c9";
+import { frame, chips, svg, loop, FAINT, FAINT2, INK } from "./base.js?v=fcfd7b8fd3";
+import { s, reduced } from "../core/util.js?v=fcfd7b8fd3";
+import { T } from "./shapes.js?v=fcfd7b8fd3";
 const COL = { g: "#39D98A", r: "#FF4D4D", w: "#FFF7E0" };
 const SIG = {
   sg: ["Steady green", ["g"], "steady", "Cleared for takeoff", "Cleared to land"],
