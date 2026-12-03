@@ -7,6 +7,8 @@ export default {
       kdr: { k: "Equipment requirements for day and night VFR.", d: "Determine whether required equipment works.", r: "Inoperative equipment.", codes: ["PA.I.B.K3", "PA.I.B.K3a", "PA.II.B.R2"] } },
     { id: "pre", label: "Preflight action · 14 CFR 91.103", title: "Know everything about the flight",
       body: `<p>Before every flight, become familiar with all available information. For any flight, that includes runway lengths and takeoff and landing distances. For a flight under IFR or away from the airport, add weather reports and forecasts, fuel requirements, alternatives and known ATC delays. <span class="src">14 CFR 91.103</span></p>`,
+      viz: { type: "mnemo", opts: { set: "nwkraft" } },
+      body2: `<p>[[NWKRAFT]] is a training memory aid for the same list, plus [[NOTAMs|NOTAM]], which are part of "all available information." It is not an FAA term. Each letter is a question you can answer before you walk to the airplane. <span class="src">14 CFR 91.103 · AIM 5-1-3</span></p>`,
       kdr: { k: "Preflight action.", d: "Gather the information for the flight.", r: "Departing without key information.", codes: ["PA.I.C.K1", "PA.II.A.K4", "PA.II.A.R3"] } },
     { id: "fuel", label: "Fuel · 14 CFR 91.151", title: "Land with fuel left over",
       body: `<p>Day VFR: enough fuel to reach your first point of intended landing, then fly 30 more minutes at normal cruise. At night: 45 minutes. Wind and forecast weather count. These are legal minimums. <span class="src">14 CFR 91.151</span></p>`,

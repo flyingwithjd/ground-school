@@ -119,8 +119,9 @@ export default {
 <ul><li>Review the chart and set frequencies early.</li>
 <li>Get ATIS, ASOS or AWOS, then monitor tower or CTAF.</li>
 <li>Run checklists well ahead, especially before busy airspace.</li></ul>
-<p>The first sign of overload is <strong>working harder but getting less done</strong>, then fixating on one item. Once you're task-saturated, decisions rest on incomplete information. The fix: stop, think, slow down, prioritize. Aviate, navigate, communicate. <span class="src">PHAK 2</span></p>`,
-      viz: { type: "workload" },
+<p>The first sign of overload is <strong>working harder but getting less done</strong>, then fixating on one item. Once you're task-saturated, decisions rest on incomplete information. The fix: stop, think, slow down, prioritize. <span class="src">PHAK 2</span></p>
+<p>When things go wrong, many instructors teach the order <strong>[[aviate, navigate, communicate|Aviate navigate communicate]]</strong>: fly the airplane first, then work out where you're going, then talk. It's a training aid, not an FAA term, and it matches the AFH's point that controlling the airplane is a pilot's most basic responsibility. <span class="src">AFH 5</span></p>`,
+      viz: [{ type: "workload" }, { type: "mnemo", opts: { set: "anc" } }],
       kdr: { k: "Workload management; task saturation.", d: "Front-load tasks and shed load when saturated.", r: "Task saturation in the terminal area.", codes: ["PA.I.H.R3", "PA.VI.A.R2"] } },
     { id: "auto", label: "Automation management · PHAK 2", title: "Fly the airplane, then the box",
       body: `<p>Automation (PFD, MFD, GPS and autopilot) is a huge safety advance, but it can hide errors, and it can lull pilots into complacency. Humans are poor passive monitors: the more reliable the system, the worse we watch it. Don't become the "passenger in command". <span class="src">PHAK 2</span></p>

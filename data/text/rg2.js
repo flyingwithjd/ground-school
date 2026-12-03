@@ -10,7 +10,7 @@ export default {
       viz: { type: "mnemo", opts: { set: "arrow" } },
       kdr: { k: "Location and expiration of required certificates.", d: "Locate the airworthiness and registration documents.", r: "Missing documents.", codes: ["PA.I.B.K1a", "PA.I.B.S1", "PA.I.B.K4"] } },
     { id: "insp", label: "Inspections · AV1ATE", title: "What the logbooks must show",
-      body: `<p>AV1ATE lists the inspections. For VFR in a training airplane, the annual, 100-hour, transponder and ELT apply. The VOR and altimeter/static checks are for IFR. <span class="src">14 CFR 91.207, 91.409, 91.411, 91.413</span></p>`,
+      body: `<p>AV1ATE lists the inspections. For VFR in a training airplane, the annual, 100-hour, transponder and ELT apply. The VOR and altimeter/static checks are for IFR. Some instructors call it AVIATES, adding an S for the static system, which is checked with the altimeter. <span class="src">14 CFR 91.207, 91.409, 91.411, 91.413</span></p>`,
       viz: { type: "mnemo", opts: { set: "av1ate" } },
       body2: `<p>Ask to see the logbooks, or the school's status sheet, before you fly. Your CFI will show you where each entry is.</p>`,
       kdr: { k: "Required inspections and logbook documentation.", d: "Verify the inspections are current.", r: "Flying an airplane with lapsed inspections.", codes: ["PA.I.B.K1b", "PA.I.B.S2", "PA.II.A.R2"] } },

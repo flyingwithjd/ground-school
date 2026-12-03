@@ -1,7 +1,7 @@
 // Memory drills: Learn is a clean list (each item plus why). Practice is tap-the-items-in-order, with feedback.
 // Letter sets show the actual acronym; numbered or named lists do not pretend to be a mnemonic. HTML only; every set is cited.
-import { frame, chips } from "./base.js?v=c3a65a974e";
-import { h, esc, shuffle } from "../core/util.js?v=c3a65a974e";
+import { frame, chips } from "./base.js?v=e1e4c804c9";
+import { h, esc, shuffle } from "../core/util.js?v=e1e4c804c9";
 export const SETS = {
   handprop: { list: true, name: "Hand propping", what: "Steps and safeguards, in order", src: "AFH 2", items: [
     ["1", "Assume the ignition is on", "A faulty magneto switch can read OFF and still let the engine fire."],
@@ -32,6 +32,52 @@ export const SETS = {
     ["1", "100-hour inspection, if carrying people for hire or giving flight instruction in an airplane the instructor provides", "May be exceeded by up to 10 hours to reach a place where it can be done. 91.409(b)."],
     ["A", "Altimeter and static system, within 24 calendar months", "Required for IFR in controlled airspace. 91.411."], ["T", "Transponder, within 24 calendar months", "Required to use the transponder. 91.413."],
     ["E", "ELT: inspect within 12 calendar months", "Battery replaced after 1 cumulative hour of use or 50% of its useful life. 91.207."]] },
+  pilotdocs: { list: true, name: "Pilot papers", what: "What you carry as the pilot (the airplane's papers are ARROW)", src: "14 CFR 61.3(a), (c); 61.51(i)", items: [
+    ["1", "Pilot certificate", "Your student or pilot certificate, on you or readily accessible in the airplane. 61.3(a)(1)."],
+    ["2", "Government-issued photo ID", "A driver's license, passport or similar. 61.3(a)(2)."],
+    ["3", "Medical certificate", "On you or readily accessible, unless an exception applies (BasicMed and some student pilot options have their own rules). 61.3(c)."],
+    ["4", "Logbook, on a solo cross-country", "A student pilot also carries the logbook with the instructor's endorsements. 61.51(i)(2)."]] },
+  nwkraft: { name: "NWKRAFT", what: "Know before you go (a training aid for 14 CFR 91.103)", src: "14 CFR 91.103 · AIM 5-1-3 · training aid, not an FAA term", items: [
+    ["N", "NOTAMs", "Closed runways, lights out, TFRs and other temporary changes. 91.103 says to learn all available information; AIM 5-1-3 covers NOTAMs."],
+    ["W", "Weather reports and forecasts", "Required to review for any flight not in the vicinity of an airport, and for IFR. 91.103(a)."],
+    ["K", "Known ATC delays", "Any delays ATC has told you about. 91.103(a)."],
+    ["R", "Runway lengths", "At every airport you plan to use. This is for any flight. 91.103(b)."],
+    ["A", "Alternatives", "Where you could go if the flight can't be completed. 91.103(a)."],
+    ["F", "Fuel requirements", "Enough to get there with the VFR reserve: 30 minutes by day, 45 at night. 91.103(a), 91.151."],
+    ["T", "Takeoff and landing distance", "From your airplane's POH, for the real weight, wind, temperature and elevation. 91.103(b)."]] },
+  cigars: { name: "CIGARS", what: "Before takeoff (a training aid, not a checklist)", src: "AFH 2 (before-takeoff check) · AOPA Flight Training · training aid, not an FAA term", items: [
+    ["C", "Controls free and correct", "Full travel in every direction, and the surfaces move the right way."],
+    ["I", "Instruments and avionics set", "Heading indicator matches the compass, altimeter set, radios and transponder set."],
+    ["G", "Gas: fuel selector and quantity", "Selector where your POH says, and enough fuel for the flight."],
+    ["A", "Attitude: flaps and trim set", "Trim and flaps in the takeoff position your POH calls for."],
+    ["R", "Run-up complete", "Magnetos, oil pressure and temperature, and other engine instruments in range."],
+    ["S", "Seat belts, harnesses and doors", "Everyone belted in, doors and windows latched."]] },
+  lca: { list: true, name: "Lights-camera-action", what: "Lining up on the runway (a training aid)", src: "AOPA Flight Training · training aid, not an FAA term", items: [
+    ["L", "Lights", "Landing light and strobes on, as your POH and the rules call for."],
+    ["C", "Camera", "Transponder on and set to ALT, so ATC and other airplanes can see you."],
+    ["A", "Action", "Start the takeoff: note the time if you like, then check power and engine instruments as you add throttle."]] },
+  gumps: { name: "GUMPS", what: "Before landing (a training aid, not a checklist)", src: "AFH 9 (before-landing checks) · AOPA Flight Training · training aid, not an FAA term", items: [
+    ["G", "Gas: fuel selector and quantity", "Selector where your POH says, and enough fuel for a go-around."],
+    ["U", "Undercarriage", "Retractable gear: down and locked. Fixed gear: say it anyway, so the habit is there for the next airplane."],
+    ["M", "Mixture", "As your POH says for landing, usually rich."],
+    ["P", "Propeller", "With a constant-speed propeller, set as your POH says. A fixed-pitch propeller has no control to set."],
+    ["S", "Seat belts and switches", "Belts and harnesses fastened; landing light, boost pump and other switches as your POH says."]] },
+  fivec: { list: true, name: "5 Cs", what: "If you're lost, after you fly the airplane (a training aid)", src: "PHAK Ch 16 (lost procedures) · AIM 6-2-1 · training aid, not an FAA term", items: [
+    ["C", "Climb", "If it's safe: more altitude gives more radio, navigation and radar range, and a wider view. Stay clear of clouds and out of airspace you can't enter."],
+    ["C", "Communicate", "Call any facility on a frequency shown on the chart, or Flight Service, or 121.5 if no one else answers."],
+    ["C", "Confess", "Say plainly that you are lost. Give your last known position, heading, altitude and fuel."],
+    ["C", "Comply", "Follow the controller's vectors or direction-finding steers. If one isn't safe, such as a turn into clouds, say so."],
+    ["C", "Conserve", "Reduce to your POH's best-endurance power and lean as your POH allows. Watch fuel and daylight."]] },
+  tvmdc: { name: "TVMDC", what: "From the chart's true course to the compass heading", src: "PHAK Ch 16 · training aid, not an FAA term", items: [
+    ["T", "True course", "Measured on the chart. Add or subtract the wind correction angle to get a true heading."],
+    ["V", "Variation", "East is least, west is best: subtract east, add west, to go from true to magnetic."],
+    ["M", "Magnetic", "The heading measured from magnetic north."],
+    ["D", "Deviation", "The small error in your own compass. Add or subtract the number on your compass correction card."],
+    ["C", "Compass", "The heading you actually steer by the compass."]] },
+  anc: { list: true, name: "Aviate-navigate-communicate", what: "Priorities when things go wrong (a training aid)", src: "AFH 5 (control of the airplane comes first) · training aid, not an FAA term", items: [
+    ["A", "Aviate", "Fly the airplane first: attitude, airspeed and altitude."],
+    ["N", "Navigate", "Then know where you are and where you're going: heading, terrain, nearest airport."],
+    ["C", "Communicate", "Then talk to ATC or others. Radios never come before control of the airplane."]] },
   limits: { list: true, name: "61.89", what: "Student pilot in command may not", src: "14 CFR 61.89(a)", items: [
     ["1", "Carry a passenger", "Solo means you are the sole occupant. 61.87(a)."], ["2", "Carry property for compensation or hire", ""], ["3", "Fly for compensation or hire", ""], ["4", "Fly in furtherance of a business", ""],
     ["5", "Fly internationally", "One exception: solo training flights between certain Alaska towns and Whitehorse, Yukon."], ["6", "Fly with visibility under 3 SM by day or 5 SM at night", "Flight or surface visibility."],

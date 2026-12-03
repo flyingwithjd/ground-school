@@ -2,10 +2,10 @@
 // Tap a station: the camera glides there and lights only that area. Each station has a few findings; for each, decide
 // Ground it or All clear, then see why (AFH Ch 2). A ring on the model marks where the finding is. Orbit on the canvas only.
 // Sources: FAA-H-8083-3C AFH Ch 2 (preflight assessment); C172S POH Sec 4 (oil 5 qt minimum, 8 qt capacity).
-import { frame, chips } from "./base.js?v=c3a65a974e";
-import { planeStage } from "./planestage.js?v=c3a65a974e";
-import { rich } from "../core/rich.js?v=c3a65a974e";
-import { h } from "../core/util.js?v=c3a65a974e";
+import { frame, chips } from "./base.js?v=e1e4c804c9";
+import { planeStage } from "./planestage.js?v=e1e4c804c9";
+import { rich } from "../core/rich.js?v=e1e4c804c9";
+import { h } from "../core/util.js?v=e1e4c804c9";
 const A = "AFH 2";
 export const STATIONS = [
   { k: "cabin", t: "Cabin", view: "cabin", hl: ["fuselage"], check: "Papers aboard, [[control lock]] out, switches off, fuel selector in every position including OFF, belts, seats locked in their rails, windows, instruments.",

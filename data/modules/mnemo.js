@@ -4,7 +4,7 @@ export default [
   { id: "mn1", code: "MN1", stage: 1, kind: "module", title: "Mnemonics", short: "Memory aids, and the rule behind every letter",
     intro: "A mnemonic gets you to the list. The reason behind each item is what makes you a pilot rather than a reciter. Every letter here links to its source.",
     refs: ["14 CFR 91.203, 91.205, 91.207, 91.409–91.413", "PHAK Ch 2", "C172S POH 3"],
-    topics: { "mn1.reg": "Regulatory mnemonics", "mn1.adm": "ADM mnemonics" },
+    topics: { "mn1.reg": "Regulatory mnemonics", "mn1.adm": "ADM mnemonics", "mn1.chk": "Flight checks", "mn1.nav": "Navigation and lost" },
     questions: [
       A("mn1-01", "mn1.reg", "In ATOMATOFLAMES, the first M stands for:", ["Manifold pressure gauge, for each altitude engine", "Magnetic compass, which every airplane must carry", "Mixture control", "Magnetos"], "The second M is the magnetic direction indicator.", "14 CFR 91.205(b)"),
       A("mn1-02", "mn1.reg", "In ATOMATOFLAMES, the E stands for:", ["ELT, if required by 91.207", "Engine hour meter", "Elevator trim", "Exhaust gas temperature gauge"], "91.205(b)(15).", "14 CFR 91.205(b)"),
