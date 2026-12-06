@@ -1412,7 +1412,8 @@ a.tool-row > span:first-child { min-width: 0; }
   .viz.pfit:not(.slfirst) .ctrl .slider { grid-template-columns: 104px minmax(0, 1fr) 64px; gap: 8px; }
   .viz.pfit:not(.slfirst) .ctrl .slider label { white-space: normal; line-height: 1.2; font-size: 9.5px; letter-spacing: .08em; }
   .viz.pfit:not(.slfirst) .ctrl .slider output { min-width: 0; font-size: 14px; }
-  .viz.pfit.vspd .vs-dial { max-width: 232px; }
+  .viz.pfit.vspd .vs-dial { max-width: 270px; }
+  .viz.vspd .vs-svg .vs-n, .viz.vspd .vs-svg .vs-s { font-size: 38px; }   /* dial text renders at 11px+ on a phone */
   .viz.pfit.vspd .vs-panel { gap: 10px; }
   .viz.pfit.vspd .vs-grp + .vs-grp { margin-top: 6px; }
   .viz.pfit.vspd .vs-card { display: flex; flex-direction: column; padding-top: 10px; }

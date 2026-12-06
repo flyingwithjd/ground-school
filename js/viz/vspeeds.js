@@ -64,16 +64,16 @@ export function mount(host, opts = {}) {
   const g = s("g", {}, el); const pt = (v, r) => { const a = (ang(v) * Math.PI) / 180; return [Math.sin(a) * r, -Math.cos(a) * r]; };
   s("circle", { r: 420, fill: "none", stroke: FAINT, "stroke-width": 2 }, g);
   for (let v = 30; v <= 180; v += 5) { const big = v % 20 === 0, mid = v % 10 === 0; const [x1, y1] = pt(v, 366), [x2, y2] = pt(v, big ? 400 : mid ? 390 : 380); s("line", { x1, y1, x2, y2, stroke: FAINT2, "stroke-width": big ? 3 : 2 }, g);
-    if (big) { const [tx, ty] = pt(v, 262); const t = s("text", { x: tx, y: ty + 11, "text-anchor": "middle", fill: "rgba(242,241,236,.55)", "font-size": 32, "font-family": "Inter", "font-weight": 600 }, g); t.textContent = v; } }
+    if (big) { const [tx, ty] = pt(v, 262); const t = s("text", { class: "vs-n", x: tx, y: ty + 11, "text-anchor": "middle", fill: "rgba(242,241,236,.55)", "font-size": 32, "font-family": "Inter", "font-weight": 600 }, g); t.textContent = v; } }
   const arcD = (from, to, r) => { const [x1, y1] = pt(from, r), [x2, y2] = pt(to, r); return `M${x1},${y1} A${r},${r} 0 ${ang(to) - ang(from) > 180 ? 1 : 0} 1 ${x2},${y2}`; };
   const marks = {};
   for (const [k, a] of Object.entries(ARC)) marks[k] = s("path", { d: arcD(a.from, a.to, a.r), fill: "none", stroke: COL[k], "stroke-width": 16, "stroke-linecap": "butt" }, g);
   { const [x1, y1] = pt(163, 290), [x2, y2] = pt(163, 400); marks.red = s("line", { x1, y1, x2, y2, stroke: COL.red, "stroke-width": 8 }, g); }
-  const kn = s("text", { x: 0, y: -118, "text-anchor": "middle", fill: "rgba(242,241,236,.45)", "font-size": 22, "font-family": "IBM Plex Mono", "letter-spacing": 4 }, g); kn.textContent = "KNOTS";
+  const kn = s("text", { class: "vs-s", x: 0, y: -118, "text-anchor": "middle", fill: "rgba(242,241,236,.45)", "font-size": 22, "font-family": "IBM Plex Mono", "letter-spacing": 4 }, g); kn.textContent = "KNOTS";
   const tick = s("line", { stroke: ACC, "stroke-width": 7, "stroke-linecap": "round", filter: "url(#gw)", opacity: 0 }, g);
   const needle = s("g", { opacity: 0.9 }, g); s("path", { d: "M-7,40 L-4,-340 L0,-352 L4,-340 L7,40 Z", fill: "#F2F1EC" }, needle); s("circle", { r: 18, fill: "#F2F1EC" }, g); s("circle", { r: 6, fill: "#0A0A0B" }, g);
   const val = s("text", { x: 0, y: 178, "text-anchor": "middle", fill: "#F2F1EC", "font-size": 88, "font-family": "Inter", "font-weight": 800 }, g);
-  const unit = s("text", { x: 0, y: 226, "text-anchor": "middle", fill: "rgba(242,241,236,.55)", "font-size": 22, "font-family": "IBM Plex Mono", "letter-spacing": 4 }, g);
+  const unit = s("text", { class: "vs-s", x: 0, y: 226, "text-anchor": "middle", fill: "rgba(242,241,236,.55)", "font-size": 22, "font-family": "IBM Plex Mono", "letter-spacing": 4 }, g);
   let cur = 30, stopTw = () => {};
   const setNeedle = (v) => { stopTw(); const from = cur; cur = v; stopTw = tween({ v: from }, { v }, 700, (o) => needle.setAttribute("transform", `rotate(${ang(o.v)})`)); };
   needle.setAttribute("transform", `rotate(${ang(30)})`);
