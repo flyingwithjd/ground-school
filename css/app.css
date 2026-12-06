@@ -180,14 +180,13 @@ button.cell { border: 0; text-align: left; width: 100%; }
 .viz.square .stage { aspect-ratio: 1 / 1; max-height: 78vh; margin: 0 auto; }
 @media (max-width: 700px) { .viz .stage { aspect-ratio: 4 / 3.4; } .viz.wide-m .stage { aspect-ratio: 16/11; } }
 .viz canvas, .viz svg.full { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-/* 3D visuals: the drag area is its own element. On a touch screen held sideways the stage is capped so the page above and below stays reachable,
-   and (see orbitzone.js) the drag area is a rounded box around the model so the margins — the same color as the page — scroll the page. */
-.orbit-zone { position: absolute; inset: 0; -webkit-tap-highlight-color: transparent; }
-.orbit-clip { position: absolute; inset: 0; }
-.orbit-clip > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.orbit-clip.small { border-radius: 14px; overflow: hidden; }
-.orbit-clip.small > canvas { border-radius: 14px; }
-.orbit-zone.small { border-radius: 14px; box-shadow: inset 0 0 0 1px rgba(242,241,236,.18); }
+/* 3D visuals: the picture never takes a swipe (the page scrolls over it). The View slider sits in its own slim row right under the
+   picture, same ink style as the other sliders: a fixed height, so nothing below it moves. */
+.viz .viewctl { display: flex; align-items: center; padding: 4px clamp(16px, 2.6vw, 26px); border-top: 1px solid var(--line); min-height: 48px; box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.viz .viewctl .slider { flex: 1 1 auto; min-width: 0; grid-template-columns: 44px minmax(0, 1fr) 96px; gap: 12px; }
+.viz .viewctl .slider label { color: var(--ink2); }
+.viz .viewctl .slider output { font: 500 11px/1.2 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--ink2); min-width: 0; white-space: nowrap; }
+.viz .viewctl input[type=range] { height: 40px; touch-action: pan-y; }
 @media (pointer: coarse) and (orientation: landscape) {
   .viz .stage.has3d { max-height: 64vh; }
 }
@@ -325,6 +324,8 @@ svg text:not([font-family]) { font-family: var(--mono); }
 .pads{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-end}
 .padwrap{display:flex;flex-direction:column;gap:10px}
 .pad{touch-action:none;cursor:grab;border-radius:14px;outline:none}
+/* the pedals only move sideways, so an up/down swipe that starts on them still scrolls the page (the yoke and trim wheel move vertically and keep the drag) */
+.pad.pf-pedals{touch-action:pan-y}
 .pad:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 .pad:active{cursor:grabbing}
 /* charts: caption sits below the plot instead of over it */
@@ -505,6 +506,7 @@ svg text:not([font-family]) { font-family: var(--mono); }
 @media (max-width:700px){.viz.tf .stage{aspect-ratio:1/1;max-height:none}.viz.tf .stage .trimwheel{top:10px;height:calc(100% - 20px)}.tf-chain{font-size:16px}}
 /* primary flight controls: drawn yoke + pedals right beside the 3D view (under it on phones) */
 .pf-body{display:grid;grid-template-columns:minmax(0,1fr)}
+.pf-body>.viewctl{order:1;grid-column:1/-1}   /* phones: right under the picture, above the yoke; wider: a full-width row under both */
 .pf-ctl{display:flex;gap:14px;align-items:flex-end;justify-content:center;padding:12px 12px 4px;order:2}
 .pf-item{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1 1 0;max-width:220px}
 .pf-lab{font:500 10.5px/1.4 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--ink2)}
@@ -1354,3 +1356,5 @@ a.tool-row > span:first-child { min-width: 0; }
   a.tool-row { padding: 14px 16px; min-height: 68px; }
   .tool-row .t { font-size: 16px; }
 }
+
+.viz .stage.has3d canvas { touch-action: pan-y pinch-zoom; }

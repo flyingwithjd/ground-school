@@ -13,7 +13,7 @@ import { tags3d } from "./tags3d.js?v=e0c978cd33";
 const ACC = 0x3b82f6, HOT = 0xf59e0b, RED = 0xef4444, OFF = 0x4b5160, ALARM = 50;
 export function mount(host) {
   const F = frame(host, { cls: "heat3d capin", corners: { tl: "Cabin heat and CO", tr: "PHAK 7 · POH 3, 7" } });
-  const S = planeStage(F.stage, { view: { tg: [4.0, 4.1, 0], az: -52, el: 18, d: 17 }, maxFps: 30 }), THREE = S.THREE, G = S.cueGroup;
+  const S = planeStage(F.stage, { orbit: false, view: { tg: [4.0, 4.1, 0], az: -52, el: 18, d: 17 }, maxFps: 30 }), THREE = S.THREE, G = S.cueGroup;
   const topY = () => { const c = F.stage.querySelector(".corner.tl"), r = F.stage.querySelector(".corner.tr"); return Math.max(34, ...[c, r].filter(Boolean).map((e) => e.offsetTop + e.offsetHeight + 6)); };
   S.highlight([]); S.setInkOpacity(0.35);
   const xm = (c, op = 0.85) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op, depthTest: false, depthWrite: false });

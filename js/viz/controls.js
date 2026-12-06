@@ -73,7 +73,7 @@ function trimWheel(parent, { onchange }) {
 
 export function mount(host, { mode = "primary" } = {}) {
   const F = frame(host, { cls: "tall", corners: { tl: mode === "primary" ? "Primary flight controls" : "Trim and flaps", tr: mode === "primary" ? "Drag the yoke and pedals" : "PHAK 6 · POH 7" } });
-  const S = planeStage(F.stage, { view: mode === "primary" ? "rear" : "tailR", orbit: true });
+  const S = planeStage(F.stage, { view: mode === "primary" ? "rear" : "tailR", orbit: mode === "primary" });   // trim/flaps keeps its fixed close-ups of the tab and flap
   let st = { ail: 0, elev: 0, rud: 0 }, att = { pitch: 0, bank: 0, yaw: 0 };
   const cleanup = [];
   if (mode === "primary") {
@@ -84,7 +84,7 @@ export function mount(host, { mode = "primary" } = {}) {
     F.root.classList.add("tf", "pf");
     const title = h("div", { class: "tf-title" }), chain = h("p", { class: "tf-chain", "aria-live": "polite" });
     const body = h("div", { class: "pf-body" }), col = h("div", { class: "pf-ctl" });
-    F.root.insertBefore(title, F.stage); F.root.insertBefore(body, F.stage); body.append(col, F.stage); body.after(chain);
+    F.root.insertBefore(title, F.stage); F.root.insertBefore(body, F.stage); body.append(col, F.stage); body.after(chain); if (S.viewCtl) F.stage.after(S.viewCtl.el);   // the View slider stays right under the picture (see .pf-body > .viewctl)
     const words = () => { const p = []; if (Math.abs(st.ail) > 0.15) p.push(`Right aileron ${st.ail > 0 ? "up" : "down"}, left ${st.ail > 0 ? "down" : "up"}: roll ${st.ail > 0 ? "right" : "left"}`); if (Math.abs(st.elev) > 0.15) p.push(`Elevator ${st.elev < 0 ? "up" : "down"}: nose ${st.elev < 0 ? "up" : "down"}`); if (Math.abs(st.rud) > 0.15) p.push(`Rudder ${st.rud > 0 ? "right" : "left"}: nose yaws ${st.rud > 0 ? "right" : "left"}`); return p; };
     let lastTint = "", lastWords = "";   // blue fill on whichever surfaces are deflected
     let upd = () => { S.pose({ ail: st.ail * 28, elev: st.elev * 28, rud: st.rud * 28, steer: -st.rud * 10 }); const acts = [[Math.abs(st.ail), st.ail > 0 ? "roll right" : "roll left"], [Math.abs(st.elev), st.elev < 0 ? "pitch up" : "pitch down"], [Math.abs(st.rud), st.rud > 0 ? "yaw right" : "yaw left"]].filter((a) => a[0] > 0.15).sort((p, q) => q[0] - p[0]).slice(0, 2).map((a) => a[1]);

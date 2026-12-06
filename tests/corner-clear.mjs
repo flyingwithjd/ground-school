@@ -1,6 +1,6 @@
 // Usage: [WIDTHS=1440,744] node tests/corner-clear.mjs [SHOTDIR] — in the 172S parts explorer and feature tour (GL1, found by content), the corner labels
 // ("Cessna 172S", span/length, tour readouts) sit in a band above the 3D canvas, so they never cover the model: after every part button,
-// every tour step and an orbit drag, at 1440, 1024, 820, 744 and 390. GL1 §2: the in-stage "Show a dent" button (Monocoque only) never covers
+// every tour step and several View-slider turns, at 1440, 1024, 820, 744 and 390. GL1 §2: the in-stage "Show a dent" button (Monocoque only) never covers
 // the airplane or a label, toggles Show a dent / Hide dent and never moves. Also: no console errors.
 import { createRequire } from "module"; const { chromium } = createRequire("/workspace/pgs-build/")("playwright-core");
 const BASE = process.env.BASE || "http://localhost:8765/index.html", shotDir = process.argv[2];
@@ -30,8 +30,8 @@ for (const [w, hh] of ALLW.filter(([w]) => !WANT.length || WANT.includes(w))) {
     const n = await viz.locator(".chip").count();
     for (let i = 0; i < n; i++) { const c = viz.locator(".chip").nth(i); const t = (await c.textContent()).trim(); await c.click(); await pg.waitForTimeout(sec === SECS[1] ? 900 : 700); await check(t);
       if (shotDir && w === 1440 && sec === SECS[0] && (t === "Cowling" || t === "Rudder")) { await pg.waitForTimeout(1200); const bb = await viz.boundingBox(); await pg.screenshot({ path: `${shotDir}/parts_${t.toLowerCase()}_1440x900.png`, clip: { x: bb.x, y: bb.y, width: bb.width, height: Math.min(bb.height, hh - bb.y) } }); } }
-    const cv = await viz.locator(".stage canvas").boundingBox(); const sx = cv.x + cv.width * 0.3, sy = cv.y + cv.height * 0.5;
-    await pg.mouse.move(sx, sy); await pg.mouse.down(); for (let i = 1; i <= 14; i++) { await pg.mouse.move(sx + i * 14, sy - i * 6); await pg.waitForTimeout(16); } await pg.mouse.up(); await pg.waitForTimeout(900); await check("after orbit");
+    const turn = (sel, v) => sel.locator(".viewctl input").first().evaluate((i, v) => { i.value = v; i.dispatchEvent(new Event("input", { bubbles: true })); }, v);
+    for (const v of [70, -110, 180]) { await turn(viz, v); await pg.waitForTimeout(700); await check("View slider " + v); }
   }
   // GL1 §2 fuselage: the in-stage "Show a dent" button (Monocoque only) never covers the airplane or a label, and stays put when toggled
   if (w !== 1024) for (const _ of [0]) {
@@ -51,8 +51,7 @@ for (const [w, hh] of ALLW.filter(([w]) => !WANT.length || WANT.includes(w))) {
     ok(c.pressed === "true" && /DENT/.test(await fv.locator(".stage").textContent()), `${w} dent on: pressed + DENT label`); ok(a.x === c.x && a.y === c.y && a.w === c.w, `${w} dent button did not move ${JSON.stringify([a, c])}`);
     if (shotDir && (w === 1440 || w === 744)) { await pg.waitForTimeout(600); const bb = await fv.boundingBox(); await pg.screenshot({ path: `${shotDir}/dent_overlay_on_${w}x${hh}.png`, clip: { x: bb.x, y: Math.max(0, bb.y), width: bb.width, height: Math.min(bb.height, hh - Math.max(0, bb.y)) } }); }
     for (const k of ["skin", "bulk", "form"]) { const l = fv.locator(`.fus-lab[data-k="${k}"]`); if (await l.count()) { await l.click(); await pg.waitForTimeout(400); await dchk("isolated " + k, "Hide dent"); await l.click(); await pg.waitForTimeout(300); } }
-    const cv = await fv.locator(".stage canvas").boundingBox(); const sx = cv.x + cv.width * 0.5, sy = cv.y + cv.height * 0.45;
-    for (const dir of [1, -1]) { await pg.mouse.move(sx, sy); await pg.mouse.down(); for (let i = 1; i <= 14; i++) { await pg.mouse.move(sx + dir * i * 16, sy); await pg.waitForTimeout(16); } await pg.mouse.up(); await pg.waitForTimeout(1000); await dchk("after orbit " + dir, "Hide dent"); }
+    for (const v of [90, -90, 180]) { await fv.locator(".viewctl input").first().evaluate((i, v) => { i.value = v; i.dispatchEvent(new Event("input", { bubbles: true })); }, v); await pg.waitForTimeout(1000); await dchk("View slider " + v, "Hide dent"); }
     await fv.locator(".fus-dent").click(); await pg.waitForTimeout(800); const d = await dchk("off again", "Show a dent"); ok(d.pressed === "false" && !/DENT/.test(await fv.locator(".stage").textContent()), `${w} dent off: no DENT label`);
   }
   ok(!errs.length, `${w}: console errors ${errs.join("; ")}`); console.log(`${w}x${hh}: ${checks} states checked`, errs.length ? "errors" : "no errors"); await ctx.close(); }

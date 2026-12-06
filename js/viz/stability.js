@@ -14,7 +14,8 @@ const XCOL = X(FS_COL), XV = (fs) => XCOL + (X(fs) - XCOL) * 3,   // CG travel d
   YB = 4.6, XT = -16.0, YT = 4.62, ACC = 0x3b82f6;
 export function mount(host) {
   const F = frame(host, { cls: "capin stab3d", corners: { tl: "CG and stability", tr: "PHAK 5 · POH 6" } });
-  const S = planeStage(F.stage, { view: { tg: [-4.6, 4.2, 0], az: -90, el: 6, d: 46 }, orbit: true, maxFps: 30, cg: [XCOL, YB, 0], fov: 30 }); const T = S.THREE;
+  const S = planeStage(F.stage, { view: { tg: [-4.6, 4.2, 0], az: -90, el: 6, d: 46 }, orbit: false,   // a side-on seesaw: other angles add nothing
+    maxFps: 30, cg: [XCOL, YB, 0], fov: 30 }); const T = S.THREE;
   // the pivot of the seesaw: a fixed ink wedge under the center of lift (drawn just in front of the airplane), and a level line
   const ZP = -6.5, res = new T.Vector2(1, 1), mats = [];
   const fat = (pairs, o) => { const m = new LineMaterial({ color: 0xf2f1ec, linewidth: 2, transparent: true, ...o }); mats.push(m); const g = new LineSegmentsGeometry(); g.setPositions(new Float32Array(pairs.flat(2))); const l = new LineSegments2(g, m); l.renderOrder = 9; l.frustumCulled = false; S.scene.add(l); return l; };

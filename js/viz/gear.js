@@ -40,11 +40,12 @@ export function mount(host, opts = {}) {
     // CG marker and the main-wheel line
     const cy = yAt(cgX) - L0 * 0.02; C(g, cgX, cy, 7, { stroke: COL.yellow, sw: 2 }); L(g, cgX - 7, cy, cgX + 7, cy, { stroke: COL.yellow, w: 1.5 }); L(g, cgX, cy - 7, cgX, cy + 7, { stroke: COL.yellow, w: 1.5 });
     T(g, cgX, cy - 14, "CG", { size: 11, anchor: "middle", fill: COL.yellow });
-    if (DRAG && ty !== "float") { const hc = C(g, cgX, cy, 22, { fill: "rgba(0,0,0,0.001)" }); hc.style.touchAction = "none"; hc.style.cursor = "grab"; hc.setAttribute("tabindex", "0"); hc.setAttribute("role", "slider"); hc.setAttribute("aria-label", "Center of gravity position");
+    if (DRAG && ty !== "float") { const hc = C(g, cgX, cy, 22, { fill: "rgba(0,0,0,0.001)" }); hc.style.touchAction = "pan-y"; hc.style.cursor = "grab";   // sideways drag moves the CG; an up/down swipe still scrolls the page
+      hc.setAttribute("tabindex", "0"); hc.setAttribute("role", "slider"); hc.setAttribute("aria-label", "Center of gravity position");
       const toF = (cx) => Math.max(0.12, Math.min(0.62, (cx - nose) / L0));
       hc.addEventListener("pointerdown", (e) => { hc.setPointerCapture(e.pointerId); e.preventDefault(); const r = S.el.getBoundingClientRect();
-        const mv = (ev) => { cgF = toF((ev.clientX - r.left) * (W / r.width)); cgUser = true; S.redraw(); }; const up = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); };
-        window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up); });
+        const mv = (ev) => { cgF = toF((ev.clientX - r.left) * (W / r.width)); cgUser = true; S.redraw(); }; const up = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); };
+        window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up); });
       hc.addEventListener("keydown", (e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); cgF = toF(cgX + (e.key === "ArrowLeft" ? -8 : 8)); cgUser = true; S.redraw(); } }); }
     if (ty !== "float") { L(g, mainX, gy + 6, mainX, gy + 22, { stroke: ACC, w: 1.5 }); T(g, mainX, gy + 36, cgX > mainX ? "mains ahead of CG" : "mains behind CG", { size: 11, anchor: "middle", fill: cgX > mainX ? COL.red : ACC }); }
     if (DRAG && ty !== "float") { const ahead = cgX < mainX; const tw = ty === "tail";

@@ -166,7 +166,7 @@ export function systems(S, F, { cowl, animatePose, setPoseNow }) {
   };
   const sub = h("div", { class: "sys-sub" }); const subChips = chips(sub, [["wheel", "Main wheel"], ["pedals", "Rudder pedals"]], "wheel", (v) => { const p = v === "pedals"; S.setInkOpacity(p ? 0.16 : 0.38); S.setView(p ? VIEW.pedals : VIEW.brk); show(p ? ["brkLine", "pedals"] : ["brk", "brkLine"]); F.caption("Brakes", p ? "Toe brakes and master cylinders" : "Disc brakes on the main wheels"); }, { label: "Brake view" });
   const pick = (k) => { sub.hidden = k !== "brk"; S.setInkOpacity(0.5);
-    if (!k) { cowl(true); S.highlight([]); S.setView("iso"); setPoseNow(ctlPose); ctlPose = {}; animatePose({}); show([]); F.caption("Four subcomponents", "Pick a system"); F.explain("Each chip lights only that system's parts. Drag to orbit."); return; }
+    if (!k) { cowl(true); S.highlight([]); S.setView("iso"); setPoseNow(ctlPose); ctlPose = {}; animatePose({}); show([]); F.caption("Four subcomponents", "Pick a system"); F.explain("Each chip lights only that system's parts. Turn it with the View slider."); return; }
     const [name, big, hl, view, pose, text, src] = SYS[k]; cowl(k !== "elec", k === "elec"); S.highlight(hl); S.setView(view); ctlI = -1; ctlT0 = 0;
     if (pose) { setPoseNow(ctlPose); ctlPose = {}; animatePose(pose); } show(k === "elec" ? ["elec"] : k === "brk" ? ["brk", "brkLine"] : k === "ctl" ? ["ctl"] : []);
     if (k === "brk") subChips.set("wheel"); F.caption(name, big); F.explain(`${rich(text)} <span class="src">${src}</span>`); };

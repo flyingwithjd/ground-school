@@ -22,7 +22,8 @@ export function mount(host) {
   const F = frame(host, { cls: "capin aoa3d", corners: { tl: "Angle of attack", tr: "PHAK 4, 5" } });
   const still = reduced();
   const empty = (THREE) => ({ root: new THREE.Group(), parts: {}, meshes: [], pose() {} });
-  const S = planeStage(F.stage, { view: { tg: [0, 0, 0], az: 78, el: 10, d: 30 }, orbit: true, maxFps: 30, model: empty, cg: [0, 0, 0], fov: 30 }); const T = S.THREE;
+  const S = planeStage(F.stage, { view: { tg: [0, 0, 0], az: 78, el: 10, d: 30 }, orbit: false,   // a wing section is read side-on
+    maxFps: 30, model: empty, cg: [0, 0, 0], fov: 30 }); const T = S.THREE;
   const res = new T.Vector2(1, 1), mats = [];
   const lm = (o) => { const m = new LineMaterial({ color: INK, linewidth: 1.4, transparent: true, opacity: 0.6, depthWrite: false, ...o }); mats.push(m); return m; };
   const segs = (pairs, mat, parent) => { const g = new LineSegmentsGeometry(); g.setPositions(new Float32Array(pairs.flat(2))); const l = new LineSegments2(g, mat); if (mat.dashed) l.computeLineDistances(); l.frustumCulled = false; l.renderOrder = 4; parent.add(l); return l; };

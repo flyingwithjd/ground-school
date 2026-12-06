@@ -48,7 +48,7 @@ export function mount(host, opts = {}) {
   const F = frame(host, { cls: "gear3d capin", corners: { tl: TYPES ? "Landing gear" : "Landing gear · CG", tr: "" } });
   F.root.insertBefore(F.root.querySelector(":scope > .caption"), F.explainEl);   // caption under the controls: never over the model, never moves the chips
   let G = null;
-  const S = planeStage(F.stage, { view: VIEW.tri, ground: true, maxFps: 30, model: (THREE) => (G = buildGearModel(THREE)).model });
+  const S = planeStage(F.stage, { view: VIEW.tri, ground: true, viewNames: true, maxFps: 30, model: (THREE) => (G = buildGearModel(THREE)).model });
   const band = () => { const c = F.stage.querySelector(".corner.tl"); if (c) S.setTopBand(c.offsetTop + c.offsetHeight + 6); }; band(); requestAnimationFrame(band);
   let cs = "ahead", gt = "tri", yaw = 0, t0 = 0, run = false, retrCap = "", retrT0 = 0, pin = null;   // pin: a test can hold the retract animation at one frame
   const HL = { tri: ["gear"], tail: ["tgear"], retr: ["rgear"], float: ["floats"], ski: ["skis"] };

@@ -31,8 +31,9 @@ export function frame(host, { cls = "", corners = {}, caption = null, explain = 
 export const LIVE_FIRST = new Set(["aoa", "stability", "flaptypes", "prop", "mixture", "carbice", "combustion", "engine4", "magcheck", "starter", "vg", "fuellim", "fuel3d", "elecsys", "enginegauges", "icing", "icing3d", "hypoxia", "koel", "pressurization", "press3d", "cabinheat", "heat3d", "autopilot", "ap3d", "gear", "gear3d", "certs"]);
 function liveFirst(root, stage, ctrl, cap, ex) {
   const items = [...ctrl.children].filter((c) => c.classList.contains("slider") || (c.classList.contains("ctrl-row") && c.querySelector(".slider")));
-  let live = null; if (items.length) { live = h("div", { class: "ctrl ctrl-live" }); items.forEach((c) => live.append(c)); stage.after(live); }
-  if (!ctrl.children.length) ctrl.style.display = "none"; else (live || stage).after(ctrl);   // chips next, before any strip, chart or readout under the stage
+  const top = stage.nextElementSibling && stage.nextElementSibling.classList.contains("viewctl") ? stage.nextElementSibling : stage;   // the View slider stays glued to the picture
+  let live = null; if (items.length) { live = h("div", { class: "ctrl ctrl-live" }); items.forEach((c) => live.append(c)); top.after(live); }
+  if (!ctrl.children.length) ctrl.style.display = "none"; else (live || top).after(ctrl);   // chips next, before any strip, chart or readout under the stage
   if (root.classList.contains("capin")) { const m = ex.previousElementSibling; root.insertBefore(cap, m && m.classList.contains("ex-more") ? m : ex); }
 }
 // A control row that always takes its own full line in the controls bar, with a small mono label in front.

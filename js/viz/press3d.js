@@ -15,7 +15,7 @@ const tucAt = (a) => { let t = null; for (const [hh, x] of TUC) if (a >= hh) t =
 const ft = (v) => (Math.round(v / 100) * 100).toLocaleString() + " ft";
 export function mount(host) {
   const F = frame(host, { cls: "press3d capin", corners: { tl: "Pressurization (example)", tr: "PHAK 7" } });
-  const S = planeStage(F.stage, { view: { tg: [-1.2, 4.7, 0], az: -62, el: 16, d: 30 }, maxFps: 30 }), THREE = S.THREE, G = S.cueGroup;
+  const S = planeStage(F.stage, { orbit: false, view: { tg: [-1.2, 4.7, 0], az: -62, el: 16, d: 30 }, maxFps: 30 }), THREE = S.THREE, G = S.cueGroup;
   const topY = () => { const c = F.stage.querySelector(".corner.tl"), r = F.stage.querySelector(".corner.tr"); return Math.max(34, ...[c, r].filter(Boolean).map((e) => e.offsetTop + e.offsetHeight + 6)); };
   S.highlight([]); S.setInkOpacity(0.35);
   const xm = (c, op) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op, depthTest: false, depthWrite: false });

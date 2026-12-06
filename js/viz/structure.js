@@ -1,5 +1,5 @@
 // Fuselage construction in 3D: truss, monocoque, semimonocoque (PHAK FAA-H-8083-25C Ch 3; AMT Airframe FAA-H-8083-31 Ch 1).
-// A light high-wing airplane in 3/4 view (drag to turn it). The cowling, tail, gear and prop are solid context in thin ink;
+// A light high-wing airplane in 3/4 view (the View slider turns it). The cowling, tail, gear and prop are solid context in thin ink;
 // the wings are ghosted and cut off near the root so the fuselage stays the focus. Only the fuselage structure changes:
 // blue = carries the load, gray = shape / covering only. Labels sit in the four corners of the stage (never over each other)
 // with leader lines to the part they name.
@@ -8,7 +8,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { buildPlane } from "./c172-model.js?v=e0c978cd33";
 import { buildClassic } from "./classic-models.js?v=e0c978cd33";
 import { frame, chips } from "./base.js?v=e0c978cd33";
-import { orbitZone } from "./orbitzone.js?v=e0c978cd33";
+import { viewControl, sideName } from "./viewctl.js?v=e0c978cd33";
 import { h, s, reduced, clamp } from "../core/util.js?v=e0c978cd33";
 
 const ACC = 0x3b82f6, INK = 0xf2f1ec, BG = 0x0a0a0b, D = Math.PI / 180;
@@ -257,7 +257,8 @@ export function mount(host) {
   stage.__mbox = () => { let t = 1e9, b = -1e9, l = 1e9, r = -1e9; const o = [0, 0]; (MB[type] || BOX).forEach((p) => { proj(p, o); t = Math.min(t, o[1]); b = Math.max(b, o[1]); l = Math.min(l, o[0]); r = Math.max(r, o[0]); }); return [l, t, r, b]; };
 
   // ---------- camera: orbit around the fuselage, distance fitted so the whole airplane is always in frame ----------
-  const zone = orbitZone(stage, canvas); const controls = new OrbitControls(camera, zone.el); controls.enableDamping = !reduced(); controls.dampingFactor = 0.08; controls.enablePan = false; controls.enableZoom = false; controls.rotateSpeed = 0.7;
+  // OrbitControls only does the camera math here: it listens to a detached element, so the picture never takes a swipe. The View slider turns it.
+  stage.classList.add("has3d"); const controls = new OrbitControls(camera, document.createElement("div")); controls.enabled = false; controls.enableDamping = !reduced(); controls.dampingFactor = 0.08; controls.enablePan = false; controls.enableZoom = false; controls.rotateSpeed = 0.7;
   controls.minPolarAngle = 20 * D; controls.maxPolarAngle = 150 * D; controls.target.set(...VIEW.tg);
   // extremes of the visible airplane: spinner, prop tips, fin and rudder, stabilizer tips, cut wing ends, wheels
   const BOX = [V(8.1, 4.12, 0), V(7.4, 7.3, 0), V(7.4, 0.95, 0), V(7.4, 4.12, 3.17), V(7.4, 4.12, -3.17), V(-17.0, 8.9, 0), V(-18.6, 8.9, 0), V(-19.15, 5.0, 0), V(-15.0, 4.62, 5.67), V(-16.4, 4.62, 5.67), V(-17.5, 4.62, 5.67), V(-15.0, 4.62, -5.67), V(-17.5, 4.62, -5.67),
@@ -287,8 +288,11 @@ export function mount(host) {
   function kick(ms = 300) { dirty = true; until = Math.max(until, performance.now() + ms); if (!raf && alive && visible) raf = requestAnimationFrame(frameFn); }
   controls.addEventListener("change", () => kick(controls.enableDamping ? 400 : 60)); controls.addEventListener("start", () => kick(400));
   let lastW = 0;
-  function resize() { const r = stage.getBoundingClientRect(); if (!r.width || !r.height) return; zone.layout(); const c = canvas.getBoundingClientRect(); SW = c.width; SH = c.height; ox = c.left - r.left; oy = c.top - r.top; renderer.setSize(SW, SH, false); camera.aspect = SW / SH; camera.updateProjectionMatrix();
+  function resize() { const r = stage.getBoundingClientRect(); if (!r.width || !r.height) return; const c = canvas.getBoundingClientRect(); SW = c.width; SH = c.height; ox = c.left - r.left; oy = c.top - r.top; renderer.setSize(SW, SH, false); camera.aspect = SW / SH; camera.updateProjectionMatrix();
     const [az, el] = lastW ? curAngles() : [VIEW.az, VIEW.el]; fit(az, el); if (!dentBtn.hidden) dentW = dentBtn.offsetWidth; const first = !lastW; lastW = SW; if (first) draw(true); else relabel(); fitPartsRow(); kick(); }
+  const vctl = viewControl(stage, { name: (v) => sideName(VIEW.az + v), oninput: (v) => { const el = curAngles()[1] * D, d = camera.position.distanceTo(controls.target), a = (VIEW.az + v) * D, T = controls.target;
+    camera.position.set(T.x + d * Math.cos(el) * Math.cos(a), T.y + d * Math.sin(el), T.z + d * Math.cos(el) * Math.sin(a)); camera.lookAt(T); controls.update(); kick(60); } });
+  stage.__turn = (v) => vctl.set(v, true);   // test hook
   const ro = new ResizeObserver(resize); ro.observe(stage);
   const io = new IntersectionObserver((es) => { visible = es[0].isIntersecting && !document.hidden; if (visible) kick(); else { cancelAnimationFrame(raf); raf = 0; } }); io.observe(stage);
   const onVis = () => { visible = !document.hidden; if (visible) kick(); }; document.addEventListener("visibilitychange", onVis);
@@ -310,7 +314,7 @@ export function mount(host) {
     ({ truss: buildTruss, mono: () => buildMono(dent), semi: buildSemi })[type](); finish(); flushLines(); memDirty = true;
     for (const k in anchors) anchors[k].applyMatrix4(grp.matrixWorld);   // label anchors in world space
     if (animate && !reduced() && type !== "mono") { sweep = performance.now(); reveal.constant = -(XF + 0.6 + RK); } else { sweep = null; reveal.constant = 99; }
-    stage.dataset.type = type; dentUI(); relabel(); const T = TYPES[type]; F.explain(`<p>${T.text} <span class="dim">Drag the airplane to turn it.</span></p>`);
+    stage.dataset.type = type; dentUI(); relabel(); const T = TYPES[type]; F.explain(`<p>${T.text} <span class="dim">Turn it with the View slider.</span></p>`);
     isolate(null); kick(1400); }
   chips(F.ctrl, [["truss", "Truss"], ["mono", "Monocoque"], ["semi", "Semimonocoque"]], type, (v) => { if (!v) return; type = v; dent = false; makePartChips(); draw(); }, { label: "Construction type" });
   // part chips, directly under the type row; the row is rebuilt per type in a wrapper that keeps the tallest type's height (never jumps)

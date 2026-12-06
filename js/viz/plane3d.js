@@ -66,7 +66,7 @@ export function mount(host, opts = {}) {
   function showSubs(major) { const g = groups[1]; if (!g) return; const list = SUBS[major] || []; g.el.querySelectorAll(".chip").forEach((b) => (b.style.display = list.includes(b.dataset.v) ? "" : "none"));
     if (subHint) subHint.textContent = !major ? "Pick a component to see its parts" : list.length ? "" : "Tap another component to see its parts"; if (subHint) subHint.style.display = subHint.textContent ? "" : "none"; }
   const markChip = (key) => { const major = key ? PARENT[key] || key : null; if (groups[0]) groups[0].set(major); if (groups[1]) groups[1].set(PARENT[key] ? key : null); showSubs(major); };
-  const INTRO = ["Five major components", "Tap a part", "Drag to orbit. Tap a component, on the airplane or below, to light it up; its own parts then appear in the second row. Tap the same button again, or empty space, to clear it."];
+  const INTRO = ["Five major components", "Tap a part", "Turn it with the View slider. Tap a component, on the airplane or below, to light it up; its own parts then appear in the second row. Tap the same button again, or empty space, to clear it."];
   function reset() { cur = null; markChip(null); cowl(true); S.highlight([]); S.setView("iso"); animatePose({}); F.caption(INTRO[0], INTRO[1]); F.explain(INTRO[2]); }
   function select(key) { const P = PARTS[key]; if (!P) return; cur = key; markChip(key); cowl(!P.hideCowl && !P.cowlWire, P.cowlWire); S.highlight(P.hl); S.setView(P.view); animatePose(P.pose || {}); F.caption(P.group, P.name); F.explain(P.text); }
   if (mode === "explore") {
@@ -89,7 +89,7 @@ export function mount(host, opts = {}) {
       L3.forEach((l, i) => { const vx = qs[i].x - c.x, vy = qs[i].y - c.y, n = Math.hypot(vx, vy) || 1; l.t.dx = (vx / n) * 26 + (vx < 0 ? -6 : 6); l.t.dy = (vy / n) * 30 + (vy < 0 ? -8 : 8); });
       TG.place(L3.map((l, i) => ({ t: l.t, q: qs[i] })), 34); };
     S.animate(() => { place(); return false; }, { idle: true });
-    F.caption("Four seats · high wing", "Cessna 172S"); F.explain("The 172S's key facts on one view; the table below has the details. Drag to orbit.");
+    F.caption("Four seats · high wing", "Cessna 172S"); F.explain("The 172S's key facts on one view; the table below has the details. Turn it with the View slider.");
   }
   return { destroy() { S.destroy(); F.destroy(); } };
 }

@@ -1,12 +1,11 @@
 // Live, interactive version of the C172S wireframe explainer scene.
 // Thin ink lines over a solid dark body; only the named part is redrawn in the accent by a moving point of light.
 import * as THREE from "three";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { buildPlane } from "./c172-model.js?v=e0c978cd33";
-import { orbitZone } from "./orbitzone.js?v=e0c978cd33";
+import { viewControl, sideName } from "./viewctl.js?v=e0c978cd33";
 import { reduced, clamp } from "../core/util.js?v=e0c978cd33";
 const ACC = 0x3b82f6, INK = 0xf2f1ec, BG = 0x0a0a0b, D = Math.PI / 180;
 const s5 = (t) => { t = clamp(t, 0, 1); return t * t * t * (t * (t * 6 - 15) + 10); };
@@ -16,7 +15,9 @@ export const VIEWS = {
   nose: { tg: [5.5, 4, 0], az: -38, el: 16, d: 17 }, wingL: { tg: [-2, 6.4, -9], az: -130, el: 34, d: 30 }, wingR: { tg: [-2, 6.4, 9], az: 130, el: 34, d: 30 },
   gear: { tg: [0, 2.2, 0], az: -60, el: 6, d: 28 }, cabin: { tg: [-1, 5, 0], az: -70, el: 18, d: 26 }, strut: { tg: [-3, 4.6, 0], az: -18, el: -5, d: 42 } };
 // model: optional small model in the same { root, parts, meshes } format (section views, see section-models.js)
-export function planeStage(stage, { view = "iso", orbit = true, onPick = null, ortho = false, ground = false, maxFps = 64, model = null, cg = null, fov = 34 } = {}) {
+// orbit: show the View slider under the stage (true for whole-airplane and scene views). The picture itself never captures a
+// swipe or the mouse wheel, so the page always scrolls over it. viewNames: name the side you look from (airplane models).
+export function planeStage(stage, { view = "iso", orbit = true, viewNames = null, onPick = null, ortho = false, ground = false, maxFps = 64, model = null, cg = null, fov = 34 } = {}) {
   const canvas = document.createElement("canvas"); stage.prepend(canvas);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !matchMedia("(max-width: 760px)").matches, alpha: false, powerPreference: "low-power" });
   const PHONE = matchMedia("(max-width: 760px)").matches; renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));   // retina / iPad: 1.5x (+ MSAA on larger screens) looks the same as 2x and fills ~45% fewer pixels renderer.setClearColor(BG, 1); renderer.debug.checkShaderErrors = false;   // skip the synchronous shader-log readback (a stall on first draw of each program)
@@ -61,16 +62,27 @@ export function planeStage(stage, { view = "iso", orbit = true, onPick = null, o
   function tint(names) { names = [].concat(names || []); P.meshes.forEach((m) => { m.userData.mat0 ||= m.material; m.material = tintMat && names.includes(m.userData.part) ? tintMat : m.userData.mat0; }); kick(); }
   // camera state (spherical around a target), eased transitions
   const V0 = typeof view === "string" ? VIEWS[view] : view; const cs = { ...V0, tg: [...V0.tg] }; let camTw = null;
-  function applyCam() { const az = cs.az * D, el = cs.el * D; camera.position.set(cs.tg[0] + cs.d * Math.cos(el) * Math.cos(az), cs.tg[1] + cs.d * Math.sin(el), cs.tg[2] + cs.d * Math.cos(el) * Math.sin(az)); camera.lookAt(...cs.tg); if (controls) controls.target.set(...cs.tg); }
-  function setView(v, dur = 1600) { const to = typeof v === "string" ? VIEWS[v] : v; if (!to) return; if (controls) syncFromControls();
-    if (controls) controls.minDistance = Math.min(8, to.d * 0.6, cs.d * 0.6);   // close-ups (e.g. a brake caliper) sit nearer than the default orbit limit
+  // Turned views (View slider) back the camera off as needed so the whole model fits: the preset view (slider at 0) is untouched, and
+  // by 30 degrees of turn the distance has grown to the fitted one. Fit points: a sample of the visible model's vertices, cached until setView.
+  let fitPts = null; const fitCam = camera.clone(), fv = new THREE.Vector3();
+  function samplePts() { scene.updateMatrixWorld(true); const pts = []; P.root.traverse((o) => { if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return; let vis = true; for (let q = o; q; q = q.parent) if (q.visible === false) vis = false; if (!vis) return;
+      const a = o.geometry.attributes.position, st = Math.max(1, Math.floor(a.count / 60)); for (let i = 0; i < a.count; i += st) pts.push(new THREE.Vector3().fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld)); }); return pts; }
+  function fitD(az, el) { if (!fitPts) fitPts = samplePts(); if (!fitPts.length) return 0; fitCam.fov = camera.fov; fitCam.aspect = camera.aspect; fitCam.updateProjectionMatrix();
+    const fits = (d) => { fitCam.position.set(cs.tg[0] + d * Math.cos(el) * Math.cos(az), cs.tg[1] + d * Math.sin(el), cs.tg[2] + d * Math.cos(el) * Math.sin(az)); fitCam.lookAt(...cs.tg); fitCam.updateMatrixWorld();
+      return fitPts.every((p) => { fv.copy(p).project(fitCam); return Math.abs(fv.x) < 0.9 && Math.abs(fv.y) < 0.84 && fv.z < 1; }); };
+    let lo = cs.d, hi = 400; if (fits(lo)) return lo; for (let k = 0; k < 18; k++) { const m = (lo + hi) / 2; if (fits(m)) hi = m; else lo = m; } return hi; }
+  function applyCam() { const az = (cs.az + azOff) * D, el = cs.el * D; const kf = Math.min(1, Math.abs(azOff) / 30), dd = kf > 0 ? cs.d + (Math.max(cs.d, fitD(az, el)) - cs.d) * kf : cs.d;
+    camera.position.set(cs.tg[0] + dd * Math.cos(el) * Math.cos(az), cs.tg[1] + dd * Math.sin(el), cs.tg[2] + dd * Math.cos(el) * Math.sin(az)); camera.lookAt(...cs.tg); if (controls) controls.target.set(...cs.tg); }
+  function setView(v, dur = 1600) { const to = typeof v === "string" ? VIEWS[v] : v; if (!to) return;
+    // a new preset (a part, a step: dur > 1) folds the slider turn into the camera and re-centres the slider; an instant refit (resize) keeps the turn
+    fitPts = null; if (azOff && dur > 1) { cs.d = camera.position.distanceTo(new THREE.Vector3(...cs.tg)); cs.az += azOff; azOff = 0; if (vctl) vctl.set(0); }
     const from = { ...cs, tg: [...cs.tg] }; let daz = to.az - from.az; while (daz > 180) daz -= 360; while (daz < -180) daz += 360;
     const f0 = camera.fov, f1 = to.fov || fov;   // optional narrower lens for flat, profile-like side views
-    const t0 = performance.now(), dd = reduced() ? 1 : dur; camTw = (now) => { const k = s5((now - t0) / dd); cs.az = from.az + daz * k; cs.el = from.el + (to.el - from.el) * k; cs.d = Math.exp(Math.log(from.d) + (Math.log(to.d) - Math.log(from.d)) * k); cs.tg = from.tg.map((x, i) => x + (to.tg[i] - x) * k); if (f0 !== f1) { camera.fov = f0 + (f1 - f0) * k; camera.updateProjectionMatrix(); } applyCam(); if (k >= 1) { camTw = null; if (controls) controls.minDistance = Math.min(8, to.d * 0.6); } }; kick(); }
-  let controls = null; const zone = orbit ? orbitZone(stage, canvas) : null; const hit = zone ? zone.el : canvas;   // hit: the element that takes the drag and taps
-  function syncFromControls() { const o = camera.position.clone().sub(controls.target); cs.d = o.length(); cs.el = Math.asin(clamp(o.y / cs.d, -1, 1)) / D; cs.az = Math.atan2(o.z, o.x) / D; cs.tg = controls.target.toArray(); }
-  if (orbit) { controls = new OrbitControls(camera, hit); controls.enableDamping = true; controls.dampingFactor = 0.08; controls.enablePan = false; controls.minDistance = 8; controls.maxDistance = 240; controls.rotateSpeed = 0.6; controls.zoomSpeed = 0.6;
-    controls.addEventListener("start", () => { camTw = null; kick(); }); controls.addEventListener("change", kick); }
+    const t0 = performance.now(), dd = reduced() ? 1 : dur; camTw = (now) => { const k = s5((now - t0) / dd); cs.az = from.az + daz * k; cs.el = from.el + (to.el - from.el) * k; cs.d = Math.exp(Math.log(from.d) + (Math.log(to.d) - Math.log(from.d)) * k); cs.tg = from.tg.map((x, i) => x + (to.tg[i] - x) * k); if (f0 !== f1) { camera.fov = f0 + (f1 - f0) * k; camera.updateProjectionMatrix(); } applyCam(); if (k >= 1) { camTw = null; if (vctl) vctl.refresh(); } }; kick(); }
+  const controls = null, zone = null, hit = canvas;   // taps on the canvas still pick parts; drags and swipes scroll the page
+  let azOff = 0; const names = viewNames ?? !model;
+  const vctl = orbit && stage.parentElement ? viewControl(stage, { name: names ? (v) => sideName(cs.az + v) : null, oninput: (v) => { azOff = v; applyCam(); kick(); } }) : null;
+  if (orbit) stage.classList.add("has3d");
   applyCam();
   // attitude (deg) and control surface pose (deg)
   const att = { pitch: 0, bank: 0, yaw: 0 }; let poseA = {};
@@ -105,7 +117,7 @@ export function planeStage(stage, { view = "iso", orbit = true, onPick = null, o
   // frame directly. A 50 ms idleUntil window used to die after one hitch or a slow 30 fps frame, which froze swerve, fuel flow, and similar animations.
   function loop(now) { raf = 0; if (!alive || !visible || !pageVisible) return; if (now - lastDraw < MIN_DT && visible) { raf = requestAnimationFrame(loop); return; } lastDraw = now; inLoop = true; let keepGoing = false;
     try {
-      if (camTw) camTw(now); if (camTw) keepGoing = true; if (controls) controls.update();
+      if (camTw) camTw(now); if (camTw) keepGoing = true;
       if (extra) { quiet = extraIdle; let more = false; try { more = extra(now); } finally { quiet = false; }
         if (!extraIdle || more) keepGoing = true; }
       lights.forEach((l) => (l.visible = false));
@@ -154,9 +166,9 @@ export function planeStage(stage, { view = "iso", orbit = true, onPick = null, o
         ln.set([p0, b.clone().addScaledVector(dv, -h * 0.85).toArray()]); cone.scale.setScalar(h / hd); cone.quaternion.setFromUnitVectors(UPV, dv); cone.position.copy(b).addScaledVector(dv, -h / 2); kick(); },
       set opacity(o) { op = o; ln.opacity = o; hm.opacity = o; cone.visible = vis && o > 0.004; }, set visible(v) { vis = v; ln.visible = v && op > 0.004; cone.visible = v && op > 0.004; kick(); } };
   }
-  return { THREE, P, scene, camera, renderer, pivot, CG, highlight, focus, tint, setView, setAttitude, pose, project, kick, setTopBand, parts: Object.keys(P.parts), inkLines, cueLine, cueArrow, cueGroup: cueG,
+  return { THREE, P, scene, camera, renderer, pivot, CG, viewCtl: vctl, viewTurn: () => azOff, highlight, focus, tint, setView, setAttitude, pose, project, kick, setTopBand, parts: Object.keys(P.parts), inkLines, cueLine, cueArrow, cueGroup: cueG,
     animate(fn, { idle = false } = {}) { extra = fn; extraIdle = idle; kick(); }, setFlow, flowPhase: () => flowPhase, setInkOpacity(o) { inkMat.opacity = o; kick(); },
-    destroy() { alive = false; document.removeEventListener("visibilitychange", onVis); cancelAnimationFrame(raf); raf = 0; ro.disconnect(); io.disconnect(); controls && controls.dispose();
+    destroy() { alive = false; document.removeEventListener("visibilitychange", onVis); cancelAnimationFrame(raf); raf = 0; ro.disconnect(); io.disconnect(); vctl && vctl.el.remove();
       // Dispose GPU resources as well as the renderer; shared geometries/materials are released just once.
       const geometries = new Set(), materials = new Set(), textures = new Set();
       scene.traverse((o) => { if (o.geometry) geometries.add(o.geometry); for (const m of [].concat(o.material || [])) materials.add(m); });

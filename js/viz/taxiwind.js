@@ -50,7 +50,7 @@ export function mount(host, { start = "hl" } = {}) {
   // layout like the flight-controls visual: title band, then the yoke beside the stage (below it on phones), then the wind picker and the result line
   const title = h("div", { class: "tf-title" }), tName = h("span", {}), tSub = h("span", { class: "tf-sub" }, "AFH Fig 2-15"); title.append(tName, tSub);
   const body = h("div", { class: "pf-body" }), col = h("div", { class: "pf-ctl" }), chain = h("p", { class: "tf-chain", "aria-live": "polite" });
-  F.root.insertBefore(title, F.stage); F.root.insertBefore(body, F.stage); body.append(col, F.stage); F.ctrl.after(chain);
+  F.root.insertBefore(title, F.stage); F.root.insertBefore(body, F.stage); body.append(col, F.stage); F.ctrl.after(chain); if (S.viewCtl) F.stage.after(S.viewCtl.el);   // the View slider stays right under the picture (see .pf-body > .viewctl)
   const yoke = yokeView(col);
   // fixed camera: from behind and a little left and above, so left is left and both ailerons and the elevator read clearly; orbit stays free
   const view = () => { const r = F.stage.getBoundingClientRect(), asp = r.width / Math.max(1, r.height); return { tg: [-5, 4.2, 0], az: -168, el: 24, d: clamp(78 / Math.min(1.5, Math.max(0.75, asp)), 52, 104) }; };

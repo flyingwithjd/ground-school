@@ -43,7 +43,7 @@ export const STATIONS = [
 ];
 export function mount(host) {
   const F = frame(host, { cls: "walk capin p3cap", corners: { tl: "Walkaround · POH order", tr: "" } });
-  const S = planeStage(F.stage, { view: "iso", maxFps: 30 });
+  const S = planeStage(F.stage, { view: "iso", orbit: false, maxFps: 30 });   // the six station buttons are its views
   const band = () => { const c = F.stage.querySelector(".corner.tl"); if (c) S.setTopBand(c.offsetTop + c.offsetHeight + 6); }; band(); requestAnimationFrame(band);   // corner labels never sit over the model
   const mark = h("div", { class: "wk-mark", "aria-hidden": "true" }); F.stage.append(mark);
   let si = 0, fi = 0, answered = false, right = 0, tries = 0;

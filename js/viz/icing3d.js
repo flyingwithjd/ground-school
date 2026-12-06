@@ -27,7 +27,7 @@ const LE = (a) => { const o = Math.min(1, Math.max(0, (a - 7.5) / 10.54)); retur
 export function mount(host) {
   const F = frame(host, { cls: "icing3d capin", corners: { tl: "Anti-ice and deice", tr: "PHAK 7" } });
   // Side-front view of the mid-span leading edge and the short L-shaped pitot under the left wing; high enough to see runback ice
-  const S = planeStage(F.stage, { view: { tg: [0.85, 6.35, -9.0], az: -72, el: 8, d: 11.5 }, maxFps: 30 }), THREE = S.THREE, G = S.cueGroup;
+  const S = planeStage(F.stage, { orbit: false, view: { tg: [0.85, 6.35, -9.0], az: -72, el: 8, d: 11.5 }, maxFps: 30 }), THREE = S.THREE, G = S.cueGroup;
   const topY = () => { const c = F.stage.querySelector(".corner.tl"), r = F.stage.querySelector(".corner.tr"); return Math.max(34, ...[c, r].filter(Boolean).map((e) => e.offsetTop + e.offsetHeight + 6)); };
   const band = () => S.setTopBand(topY()); band(); requestAnimationFrame(band);
   S.highlight([]);
