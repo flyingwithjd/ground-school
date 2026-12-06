@@ -22,12 +22,15 @@ export function frame(host, { cls = "", corners = {}, caption = null, explain = 
     requestAnimationFrame(() => { if (ex.classList.contains("open")) return; more.style.display = ex.scrollHeight > ex.clientHeight + 2 ? "" : "none"; }); }
   if (caption) api.caption(caption[0], caption[1]); api.explain(explain);
   if (!ctrl.childNodes.length) queueMicrotask(() => { if (!ctrl.childNodes.length) ctrl.style.display = "none"; });
-  const vt = host.closest && host.closest("[data-viz]"); if (vt && LIVE_FIRST.has(vt.dataset.viz)) { root.classList.add("slfirst"); queueMicrotask(() => liveFirst(root, stage, ctrl, cap, ex)); }
+  const vt = host.closest && host.closest("[data-viz]"); if (vt && PHONE_FIT.has(vt.dataset.viz)) root.classList.add("pfit");   // phones: compact control grid, picture first, text last (see .pfit in app.css)
+  if (vt && LIVE_FIRST.has(vt.dataset.viz)) { root.classList.add("slfirst"); queueMicrotask(() => liveFirst(root, stage, ctrl, cap, ex)); }
   return api;
 }
 // Play-while-you-watch layout (GL2 systems visuals): the live sliders sit directly under the stage so the visual and every
 // slider fit on one phone screen; then the option chips (compact, wrapping rows), then any strip, chart or readout drawn
 // under the stage, and the headline last. Runs once after mount, when the controls exist; nothing moves afterwards.
+// Visuals laid out for one phone screen (picture, controls, then text). Add a visual here once its phone layout is checked (PHONEFIT_PROGRESS.md).
+export const PHONE_FIT = new Set(["holdmarks", "wb", "pitotstatic", "vspeeds", "perf", "vfrmins", "fus3d", "groundref", "enggauges", "vg", "mixture", "xwind", "elec3d", "densalt"]);
 export const LIVE_FIRST = new Set(["aoa", "stability", "flaptypes", "prop", "mixture", "carbice", "combustion", "engine4", "magcheck", "starter", "vg", "fuellim", "fuel3d", "elecsys", "enginegauges", "icing", "icing3d", "hypoxia", "koel", "pressurization", "press3d", "cabinheat", "heat3d", "autopilot", "ap3d", "gear", "gear3d", "certs"]);
 function liveFirst(root, stage, ctrl, cap, ex) {
   const items = [...ctrl.children].filter((c) => c.classList.contains("slider") || (c.classList.contains("ctrl-row") && c.querySelector(".slider")));

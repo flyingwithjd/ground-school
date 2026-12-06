@@ -1376,3 +1376,14 @@ a.tool-row > span:first-child { min-width: 0; }
 }
 
 .viz .stage.has3d canvas { touch-action: pan-y pinch-zoom; }
+
+/* Phone fit (<=600px): the picture, then its controls as a compact two-column grid of 44px+ buttons, then the caption and text.
+   Applied to visuals listed in PHONE_FIT (base.js). iPad and desktop are untouched. */
+@media (max-width: 600px) {
+  .viz.pfit { display: flex; flex-direction: column; }
+  .viz.pfit > .stage { order: 0; } .viz.pfit > .viewctl { order: 1; } .viz.pfit > .ctrl-live { order: 2; } .viz.pfit > .ctrl { order: 3; }
+  .viz.pfit > .caption { order: 5; } .viz.pfit > .ex-more { order: 6; } .viz.pfit > .explain { order: 7; } .viz.pfit > *:not(.stage):not(.viewctl):not(.ctrl-live):not(.ctrl):not(.caption):not(.ex-more):not(.explain) { order: 4; }
+  .viz.pfit .ctrl { padding: 10px 12px 12px; gap: 8px; }
+  .viz.pfit .ctrl .chips, .viz.pfit .ctrl-row .chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; width: 100%; flex: 1 1 100%; }
+  .viz.pfit .ctrl .chip { min-height: 44px; padding: 6px 8px; white-space: normal; line-height: 1.15; text-align: center; justify-content: center; font-size: 13px; }
+}
