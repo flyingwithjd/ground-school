@@ -1420,3 +1420,11 @@ a.tool-row > span:first-child { min-width: 0; }
   .viz.pfit.elec3d .stage { aspect-ratio: 4 / 3; }
   .viz.pfit.elec3d .el-g { max-width: 250px; }
 }
+
+/* Phone text floor (<=600px): HTML text inside visuals is never under 11px (t95u). tests/text-size.mjs checks it. */
+@media (max-width: 600px) {
+  .viz .corner, .viz .caption .label, .viz .readout span, .viz .slider label, .viz .ctrl .slider label, .viz.slfirst > .ctrl-live .slider label, .viz .ctrl-row > .ctrl-lab, .viz.slfirst > .ctrl:not(.ctrl-live) .ctrl-row > .ctrl-lab,
+  .tw .ctrl .ctrl-lab, .tw .tw-inset .pf-lab, .pf-lab, .viz.fus3d .fus-lab, .t3-tag, .t3-tag.tight, .t3-tag.before, .forces3d .f3-asi span, .forces3d .f3-asi em, .viz.vspd .vs-dl dt, .viz.instp .ip-name, .viz.instp.ipx .ip-name,
+  .viz.segc .seg-ro span, .viz.segc .seg-lab, .viz .ps-altw .label, .fr-cmp thead th, .fr-cmp tbody th, .sf-pc, .sf-phases.n5 .sf-pc, .fr3-tag, .viz .lab, .viz .tag { font-size: 11px !important; letter-spacing: .08em !important; }
+  .viz.pfit:not(.slfirst) .ctrl .slider { grid-template-columns: 112px minmax(0, 1fr) 64px; }
+}
