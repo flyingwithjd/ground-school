@@ -1383,7 +1383,10 @@ a.tool-row > span:first-child { min-width: 0; }
   .viz.pfit { display: flex; flex-direction: column; }
   .viz.pfit > .stage { order: 0; } .viz.pfit > .viewctl { order: 1; } .viz.pfit > .ctrl-live { order: 2; } .viz.pfit > .ctrl { order: 3; }
   .viz.pfit > .caption { order: 5; } .viz.pfit > .ex-more { order: 6; } .viz.pfit > .explain { order: 7; } .viz.pfit > *:not(.stage):not(.viewctl):not(.ctrl-live):not(.ctrl):not(.caption):not(.ex-more):not(.explain) { order: 4; }
-  .viz.pfit .ctrl { padding: 10px 12px 12px; gap: 8px; }
-  .viz.pfit .ctrl .chips, .viz.pfit .ctrl-row .chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; width: 100%; flex: 1 1 100%; }
-  .viz.pfit .ctrl .chip { min-height: 44px; padding: 6px 8px; white-space: normal; line-height: 1.15; text-align: center; justify-content: center; font-size: 13px; }
+  .viz.pfit:not(.slfirst) .ctrl { padding: 10px 12px 12px; gap: 4px 8px; }
+  .viz.pfit:not(.slfirst) .ctrl .slider { min-height: 44px; flex: 1 1 100%; }
+  .viz.hm .stage { aspect-ratio: 16 / 9; }
+  .viz.pfit.xtall .stage { aspect-ratio: auto; height: min(360px, calc(100vh - 400px)); max-height: none; }
+  .viz.pfit:not(.slfirst) .ctrl .chips, .viz.pfit:not(.slfirst) .ctrl-row .chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; width: 100%; flex: 1 1 100%; }
+  .viz.pfit:not(.slfirst) .ctrl .chip { min-height: 44px; padding: 6px 8px; white-space: normal; line-height: 1.15; text-align: center; justify-content: center; font-size: 13px; }
 }

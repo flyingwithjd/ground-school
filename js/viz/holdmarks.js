@@ -17,7 +17,7 @@ const INFO = {
   hs: ["Hot spot", "Heightened attention", "A location on an airport movement area with a history or potential risk of collision or runway incursion, where pilots and drivers need extra attention. Hot spots are shown on the airport diagram as circles or ellipses labeled HS 1, HS 2 and so on, and described in the Chart Supplement. This airport is fictional. <span class=\"src\">FAA Runway Safety: Hot Spots; Chart Supplement</span>"],
 };
 export function mount(host) {
-  const F = frame(host, { cls: "capin", corners: { tl: "Taxiway & hold markings · schematic", tr: "AIM 2-3-4 to 2-3-6" } });
+  const F = frame(host, { cls: "capin hm", corners: { tl: "Taxiway & hold markings · schematic", tr: "AIM 2-3-4 to 2-3-6" } });
   const el = svg(F.stage, "0 0 1600 900"); const g = s("g", {}, el), G = {}, mk = (k) => (G[k] = s("g", { class: "tap", role: "button", tabindex: 0, "aria-label": INFO[k][0] }, g));
   const L = (p, x1, y1, x2, y2, dash, w = 4) => s("line", { x1, y1, x2, y2, stroke: Y, "stroke-width": w, "data-ink": Y, ...(dash ? { "stroke-dasharray": dash } : {}) }, p);
   const hit = (p, x, y, w, h) => s("rect", { x, y, width: w, height: h, fill: "transparent" }, p);
