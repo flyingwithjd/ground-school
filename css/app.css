@@ -516,6 +516,24 @@ svg text:not([font-family]) { font-family: var(--mono); }
 .viz.pf .stage{aspect-ratio:4/3.2;max-height:none}
 .tw-ytxt{font-size:14px;line-height:1.4;color:var(--ink2);text-align:center;min-height:4.2em;max-width:220px}
 .tw-yoke{pointer-events:none}
+.tw-yshort{display:none}.tw-ycol{display:contents}
+/* taxi wind on phones: picture, View slider, a compact 3x2 wind grid, then the text; the yoke is a small inset inside the picture */
+@media(max-width:600px){
+  .viz.tw .stage{aspect-ratio:auto;height:clamp(230px,calc(100vh - 362px),340px);max-height:none}
+  .tw .tf-sub{display:none}.tw .tf-title{padding:12px 16px 8px}.tw .tf-title>span:first-child{min-height:0;font-size:22px}
+  .tw .pf-ctl:empty{display:none}
+  .tw .pf-item.tw-inset{position:absolute;left:8px;bottom:8px;z-index:3;width:auto;max-width:62%;flex-direction:row;align-items:center;gap:8px;padding:5px 10px 5px 5px;background:rgba(10,10,11,.86);border:1px solid var(--line2);border-radius:12px;pointer-events:none;user-select:none;-webkit-user-select:none}
+  .tw .tw-inset .tw-yoke{width:58px;flex:none}
+  .tw .tw-inset .tw-ycol{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .tw .tw-inset .pf-lab{font-size:9.5px;line-height:1.2}
+  .tw .tw-inset .tw-ytxt{display:none}
+  .tw .tw-inset .tw-yshort{display:block;font-size:12px;line-height:1.25;color:var(--ink);text-align:left}
+  .tw .ctrl{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:6px;align-items:stretch;padding:10px 12px 12px}
+  .tw .ctrl .ctrl-row,.tw .ctrl .chips{display:contents}
+  .tw .ctrl .ctrl-lab{flex:none;align-self:center;min-width:0;font-size:9.5px;letter-spacing:.1em;margin:0 4px 0 2px;color:var(--ink2)}
+  .tw .ctrl .chip{min-height:44px;justify-content:center;padding:0 4px;white-space:nowrap;font-size:14px}
+  .tw .tf-chain{padding-top:12px;min-height:0;font-size:15px}
+}
 @media(max-width:600px){.tw .tf-title{flex-direction:column;align-items:flex-start;gap:8px}.tw .tf-title>span:first-child{display:block;min-height:2.2em}}
 @media (min-width:701px){
   .pf-body{grid-template-columns:clamp(200px,24%,250px) minmax(0,1fr)}

@@ -13,17 +13,17 @@ const SRC = "AFH Ch 2, pp 2-19–2-20, Fig 2-15 (nosewheel airplane)";
 const terms = (html) => rich(html.replace(/\b(upwind|downwind|ailerons|aileron|elevator|yoke|headwind|tailwind|tailwheel|nosewheel|prop blast)\b/gi,
   (t) => `[[${t}|${({ aileron: "Ailerons", tailwheel: "Conventional gear", nosewheel: "Tricycle gear", "prop blast": "Propeller slipstream" })[t.toLowerCase()] || t}]]`));
 export const CASES = {
-  hl: { a: -45, name: "Left quartering headwind", ail: -1, elev: 0, yoke: "Turned left, toward the wind", surf: "Left aileron up, right aileron down · elevator neutral",
+  hl: { a: -45, name: "Left quartering headwind", ail: -1, elev: 0, short: "Left, toward wind", yoke: "Turned left, toward the wind", surf: "Left aileron up, right aileron down · elevator neutral",
     why: "Wind from ahead and to the left tends to lift the <b>left</b> wing. With the left aileron <b>up</b>, the wind has less to lift; the right aileron goes down at the same time, adding a little lift and drag on the right wing, which also resists the left wing rising. In a nosewheel airplane the elevator stays <b>neutral</b>." },
-  head: { a: 0, name: "Headwind", ail: 0, elev: 0, yoke: "Centered", surf: "Ailerons neutral · elevator neutral",
+  head: { a: 0, name: "Headwind", ail: 0, elev: 0, short: "Centered", yoke: "Centered", surf: "Ailerons neutral · elevator neutral",
     why: "Straight down the nose, neither wing is upwind, so the ailerons stay <b>neutral</b>. A strong headwind or prop blast lifts the tail surfaces; in a nosewheel airplane the AFH says hold the elevator <b>neutral</b>. (A tailwheel airplane holds it full aft, unless a very strong headwind calls for a position closer to neutral.)" },
-  hr: { a: 45, name: "Right quartering headwind", ail: 1, elev: 0, yoke: "Turned right, toward the wind", surf: "Right aileron up, left aileron down · elevator neutral",
+  hr: { a: 45, name: "Right quartering headwind", ail: 1, elev: 0, short: "Right, toward wind", yoke: "Turned right, toward the wind", surf: "Right aileron up, left aileron down · elevator neutral",
     why: "The mirror image: wind from ahead and to the right tends to lift the <b>right</b> wing, so turn toward it. Right aileron <b>up</b>, left aileron down, elevator <b>neutral</b>." },
-  tl: { a: -135, name: "Left quartering tailwind", ail: 1, elev: 1, yoke: "Turned right, away from the wind, and pushed forward", surf: "Left aileron down, right aileron up · elevator down",
+  tl: { a: -135, name: "Left quartering tailwind", ail: 1, elev: 1, short: "Right, away, forward", yoke: "Turned right, away from the wind, and pushed forward", surf: "Left aileron down, right aileron up · elevator down",
     why: "Wind from behind and to the left can get under the tail and the left wing and nose the airplane over. Hold the <b>left (upwind) aileron down</b> and the <b>elevator down</b>: yoke forward and turned away from the wind." },
-  tail: { a: 180, name: "Tailwind", ail: 0, elev: 1, yoke: "Centered, pushed forward", surf: "Ailerons neutral · elevator down",
+  tail: { a: 180, name: "Tailwind", ail: 0, elev: 1, short: "Centered, forward", yoke: "Centered, pushed forward", surf: "Ailerons neutral · elevator down",
     why: "Both tailwind quarters in the AFH figure call for <b>elevator down</b>, to reduce the tendency of wind to get under the tail. With the wind dead astern neither wing is upwind, so the ailerons stay <b>neutral</b>. Downwind you need little power; keep it low rather than riding the brakes." },
-  tr: { a: 135, name: "Right quartering tailwind", ail: -1, elev: 1, yoke: "Turned left, away from the wind, and pushed forward", surf: "Right aileron down, left aileron up · elevator down",
+  tr: { a: 135, name: "Right quartering tailwind", ail: -1, elev: 1, short: "Left, away, forward", yoke: "Turned left, away from the wind, and pushed forward", surf: "Right aileron down, left aileron up · elevator down",
     why: "The mirror image: wind from behind and to the right. Hold the <b>right (upwind) aileron down</b> and the <b>elevator down</b>: yoke forward and turned away from the wind." },
 };
 // A 172 yoke seen from the left seat, for display only: turn = aileron input, smaller and higher = pushed forward.
@@ -37,12 +37,13 @@ function yokeView(parent) {
   const horns = s("path", { d: "M-78,-36 Q-86,4 -58,10 L58,10 Q86,4 78,-36", fill: "none", stroke: INKC + ".82)", "stroke-width": 15, "stroke-linecap": "round", "stroke-linejoin": "round" }, g);
   s("rect", { x: -24, y: -6, width: 48, height: 26, rx: 8, fill: "#16171a", stroke: INKC + ".55)", "stroke-width": 1.5 }, g);
   s("circle", { cx: 0, cy: 7, r: 4.5, fill: ACCC }, g);
-  const lab = h("span", { class: "pf-lab" }, "Yoke"), txt = h("span", { class: "tw-ytxt", "aria-live": "polite" });
-  parent.append(h("div", { class: "pf-item" }, box, lab, txt));
+  const lab = h("span", { class: "pf-lab" }, "Yoke"), txt = h("span", { class: "tw-ytxt", "aria-live": "polite" }), sh = h("span", { class: "tw-yshort", "aria-hidden": "true" });
+  const item = h("div", { class: "pf-item" }, box, h("span", { class: "tw-ycol" }, lab, txt, sh));
+  parent.append(item);
   // x: -1 left .. 1 right; y: -1 pushed forward .. 1 pulled back
   return { set(x, y) { const sc = 1 + 0.16 * y, hy = cy + 16 * y; g.setAttribute("transform", `translate(${cx},${hy}) rotate(${x * 40}) scale(${sc})`); shaft.setAttribute("height", Math.max(4, hy - 26)); shaft.setAttribute("width", 18 * sc); shaft.setAttribute("x", cx - 9 * sc);
       horns.setAttribute("stroke", Math.abs(x) > 0.05 || Math.abs(y) > 0.05 ? ACCC : INKC + ".82)"); },
-    text(t) { txt.textContent = t; } };
+    item, text(t, short) { txt.textContent = t; sh.textContent = short || t; } };
 }
 export function mount(host, { start = "hl" } = {}) {
   const F = frame(host, { cls: "tall tf pf tw" });
@@ -52,6 +53,9 @@ export function mount(host, { start = "hl" } = {}) {
   const body = h("div", { class: "pf-body" }), col = h("div", { class: "pf-ctl" }), chain = h("p", { class: "tf-chain", "aria-live": "polite" });
   F.root.insertBefore(title, F.stage); F.root.insertBefore(body, F.stage); body.append(col, F.stage); F.ctrl.after(chain); if (S.viewCtl) F.stage.after(S.viewCtl.el);   // the View slider stays right under the picture (see .pf-body > .viewctl)
   const yoke = yokeView(col);
+  // Phones: the yoke readout becomes a small inset in the corner of the 3D view (not a panel of its own), so the picture, the View slider and the wind buttons fit on one screen.
+  const mq = matchMedia("(max-width: 600px)"), place = () => { (mq.matches ? F.stage : col).append(yoke.item); yoke.item.classList.toggle("tw-inset", mq.matches); };
+  place(); mq.addEventListener("change", place); F.on(() => mq.removeEventListener("change", place));
   // fixed camera: from behind and a little left and above, so left is left and both ailerons and the elevator read clearly; orbit stays free
   const view = () => { const r = F.stage.getBoundingClientRect(), asp = r.width / Math.max(1, r.height); return { tg: [-5, 4.2, 0], az: -168, el: 24, d: clamp(78 / Math.min(1.5, Math.max(0.75, asp)), 52, 104) }; };
   queueMicrotask(() => S.setView(view(), 1));
@@ -106,7 +110,7 @@ export function mount(host, { start = "hl" } = {}) {
   const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
   const apply = () => { S.pose({ ail: v.ail * AIL, elev: v.elev * ELEV }); yoke.set(v.ail, -v.elev);  };
   function pick(key) { const K = CASES[key]; if (!K) return; cur = key; rowH.set(key in { hl: 1, head: 1, hr: 1 } ? key : null); rowT.set(key in { tl: 1, tail: 1, tr: 1 } ? key : null);
-    tName.textContent = K.name; yoke.text(K.yoke); chain.textContent = K.surf;
+    tName.textContent = K.name; yoke.text(K.yoke, K.short); chain.textContent = K.surf;
     F.explain(terms(K.why) + ` Confirm with your ${rich("[[CFI]]")} and your airplane's ${rich("[[POH]]")}. <span class="src">${SRC}. Surface movement exaggerated for clarity; wind streaks are an illustration.</span>`);
     const lit = [K.ail && "ailerons", K.elev && "elevator"].filter(Boolean);
     if (first) { S.highlight(lit); first = false; } else S.focus(lit); S.tint(lit);
@@ -119,8 +123,9 @@ export function mount(host, { start = "hl" } = {}) {
     S.setFlow(true, updateWind);
     if (a0 === a1 && from.op > 0.99) { v.op = 1; } }
   const r1 = row(F.ctrl, "Headwind"), r2 = row(F.ctrl, "Tailwind");
-  const rowH = chips(r1, [["hl", "From the left"], ["head", "Straight ahead"], ["hr", "From the right"]], null, (k) => pick(k), { label: "Headwind" });
-  const rowT = chips(r2, [["tl", "From the left"], ["tail", "Straight behind"], ["tr", "From the right"]], null, (k) => pick(k), { label: "Tailwind" });
+  const rowH = chips(r1, [["hl", "From left"], ["head", "Ahead"], ["hr", "From right"]], null, (k) => pick(k), { label: "Headwind" });
+  const rowT = chips(r2, [["tl", "From left"], ["tail", "Behind"], ["tr", "From right"]], null, (k) => pick(k), { label: "Tailwind" });
+  for (const [rw, nm, c] of [[rowH, "Headwind", ["from the left", "straight ahead", "from the right"]], [rowT, "Tailwind", ["from the left", "straight behind", "from the right"]]]) [...rw.el.children].forEach((b, i) => b.setAttribute("aria-label", `${nm} ${c[i]}`));
   // Read-only diagnostics used by the regression test (actual posed mesh transforms, not just the requested input).
   F.stage.__taxi = () => {
     const quat = (part) => S.P.parts[part].subs.map((p) => p.obj.parent.quaternion.toArray());
@@ -128,7 +133,7 @@ export function mount(host, { start = "hl" } = {}) {
     S.P.meshes.filter(m=>m.visible).forEach(m => { const a = m.geometry.attributes.position; if (!a) return; for (let i=0;i<a.count;i++) { pt.fromBufferAttribute(a,i).applyMatrix4(m.matrixWorld); pts.push(S.project(pt.toArray(),false)); } });
     return { cur, ...v, dir, quats: { ailerons: quat("ailerons"), elevator: quat("elevator") },
       bounds: [Math.min(...pts.map(p=>p.x)),Math.min(...pts.map(p=>p.y)),Math.max(...pts.map(p=>p.x)),Math.max(...pts.map(p=>p.y))],
-      windTick, ribbons: N, camera: S.camera.position.toArray(), frames: S.renderer.info.render.frame, memory: { ...S.renderer.info.memory } };
+      pts: pts.filter((_, i) => i % 5 === 0), windTick, ribbons: N, camera: S.camera.position.toArray(), frames: S.renderer.info.render.frame, memory: { ...S.renderer.info.memory } };
   };
   pick(start);
   // Read-only camera controls for angle/visibility regression, not an extra render loop.
