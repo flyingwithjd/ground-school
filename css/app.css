@@ -534,7 +534,7 @@ svg text:not([font-family]) { font-family: var(--mono); }
   .tw .ctrl .chip{min-height:44px;justify-content:center;padding:0 4px;white-space:nowrap;font-size:14px}
   .tw .tf-chain{padding-top:12px;min-height:0;font-size:15px}
 }
-@media(max-width:600px){.tw .tf-title{flex-direction:column;align-items:flex-start;gap:8px}.tw .tf-title>span:first-child{display:block;min-height:2.2em}}
+@media(max-width:600px){.tw .tf-title{flex-direction:column;align-items:flex-start;gap:8px}.tw .tf-title>span:first-child{display:block;min-height:0}}
 @media (min-width:701px){
   .pf-body{grid-template-columns:clamp(200px,24%,250px) minmax(0,1fr)}
   .pf-ctl{order:0;flex-direction:column;align-items:stretch;justify-content:center;gap:22px;padding:18px 16px;border-right:1px solid var(--line)}
