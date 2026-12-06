@@ -1,11 +1,11 @@
 // 3D part explorer and feature tour for the C172S wireframe.
-import { frame, chips } from "./base.js?v=4daa9a03c0";
-import { planeStage } from "./planestage.js?v=4daa9a03c0";
-import { h, reduced } from "../core/util.js?v=4daa9a03c0";
-import { mount as taxiWind } from "./taxiwind.js?v=4daa9a03c0";
-import { mount as walkaround } from "./walkaround.js?v=4daa9a03c0";
-import { systems } from "./systems3d.js?v=4daa9a03c0";
-import { tags3d } from "./tags3d.js?v=4daa9a03c0";
+import { frame, chips } from "./base.js?v=1eb1ae539b";
+import { planeStage } from "./planestage.js?v=1eb1ae539b";
+import { h, reduced } from "../core/util.js?v=1eb1ae539b";
+import { mount as taxiWind } from "./taxiwind.js?v=1eb1ae539b";
+import { mount as walkaround } from "./walkaround.js?v=1eb1ae539b";
+import { systems } from "./systems3d.js?v=1eb1ae539b";
+import { tags3d } from "./tags3d.js?v=1eb1ae539b";
 // Pose sign conventions (model): ail>0 rolls right, elev<0 = trailing edge up (nose up), rud>0 = right rudder, steer>0 = nose wheel left.
 const PARTS = {
   fuselage: { name: "Fuselage", group: "Major component", hl: ["fuselage", "fairing"], view: "iso", text: "The central body. Carries crew, passengers and cargo, and joins the wings and tail. Semimonocoque aluminum on the 172." },
