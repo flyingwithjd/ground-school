@@ -1389,4 +1389,19 @@ a.tool-row > span:first-child { min-width: 0; }
   .viz.pfit.xtall .stage { aspect-ratio: auto; height: min(360px, calc(100vh - 400px)); max-height: none; }
   .viz.pfit:not(.slfirst) .ctrl .chips, .viz.pfit:not(.slfirst) .ctrl-row .chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; width: 100%; flex: 1 1 100%; }
   .viz.pfit:not(.slfirst) .ctrl .chip { min-height: 44px; padding: 6px 8px; white-space: normal; line-height: 1.15; text-align: center; justify-content: center; font-size: 13px; }
+  .viz.pfit:not(.slfirst) .ctrl .chips:has(> .chip:nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .viz.pfit.slfirst > .ctrl-live { gap: 0; padding-top: 6px; padding-bottom: 6px; }
+  .viz.pfit.slfirst > .ctrl-live .slider { min-height: 44px; }
+  .viz.pfit.slfirst > .ctrl-live .slider input { min-height: 44px; }
+  .viz.pfit.vspd .vs-dial { max-width: 300px; }
+  .viz.pfit:not(.slfirst) .ctrl .slider { grid-template-columns: 104px minmax(0, 1fr) 64px; gap: 8px; }
+  .viz.pfit:not(.slfirst) .ctrl .slider label { white-space: normal; line-height: 1.2; font-size: 9.5px; letter-spacing: .08em; }
+  .viz.pfit:not(.slfirst) .ctrl .slider output { min-width: 0; font-size: 14px; }
+  .viz.pfit.vspd .vs-dial { max-width: 232px; }
+  .viz.pfit.vspd .vs-panel { gap: 10px; }
+  .viz.pfit.vspd .vs-grp + .vs-grp { margin-top: 6px; }
+  .viz.pfit.vspd .vs-card { display: flex; flex-direction: column; padding-top: 10px; }
+  .viz.pfit.vspd .vs-var { order: -1; margin: 0 0 12px; }   /* the variant chips are controls: they sit above the readout text */
+  .viz.pfit.elec3d .stage { aspect-ratio: 4 / 3; }
+  .viz.pfit.elec3d .el-g { max-width: 250px; }
 }
