@@ -8,16 +8,20 @@ const LD = [[545, 1290, 565, 1320, 585, 1350, 605, 1380, 625, 1415], [565, 1320,
 function look(tab, pa, t) { const i = Math.min(7, Math.floor(pa / 1000)), fi = pa / 1000 - i, j = Math.min(3, Math.floor(t / 10)), fj = t / 10 - j;
   const v = (k) => { const a = tab[i][j * 2 + k], b = tab[i][(j + 1) * 2 + k], c = tab[i + 1][j * 2 + k], d = tab[i + 1][(j + 1) * 2 + k]; return (a * (1 - fj) + b * fj) * (1 - fi) + (c * (1 - fj) + d * fj) * fi; };
   return [v(0), v(1)]; }
-export function mount(host) {
-  const F = frame(host, { cls: "capin", corners: { tl: "Short-field distance · 2,550 lb", tr: "POH Sec 5" } });
-  const el = svg(F.stage, "0 0 1600 900"); const g = s("g", {}, el);
-  const RX = 120, RY = 680, H = 360, SC = 1400 / 5000; const X = (ft) => RX + ft * SC;
+// Phones get a narrow portrait picture (560 wide) so every label renders at 11px or more; wider screens keep the landscape one.
+const mq = window.matchMedia("(max-width: 600px)");
+export function mount(host) { let inst = build(host, mq.matches); const sw = () => { inst.destroy(); host.replaceChildren(); inst = build(host, mq.matches); };
+  mq.addEventListener("change", sw); return { destroy() { mq.removeEventListener("change", sw); inst.destroy(); } }; }
+function build(host, P) {
+  const F = frame(host, { cls: "capin", corners: { tl: P ? "Short-field" : "Short-field distance · 2,550 lb", tr: "POH Sec 5" } });
+  const VW = P ? 560 : 1600, TOP = P ? 48 : 0, VH = P ? 420 : 900; if (P) F.stage.style.aspectRatio = `${VW} / ${VH + TOP}`; const el = svg(F.stage, `0 ${-TOP} ${VW} ${VH + TOP}`); const g = s("g", {}, el);
+  const RX = P ? 40 : 120, RY = P ? 272 : 680, H = P ? 230 : 360, SC = (P ? 480 : 1400) / 5000, fs = P ? 19 : 17; const X = (ft) => RX + ft * SC;
   const rwy = s("rect", { x: RX, y: RY, height: 26, fill: "none", stroke: "#F2F1EC", "stroke-width": 2, opacity: 0.7 }, g);
   const roll = s("line", { y1: RY + 13, y2: RY + 13, stroke: ACC, "stroke-width": 8, filter: "url(#gw)", "stroke-linecap": "round" }, g);
   const air = s("path", { fill: "none", stroke: ACC, "stroke-width": 3, "stroke-dasharray": "10 8" }, g);
   const obs = s("path", { fill: "none", stroke: "#F2F1EC", "stroke-width": 2.5, opacity: 0.8 }, g);
-  const tR = T(g, 0, RY + 70, "", { anchor: "middle", size: 17, op: 0.9, fill: ACC }), tT = T(g, 0, 0, "", { anchor: "middle", size: 17, op: 0.8 }), tW = T(g, 0, RY + 110, "", { size: 15, op: 0.55 });
-  for (let f = 0; f <= 5000; f += 1000) { s("line", { x1: X(f), y1: RY + 34, x2: X(f), y2: RY + 44, stroke: FAINT2 }, g); T(g, X(f), RY + 150, f ? f.toLocaleString() + " ft" : "0", { anchor: "middle", size: 14, op: 0.4, upper: false }); }
+  const tR = T(g, 0, RY + (P ? 62 : 70), "", { anchor: "middle", size: fs, op: 0.9, fill: ACC }), tT = T(g, 0, 0, "", { anchor: "middle", size: fs, op: 0.8 }), tW = T(g, 0, RY + (P ? 92 : 110), "", { size: P ? 19 : 15, op: P ? 0.65 : 0.55 });
+  for (let f = 0; f <= 5000; f += 1000) { s("line", { x1: X(f), y1: RY + 34, x2: X(f), y2: RY + 44, stroke: FAINT2 }, g); T(g, X(f), RY + (P ? 124 : 150), f ? f.toLocaleString() + (P ? "" : " ft") : "0", { anchor: "middle", size: P ? 19 : 14, op: P ? 0.6 : 0.4, upper: false }); }
   const st = { mode: "to", pa: 3000, t: 20, wind: 0, grass: false, rwy: 3000 };
   const set = readout(F.ctrl, [["r", "ground roll"], ["o", "total over 50 ft"], ["m", "runway margin"]]);
   function upd() { const tab = st.mode === "to" ? TO : LD; let [gr, tot] = look(tab, st.pa, st.t);
@@ -28,6 +32,7 @@ export function mount(host) {
     else { const a = X(tot - gr); obs.setAttribute("d", `M${X(0)},${RY} L${X(0)},${RY - H}`); air.setAttribute("d", `M${X(0)},${RY - H} Q${(X(0) + a) / 2},${RY - 30} ${a},${RY}`); roll.setAttribute("x1", a); roll.setAttribute("x2", X(tot)); tR.setAttribute("x", (a + X(tot)) / 2); tT.setAttribute("x", X(0) + 10); tT.setAttribute("y", RY - H - 22); tT.setAttribute("text-anchor", "start"); }
     if (st.mode === "to") tT.setAttribute("text-anchor", "middle");
     tR.textContent = `ground roll ${Math.round(gr).toLocaleString()} ft`; tT.textContent = st.mode === "to" ? `clears 50 ft at ${Math.round(tot).toLocaleString()} ft` : `50 ft obstacle · total ${Math.round(tot).toLocaleString()} ft`; tW.setAttribute("x", RX); tW.textContent = `runway available ${st.rwy.toLocaleString()} ft`;
+    if (P) { const mid = (e) => { const w = e.textContent.length * 14.1, x = +e.getAttribute("x"); e.setAttribute("x", Math.min(Math.max(x, 8 + w / 2), VW - 8 - w / 2)); }; mid(tR); if (st.mode === "to") mid(tT); }
     const margin = st.rwy - tot; set("r", `${Math.round(gr).toLocaleString()} ft`); set("o", `${Math.round(tot).toLocaleString()} ft`); set("m", `${Math.round(margin).toLocaleString()} ft`);
     F.caption(`${st.mode === "to" ? "Takeoff" : "Landing"} · ${st.pa.toLocaleString()} ft PA · ${st.t} °C`, margin < 0 ? "Not enough runway" : `${Math.round(tot).toLocaleString()} ft total`);
     F.explain(`From the POH short-field ${st.mode === "to" ? "takeoff (flaps 10°, lift off 51 KIAS, 56 KIAS at 50 ft)" : "landing (flaps 30°, 61 KIAS at 50 ft, max braking)"} table at 2,550 lb, interpolated. Wind: −10% per 9 kt of headwind; +10% per 2 kt of tailwind (up to 10 kt). Grass: +${st.mode === "to" ? "15" : "45"}% of the ground roll. These are a test pilot's numbers in a new airplane: add your own margin. <span class="src">POH 5</span> <span class="dim">Confirm with your CFI and your aircraft's POH.</span>`); }
