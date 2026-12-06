@@ -12,8 +12,8 @@ export function mount(host) { let inst = build(host, mq.matches); const sw = () 
   mq.addEventListener("change", sw); return { destroy() { mq.removeEventListener("change", sw); inst.destroy(); } }; }
 function nameTwo(g, x, y, n) { const [a, b] = n.split(" "); T(g, x, y, a, { anchor: "middle", size: 19, op: 0.75 }); return T(g, x, y + 24, b, { anchor: "middle", size: 19, op: 0.75 }); }
 function build(host, P) {
-  const F = frame(host, { cls: "capin", corners: { tl: "Density altitude · standard atmosphere", tr: "PHAK 4, 11" } });
-  const VW = P ? 560 : 1600, VH = P ? 520 : 900; if (P) F.stage.style.aspectRatio = `${VW} / ${VH}`; const el = svg(F.stage, `0 0 ${VW} ${VH}`); const g = s("g", {}, el);
+  const F = frame(host, { cls: "capin", corners: { tl: P ? "Density altitude" : "Density altitude · standard atmosphere", tr: "PHAK 4, 11" } });
+  const VW = P ? 560 : 1600, VH = P ? 520 : 900; const TOP = P ? 48 : 0; if (P) F.stage.style.aspectRatio = `${VW} / ${VH + TOP}`; const el = svg(F.stage, `0 ${-TOP} ${VW} ${VH + TOP}`); const g = s("g", {}, el);
   const Y0 = P ? 410 : 800, Y1 = P ? 62 : 80, X0 = P ? 130 : 200, X1 = P ? 545 : 1500, fa = P ? 19 : 14, A1 = 14000, Y = (a) => Y0 - (Math.max(-2000, Math.min(A1, a)) / A1) * (Y0 - Y1);
   s("line", { x1: X0, y1: Y(0), x2: X1, y2: Y(0), stroke: FAINT2, "stroke-width": 1.5 }, g); T(g, X0, Y(0) + (P ? 26 : 30), "sea level", { size: fa, op: P ? 0.6 : 0.45 });
   for (let a = 2000; a <= 14000; a += 2000) { s("line", { x1: X0, y1: Y(a), x2: X1, y2: Y(a), stroke: FAINT, "stroke-width": 1 }, g); T(g, X0 - 12, Y(a) + (P ? 7 : 5), a.toLocaleString(), { anchor: "end", size: fa, op: P ? 0.6 : 0.45 }); }

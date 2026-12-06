@@ -14,13 +14,13 @@ export function mount(host) {
   s("path", { d: `M${X0},${Y1} L${X0},${Y0} L${X1},${Y0}`, fill: "none", stroke: FAINT2, "stroke-width": 1.5 }, g);
   for (let c = 34; c <= 48; c += 2) { s("line", { x1: X(c), y1: Y0, x2: X(c), y2: Y0 + 10, stroke: FAINT2 }, g); T(g, X(c), Y0 + 36, c, { anchor: "middle", size: 26, op: 0.65 }); }
   for (let w = 1600; w <= 2600; w += 200) { s("line", { x1: X0 - 10, y1: Y(w), x2: X0, y2: Y(w), stroke: FAINT2 }, g); T(g, X0 - 14, Y(w) + 9, w.toLocaleString(), { anchor: "end", size: 26, op: 0.65 }); }
-  T(g, X1, Y0 + 82, "CG · inches aft of datum", { anchor: "end", size: 24, op: 0.6 }); T(g, 18, Y1 - 28, "C172S CG envelope · weight lb", { size: 24, op: 0.6 });
+  T(g, X1, Y0 + 82, "CG · inches aft of datum", { anchor: "end", size: 26, op: 0.6 }); T(g, 18, Y1 - 28, "C172S CG envelope · weight lb", { size: 26, op: 0.6 });
   const poly = (P, attrs) => s("path", { d: "M" + P.map(([c, w]) => `${X(c).toFixed(1)},${Y(w).toFixed(1)}`).join(" L"), fill: "none", ...attrs }, g);
   const envN = poly(NORMAL, { stroke: "#F2F1EC", "stroke-width": 2.5, opacity: 0.8 }); const envU = poly(UTIL, { stroke: FAINT2, "stroke-width": 1.5, "stroke-dasharray": "8 8" });
-  T(g, X(44.15), Y(2550) + 34, "normal · 2,550 lb max", { anchor: "middle", size: 22, op: 0.65 }); T(g, X(38.9), Y(2200) + 30, "utility", { anchor: "middle", size: 22, op: 0.55 });
+  T(g, X(44.15), Y(2550) + 34, "max 2,550 lb", { anchor: "middle", size: 26, op: 0.65 }); T(g, X(38.9), Y(2200) + 30, "utility", { anchor: "middle", size: 26, op: 0.55 });
   const path = s("line", { stroke: ACC, "stroke-width": 2.5, "stroke-dasharray": "6 6", opacity: 0.8 }, g);
   const pTO = s("circle", { r: 9, fill: ACC, filter: "url(#gw)" }, g), pL = s("circle", { r: 8, fill: "none", stroke: ACC, "stroke-width": 3 }, g);
-  const tTO = T(g, 0, 0, "takeoff", { size: 22, op: 0.95, fill: ACC }), tL = T(g, 0, 0, "landing", { size: 22, op: 0.8, fill: ACC });
+  const tTO = T(g, 0, 0, "takeoff", { size: 26, op: 0.95, fill: ACC }), tL = T(g, 0, 0, "landing", { size: 26, op: 0.8, fill: ACC });
   // empty weight inputs
   const emp = h("div", { class: "numrow" });
   const num = (label, v, step) => { const i = h("input", { type: "number", value: v, step, inputmode: "decimal", "aria-label": label }); emp.append(h("label", {}, h("span", { class: "label" }, label), i)); i.addEventListener("input", calc); return i; };
