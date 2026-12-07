@@ -11,13 +11,15 @@ const SIG = {
   fw: ["Flashing white", ["w"], "flash", "Return to starting point on airport", "Not applicable"],
   rg: ["Alternating red and green", ["r", "g"], "alt", "Exercise extreme caution", "Exercise extreme caution"],
 };
-export function mount(host, opts = {}) {
+import { responsive, vb } from "./phone.js?v=5bad2ed09a";
+export const mount = responsive(build);
+function build(host, opts, P) {
   const F = frame(host, { corners: { tl: "Light gun signals", tr: "AIM 4-3-13" } });
-  const el = svg(F.stage, "0 0 1600 900"); const g = s("g", {}, el);
-  s("path", { d: "M1180,760 L1200,360 L1320,360 L1340,760 M1160,360 L1360,360 L1340,280 L1180,280 Z", fill: "none", stroke: FAINT2, "stroke-width": 2 }, g); T(g, 1260, 800, "tower", { anchor: "middle", size: 14, op: 0.5 });
+  const el = svg(F.stage, vb(F, P, [0, 0, 1600, 900], [250, 72, 1150, 830])), fs = P ? 38 : 14; const g = s("g", {}, el);
+  s("path", { d: "M1180,760 L1200,360 L1320,360 L1340,760 M1160,360 L1360,360 L1340,280 L1180,280 Z", fill: "none", stroke: FAINT2, "stroke-width": 2 }, g); T(g, 1260, 800, "tower", { anchor: "middle", size: fs, op: P ? 0.7 : 0.5 });
   const beam = s("path", { d: "M1190,320 L420,180 L420,460 Z", fill: COL.g, opacity: 0.08 }, g);
   const lamp = s("circle", { cx: 1190, cy: 320, r: 26, fill: COL.g }, g), halo = s("circle", { cx: 1190, cy: 320, r: 80, fill: COL.g, opacity: 0.2, filter: "url(#gw2)" }, g);
-  const you = T(g, 300, 330, "you", { anchor: "middle", size: 16, op: 0.6 });
+  const you = T(g, P ? 270 : 300, P ? 540 : 330, "you", { anchor: P ? "start" : "middle", size: P ? 38 : 16, op: P ? 0.8 : 0.6 });
   let where = opts.where || "ground", k = "sg";
   const paint = (c, o) => { [lamp, halo, beam].forEach((e) => e.setAttribute("fill", COL[c])); lamp.setAttribute("opacity", o); halo.setAttribute("opacity", 0.25 * o); beam.setAttribute("opacity", 0.1 * o); };
   const run = loop(F, (now) => { const [, cols, kind] = SIG[k]; if (kind === "steady") paint(cols[0], 1); else if (kind === "flash") paint(cols[0], Math.floor(now / 450) % 2 ? 1 : 0.05); else paint(cols[Math.floor(now / 700) % 2], 1); });
