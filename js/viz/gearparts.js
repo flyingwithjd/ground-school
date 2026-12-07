@@ -6,8 +6,8 @@
 //   mains  - each wheel slides inward UNDER the belly, then rises straight up into a wheel well in the belly (never through a side or the top);
 //   nose   - the leg swings aft about a hinge inside the nose and the wheel tucks into the nose bay under the engine.
 // The struts run from a fixed attach point inside the fuselage to the wheel hub, so they are always short and hidden once stowed.
-import { buildPlane } from "./c172-model.js?v=ba423c893f";
-import { buildClassic } from "./classic-models.js?v=ba423c893f";
+import { buildPlane } from "./c172-model.js?v=a8720e35de";
+import { buildClassic } from "./classic-models.js?v=a8720e35de";
 export const XM = -1.22, XN = 4.2, FL = 1.0, SKI_LIFT = 0.08;   // main-wheel x, nosewheel x, how far floats lift the airplane
 export const XMT = 2.2;   // tailwheel conversion: the main wheels move forward to about the wing's leading edge, ahead of the CG
 const TAU = Math.PI * 2;
@@ -38,9 +38,10 @@ export function buildGearModel(THREE) {
     add("tgear", new THREE.Group(), rods([[top, hub], [V(XMT - 0.55, 2.35, sd * 1.2), hub]]), A); }
   { const wh = wheel(TW.r, TW.w); wh.g.position.set(TW.x, TW.y, 0); add("tgear", wh.g, wh.segs, A);
     add("tgear", new THREE.Group(), rods([[V(-14.7, 4.1, 0), V(-15.55, 3.0, 0)], [V(-15.55, 3.0, 0), V(TW.x, TW.y, 0)]]), A); }
-  // 3-point attitude: tip nose-up about the main-wheel contact until the tailwheel just touches; then slide the airplane so the mains sit on the yaw axis (XM)
+  // 3-point attitude: tip nose-up about the main-wheel contact until the tailwheel just touches. The fuselage stays where it is for the other gear types
+  // (JD t102u: no slide onto the yaw axis XM; the swerve instead yaws the stage about the tailwheel's own main wheels, see gear3d.js)
   const TILT = Math.atan2(TW.y - TW.r, XMT - TW.x), TCOS = Math.cos(TILT), TSIN = Math.sin(TILT);
-  const tailPose = () => { A.rotation.z = TILT; A.position.set(XMT - XMT * TCOS + (XM - XMT), -XMT * TSIN, 0); };
+  const tailPose = () => { A.rotation.z = TILT; A.position.set(XMT - XMT * TCOS, -XMT * TSIN, 0); };
   // ---- retractable gear on the 172 (the fixed gear is hidden in this mode) ----
   const MAIN = { A: V(XM + 0.1, 2.6, 1.0), D: [TR, RW], M: [1.05, 1.18], S: [1.05, 3.25] };   // strut attach inside the belly; wheel path (z, y): out -> under belly -> up into the well
   // nose hinge: straight above the wheel, inside the cowl; the leg swings aft

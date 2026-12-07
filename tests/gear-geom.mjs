@@ -3,6 +3,7 @@
 import * as THREE from "/workspace/pgs-build/node_modules/three/build/three.module.js";
 import { buildGearModel, XM, FL, SKI_LIFT } from "../js/viz/gearparts.js";
 const G = buildGearModel(THREE);
+const propNose = () => { G.W.updateMatrixWorld(true); const b = new THREE.Box3(); for (const sb of G.model.parts.propeller.subs) b.expandByObject(sb.obj); return b.max.x; };
 let bad = 0; const ok = (c, m) => { console.log((c ? "   ok   " : "   FAIL ") + m); if (!c) bad++; };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const hull = (sec, v) => { const [w, yb, yt, ne] = sec(v.x), yc = (yb + yt) / 2, hh = (yt - yb) / 2; return (Math.abs(v.z) / w) ** ne + (Math.abs(v.y - yc) / hh) ** ne; };   // <= 1 inside
@@ -47,7 +48,11 @@ ok(G.A.visible && G.p172.root.visible, "tailwheel: it is the same 172 model as t
   const noNose = G.model.parts.rgear.subs.every((s) => !isVis(s.obj)) && G.p172.parts.gear.subs.every((s) => !isVis(s.obj)); ok(noNose, "tailwheel: no nosewheel anywhere in the scene (stock 172 gear and retractable gear are hidden)");
   const mr = G.tail0.mainR(), ml = G.tail0.mainL(), tw = G.tail0.tail(), cg = G.tail0.cg();
   ok(cg.x < mr.x - 1.2, `tailwheel: CG is ${(mr.x - cg.x).toFixed(1)} ft BEHIND the main wheels`);
-  ok(Math.abs(mr.x - XM) < 0.3 && Math.abs(ml.x - XM) < 0.3, "tailwheel: main wheels sit on the line the airplane yaws about");
+  // The fuselage is no longer slid aft onto XM (JD t102u): the airplane sits where the other gear types do, and the swerve yaws the stage about the
+  // tailwheel's own main-wheel contact (gear3d.js XMC = 2.06). The mains therefore sit ahead of the stock mains, near the wing leading edge.
+  ok(Math.abs(mr.x - 2.06) < 0.3 && Math.abs(ml.x - 2.06) < 0.3, `tailwheel: main wheels (x=${mr.x.toFixed(2)}) sit on the line the airplane yaws about (x=2.06)`);
+  G.mode("tri"); const triNose = propNose(); G.mode("tail"); const tailNose = propNose();
+  ok(Math.abs(tailNose - triNose) < 1.2, `tailwheel: the airplane sits where the other gear types do (propeller ${(tailNose - triNose).toFixed(2)} ft from the tricycle's, was about -4 ft)`);
   ok(tw.x < mr.x - 14, `tailwheel: tailwheel is ${(mr.x - tw.x).toFixed(1)} ft aft of the mains`);
   const tilt = G.A.rotation.z; ok(tilt > 0.09 && tilt < 0.2, `tailwheel: nose-high 3-point attitude (${(tilt * 57.3).toFixed(1)}°)`);
   // mains moved forward to about the wing's leading edge (level frame), as in real 172 tailwheel conversions

@@ -1,7 +1,7 @@
 // The ASRS penalty waiver as four gates (AC 00-46F para 12; 14 CFR 91.25): set each condition and see whether the FAA
 // waives the civil penalty or certificate suspension. Static scene.
-import { chips, slider, row } from "./base.js?v=ba423c893f";
-import { pxScene, T, L, C, P, wrapT, ACC, INK, GRAY, DIM, ACCF } from "./kit.js?v=ba423c893f";
+import { chips, slider, row } from "./base.js?v=a8720e35de";
+import { pxScene, T, L, C, P, wrapT, ACC, INK, GRAY, DIM, ACCF } from "./kit.js?v=a8720e35de";
 export function mount(host) {
   let inad = true, clean = true, prior = true, days = 3;
   const S = pxScene(host, { cls: "short", corners: { tl: "NASA ASRS · waiver", tr: "All four must pass" } }, draw);

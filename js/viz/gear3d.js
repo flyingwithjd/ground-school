@@ -7,14 +7,15 @@
 // into a ground loop. The airplane yaws about its main wheels; the yellow CG mark and its drop line ride with it.
 // Sources: PHAK Ch 3 and Ch 7 (landing gear: tricycle, conventional/tailwheel, retractable; floats and skis); AFH Ch 14 (tailwheel airplanes:
 // CG behind the main wheels, ground loops). Geometry lives in gearparts.js and is checked by tests/gear-geom.mjs.
-import { frame, chips } from "./base.js?v=ba423c893f";
-import { planeStage } from "./planestage.js?v=ba423c893f";
-import { buildGearModel } from "./gearparts.js?v=ba423c893f";
-import { rich } from "../core/rich.js?v=ba423c893f";
-import { h, reduced } from "../core/util.js?v=ba423c893f";
-import { tags3d } from "./tags3d.js?v=ba423c893f";
-import { buildRunway } from "./runwayscene.js?v=ba423c893f";
+import { frame, chips } from "./base.js?v=a8720e35de";
+import { planeStage } from "./planestage.js?v=a8720e35de";
+import { buildGearModel } from "./gearparts.js?v=a8720e35de";
+import { rich } from "../core/rich.js?v=a8720e35de";
+import { h, reduced } from "../core/util.js?v=a8720e35de";
+import { tags3d } from "./tags3d.js?v=a8720e35de";
+import { buildRunway } from "./runwayscene.js?v=a8720e35de";
 const XM = -1.22, XN = 4.2, YEL = 0xffd23f, D = Math.PI / 180;
+const XMC = 2.06;   // tailwheel main-wheel ground contact, stage frame (the tailwheel fuselage is no longer slid back onto XM, JD t102u)
 const CASE = {
   ahead: { x: 0.4, y: 4.3, chip: "CG ahead of mains", cap: ["Nosewheel (tricycle) gear", "CG ahead of the main wheels"], corner: "e.g. Cessna 172",
     text: "Like the 172. If the airplane starts to swerve, the CG, ahead of the wheels, pulls it back in line, so it tracks straight. Better forward view on the ground too.",
@@ -26,7 +27,7 @@ const CASE = {
 // Low 3/4 front-side views: whole airplane in frame, gear visible. Overhead is reserved for the swerve.
 const VIEW = {
   tri:   { tg: [-1.4, 1.55, 0], az: -68, el: 6, d: 50 },
-  tail:  { tg: [-8.5, 2.4, 0], az: -82, el: 5, d: 52 },
+  tail:  { tg: [-1.4, 1.55, 0], az: -68, el: 6, d: 50 },   // same target x, angle and distance as tricycle, so switching gear types never slides the view (JD t102u)
   retr:  { tg: [-1.4, 1.9, 0], az: -68, el: 6, d: 50 },
   float: { tg: [-2.0, 2.3, 0], az: -68, el: 7, d: 54 },
   ski:   { tg: [-1.4, 1.5, 0], az: -68, el: 6, d: 50 }
@@ -68,7 +69,7 @@ export function mount(host, opts = {}) {
   // cue lines live in the airplane's frame (they yaw with it); the travel arrow is counter-rotated so it stays put on the ground
   function cues() { const cx = CASE[cs].x, top = [cx, CASE[cs].y, 0];
     drop.set([top, [cx, 0.04, 0]]); ring.set(Array.from({ length: 33 }, (_, i) => { const a = (i / 32) * Math.PI * 2; return [cx + 0.55 * Math.cos(a), 0.04, 0.55 * Math.sin(a)]; }));
-    axle.set([[XM, 0.04, -5.4], [XM, 0.04, 5.4]]); path.opacity = 0;   // the old fixed travel arrow is replaced by the runway and the heading arrow
+    const xa = gt === "tail" ? XMC : XM; axle.set([[xa, 0.04, -5.4], [xa, 0.04, 5.4]]); path.opacity = 0;   // the old fixed travel arrow is replaced by the runway and the heading arrow
     let mainR = [XM, 0.73, 4.1], mainL = [XM, 0.73, -4.1], nose = [XN, 0.58, 0], tail = null;
     if (gt === "tail") { mainR = arr(G.tail0.mainR()); mainL = arr(G.tail0.mainL()); tail = arr(G.tail0.tail()); }
     if (gt === "retr") { const c = G.rgCenters(); mainR = arr(c.mainR); mainL = arr(c.mainL); nose = arr(c.nose); const down = G.retract() < 0.12; atag.on = ntag.on = down; }
@@ -100,10 +101,14 @@ export function mount(host, opts = {}) {
     // tricycle: the swerve carries it a little off the centerline and the pilot steers it back
     if (!behind) { S_.z += -0.30 * S_.v * Math.sin(S_.psi * D) * dt; if (S_.t > 2.2) S_.z += -1.2 * S_.z * dt; }
     yaw = S_.psi; }
-  const wheelPts = () => [1, -1].map((sd) => [XM, 0.05, sd * 4.1]);   // main-wheel contact points, model space
+  const wheelPts = () => [1, -1].map((sd) => [gt === "tail" ? XMC : XM, 0.05, sd * 4.1]);   // main-wheel contact points, model space
   // model-space point -> world (pivot rotation and translation)
   const toWorld = (p) => { const v = new THREE.Vector3(...p).sub(S.CG); v.applyEuler(S.pivot.rotation); v.add(S.pivot.position); return v; };
-  function placePlane() { S.pivot.position.set(P0.x + sim.x, P0.y, P0.z + sim.z); S.setAttitude({ yaw, pitch: 0, bank: 0 }); }
+  // The stage yaws about the pivot (the CG, x = -1.2, which is also the tricycle mains). The tailwheel's mains sit forward at XMC, so for the
+  // tailwheel the pivot is shifted as it yaws so the airplane turns about its own main wheels: pivot = P0 + sim + (R - I)(CG - M).
+  function placePlane() { S.setAttitude({ yaw, pitch: 0, bank: 0 });
+    let ox = 0, oz = 0; if (gt === "tail") { const dx = S.CG.x - XMC, a = yaw * D; ox = dx * (Math.cos(a) - 1); oz = dx * Math.sin(a); }
+    S.pivot.position.set(P0.x + sim.x + ox, P0.y, P0.z + sim.z + oz); }
   // Transition (JD t101u): Start a swerve eases the camera up from the gear view to the overhead/behind view (~1.1 s), then the runway fades in (~0.5 s),
   // then the roll and swerve start. Reset plays it in reverse: runway fades out, camera eases back down. Reduced motion: short fades, no camera ease.
   const RISE = 1100, RWF = 500;
