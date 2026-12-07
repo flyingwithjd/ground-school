@@ -291,7 +291,7 @@ export function mount(host) {
   function resize() { const r = stage.getBoundingClientRect(); if (!r.width || !r.height) return; const c = canvas.getBoundingClientRect(); SW = c.width; SH = c.height; ox = c.left - r.left; oy = c.top - r.top; renderer.setSize(SW, SH, false); camera.aspect = SW / SH; camera.updateProjectionMatrix();
     const [az, el] = lastW ? curAngles() : [VIEW.az, VIEW.el]; fit(az, el); if (!dentBtn.hidden) dentW = dentBtn.offsetWidth; const first = !lastW; lastW = SW; if (first) draw(true); else relabel(); fitPartsRow(); kick(); }
   const vctl = viewControl(stage, { name: (v) => sideName(VIEW.az + v), oninput: (v) => { const el = curAngles()[1] * D, d = camera.position.distanceTo(controls.target), a = (VIEW.az + v) * D, T = controls.target;
-    camera.position.set(T.x + d * Math.cos(el) * Math.cos(a), T.y + d * Math.sin(el), T.z + d * Math.cos(el) * Math.sin(a)); camera.lookAt(T); controls.update(); kick(60); } });
+    camera.position.set(T.x + d * Math.cos(el) * Math.cos(a), T.y + d * Math.sin(el), T.z + d * Math.cos(el) * Math.sin(a)); camera.lookAt(T); stage.dataset.camd = d.toFixed(2); controls.update(); kick(60); } });
   stage.__turn = (v) => vctl.set(v, true);   // test hook
   const ro = new ResizeObserver(resize); ro.observe(stage);
   const io = new IntersectionObserver((es) => { visible = es[0].isIntersecting && !document.hidden; if (visible) kick(); else { cancelAnimationFrame(raf); raf = 0; } }); io.observe(stage);

@@ -62,23 +62,35 @@ export function planeStage(stage, { view = "iso", orbit = true, viewNames = null
   function tint(names) { names = [].concat(names || []); P.meshes.forEach((m) => { m.userData.mat0 ||= m.material; m.material = tintMat && names.includes(m.userData.part) ? tintMat : m.userData.mat0; }); kick(); }
   // camera state (spherical around a target), eased transitions
   const V0 = typeof view === "string" ? VIEWS[view] : view; const cs = { ...V0, tg: [...V0.tg] }; let camTw = null;
-  // Turned views (View slider) back the camera off as needed so the whole model fits: the preset view (slider at 0) is untouched, and
-  // by 30 degrees of turn the distance has grown to the fitted one. Fit points: a sample of the visible model's vertices, cached until setView.
-  let fitPts = null; const fitCam = camera.clone(), fv = new THREE.Vector3();
+  // Zoom stays put while the View slider turns: the camera distance is decided once, when a view is set, never while rotating.
+  //  - a whole-model view holds one distance that fits the whole model from EVERY side (so it never refits per angle);
+  //  - a focused view (a selected part: the preset crops the model) holds the distance that keeps that part framed from every side,
+  //    and the rest of the airplane may leave the frame. The distance eases only when the view changes (setView's tween).
+  // Fit points: a sample of the visible model's vertices, cached until setView. Distance needed is solved in closed form per side.
+  let fitPts = null, tgtView = V0;
   function samplePts() { scene.updateMatrixWorld(true); const pts = []; P.root.traverse((o) => { if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return; let vis = true; for (let q = o; q; q = q.parent) if (q.visible === false) vis = false; if (!vis) return;
       const a = o.geometry.attributes.position, st = Math.max(1, Math.floor(a.count / 60)); for (let i = 0; i < a.count; i += st) pts.push(new THREE.Vector3().fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld)); }); return pts; }
-  function fitD(az, el) { if (!fitPts) fitPts = samplePts(); if (!fitPts.length) return 0; fitCam.fov = camera.fov; fitCam.aspect = camera.aspect; fitCam.updateProjectionMatrix();
-    const fits = (d) => { fitCam.position.set(cs.tg[0] + d * Math.cos(el) * Math.cos(az), cs.tg[1] + d * Math.sin(el), cs.tg[2] + d * Math.cos(el) * Math.sin(az)); fitCam.lookAt(...cs.tg); fitCam.updateMatrixWorld();
-      return fitPts.every((p) => { fv.copy(p).project(fitCam); return Math.abs(fv.x) < 0.9 && Math.abs(fv.y) < 0.84 && fv.z < 1; }); };
-    let lo = cs.d, hi = 400; if (fits(lo)) return lo; for (let k = 0; k < 18; k++) { const m = (lo + hi) / 2; if (fits(m)) hi = m; else lo = m; } return hi; }
-  function applyCam() { const az = (cs.az + azOff) * D, el = cs.el * D; const kf = Math.min(1, Math.abs(azOff) / 30), dd = kf > 0 ? cs.d + (Math.max(cs.d, fitD(az, el)) - cs.d) * kf : cs.d;
-    camera.position.set(cs.tg[0] + dd * Math.cos(el) * Math.cos(az), cs.tg[1] + dd * Math.sin(el), cs.tg[2] + dd * Math.cos(el) * Math.sin(az)); camera.lookAt(...cs.tg); if (controls) controls.target.set(...cs.tg); }
-  function setView(v, dur = 1600) { const to = typeof v === "string" ? VIEWS[v] : v; if (!to) return;
+  const fF = new THREE.Vector3(), fR = new THREE.Vector3(), fU = new THREE.Vector3(), fT = new THREE.Vector3(), fUp = new THREE.Vector3(0, 1, 0), fP = new THREE.Vector3();
+  // smallest distance at which every point sits inside the frame (margins mx, my) when looking at tg from (az, el)
+  function needD(pts, tg, az, el, fv, mx, my) { const tY = Math.tan(fv * D / 2), tX = tY * camera.aspect; const ce = Math.cos(el);
+    fF.set(-ce * Math.cos(az), -Math.sin(el), -ce * Math.sin(az)); fR.crossVectors(fF, fUp).normalize(); fU.crossVectors(fR, fF); fT.set(...tg); let d = 0.5;
+    for (const p of pts) { fP.copy(p).sub(fT); const f = fP.dot(fF), x = Math.abs(fP.dot(fR)), y = Math.abs(fP.dot(fU)); d = Math.max(d, x / (mx * tX) - f, y / (my * tY) - f, 0.5 - f); } return d; }
+  function holdD(to) { if (!fitPts) fitPts = samplePts(); if (!fitPts.length) return to.d; const fv = to.fov || fov, el = to.el * D, tg = to.tg;
+    const sweep = (pts) => { let m = 0; for (let a = 0; a < 360; a += 10) m = Math.max(m, needD(pts, tg, a * D, el, fv, 0.9, 0.84)); return m; };
+    if (needD(fitPts, tg, to.az * D, el, fv, 1, 1) <= to.d * 1.02) return Math.max(to.d, sweep(fitPts));   // whole model fits in the preset: hold the all-sides fit
+    const c = Math.cos(el), cam = new THREE.Vector3(tg[0] + to.d * c * Math.cos(to.az * D), tg[1] + to.d * Math.sin(el), tg[2] + to.d * c * Math.sin(to.az * D));   // focused: the part is what sits in the middle of the preset frame
+    const fc = camera.clone(); fc.fov = fv; fc.aspect = camera.aspect; fc.updateProjectionMatrix(); fc.position.copy(cam); fc.lookAt(...tg); fc.updateMatrixWorld(); const v = new THREE.Vector3();
+    const subj = fitPts.filter((p) => { v.copy(p).project(fc); return Math.abs(v.x) < 0.8 && Math.abs(v.y) < 0.75 && v.z < 1 && Math.hypot(p.x - tg[0], p.y - tg[1], p.z - tg[2]) <= 0.3 * to.d; });   // only what the preset frames around its target, not the depth behind it
+    return Math.max(to.d, subj.length > 4 ? sweep(subj) : 0); }
+  function applyCam() { const az = (cs.az + azOff) * D, el = cs.el * D, dd = cs.d;
+    camera.position.set(cs.tg[0] + dd * Math.cos(el) * Math.cos(az), cs.tg[1] + dd * Math.sin(el), cs.tg[2] + dd * Math.cos(el) * Math.sin(az)); camera.lookAt(...cs.tg); stage.dataset.camd = dd.toFixed(2); if (controls) controls.target.set(...cs.tg); }
+  function setView(v, dur = 1600) { const to = typeof v === "string" ? VIEWS[v] : v; if (!to) return; tgtView = to;
     // a new preset (a part, a step: dur > 1) folds the slider turn into the camera and re-centres the slider; an instant refit (resize) keeps the turn
     fitPts = null; if (azOff && dur > 1) { cs.d = camera.position.distanceTo(new THREE.Vector3(...cs.tg)); cs.az += azOff; azOff = 0; if (vctl) vctl.set(0); }
     const from = { ...cs, tg: [...cs.tg] }; let daz = to.az - from.az; while (daz > 180) daz -= 360; while (daz < -180) daz += 360;
+    const dHold = holdD(to);
     const f0 = camera.fov, f1 = to.fov || fov;   // optional narrower lens for flat, profile-like side views
-    const t0 = performance.now(), dd = reduced() ? 1 : dur; camTw = (now) => { const k = s5((now - t0) / dd); cs.az = from.az + daz * k; cs.el = from.el + (to.el - from.el) * k; cs.d = Math.exp(Math.log(from.d) + (Math.log(to.d) - Math.log(from.d)) * k); cs.tg = from.tg.map((x, i) => x + (to.tg[i] - x) * k); if (f0 !== f1) { camera.fov = f0 + (f1 - f0) * k; camera.updateProjectionMatrix(); } applyCam(); if (k >= 1) { camTw = null; if (vctl) vctl.refresh(); } }; kick(); }
+    const t0 = performance.now(), dd = reduced() ? 1 : dur; camTw = (now) => { const k = s5((now - t0) / dd); cs.az = from.az + daz * k; cs.el = from.el + (to.el - from.el) * k; cs.d = Math.exp(Math.log(from.d) + (Math.log(dHold) - Math.log(from.d)) * k); cs.tg = from.tg.map((x, i) => x + (to.tg[i] - x) * k); if (f0 !== f1) { camera.fov = f0 + (f1 - f0) * k; camera.updateProjectionMatrix(); } applyCam(); if (k >= 1) { camTw = null; if (vctl) vctl.refresh(); } }; kick(); }
   const controls = null, zone = null, hit = canvas;   // taps on the canvas still pick parts; drags and swipes scroll the page
   let azOff = 0; const names = viewNames ?? !model;
   const vctl = orbit && stage.parentElement ? viewControl(stage, { name: names ? (v) => sideName(cs.az + v) : null, oninput: (v) => { azOff = v; applyCam(); kick(); } }) : null;
@@ -102,7 +114,7 @@ export function planeStage(stage, { view = "iso", orbit = true, viewNames = null
   function project(p, local = true) { tmp.set(p[0], p[1], p[2]); if (local) { tmp.sub(CG); tmp.applyEuler(pivot.rotation); tmp.add(CG); } tmp.project(camera); const r = canvas.getBoundingClientRect(), S = stage.getBoundingClientRect(); return { x: (r.left - S.left) + (tmp.x * 0.5 + 0.5) * r.width, y: (r.top - S.top) + (-tmp.y * 0.5 + 0.5) * r.height, z: tmp.z }; }
   // Optional title band: the canvas starts below it, so corner labels in the band never sit over the model at any camera angle.
   let topBand = 0; function setTopBand(px) { px = Math.max(0, Math.round(px)); if (px === topBand) return; topBand = px; stage.dataset.band = px; if (!zone) { canvas.style.top = px + "px"; canvas.style.height = px ? `calc(100% - ${px}px)` : ""; } resize(); }
-  function resize() { if (zone) zone.layout(); const r = canvas.getBoundingClientRect(); if (!r.width || !r.height) return; renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); const pr = renderer.getPixelRatio(); res.set(r.width * pr, r.height * pr); cueMats.forEach((m) => m.resolution.copy(res)); coreMat.resolution.copy(res); glowMat.resolution.copy(res); kick(); }
+  function resize() { if (zone) zone.layout(); const r = canvas.getBoundingClientRect(); if (!r.width || !r.height) return; renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); fitPts = null; if (!camTw) { cs.d = holdD(tgtView); applyCam(); } const pr = renderer.getPixelRatio(); res.set(r.width * pr, r.height * pr); cueMats.forEach((m) => m.resolution.copy(res)); coreMat.resolution.copy(res); glowMat.resolution.copy(res); kick(); }
   const ro = new ResizeObserver(resize); ro.observe(stage);
   // ONE render loop per stage. kick() only schedules a frame when none is pending and we are not inside loop();
   // calls made during a frame (pose, setAttitude, OrbitControls "change") just extend idleUntil, and loop() decides
