@@ -17,10 +17,10 @@ const MODES = {
 export const mount = responsive(build);
 function build(host, opts, P) {
   const F = frame(host, { cls: "capin", corners: { tl: P ? "Wake turbulence" : "Wake turbulence · schematic", tr: "AIM 7-4" } });
-  const K = P ? 0.4 : 1, KY = P ? 0.62 : 1, VK = P ? 0.6 : 1, el = svg(F.stage, vb(F, P, [0, 0, 1600, 900], [0, -48, 640, 570])); let g = s("g", {}, el), mode = opts.mode || "land", xwk = 3, t0 = 0, parts = [];
+  const K = P ? 0.4 : 1, KY = P ? 0.62 : 1, VK = P ? 0.6 : 1, el = svg(F.stage, vb(F, P, [0, 0, 1600, 900], [0, -48, 640, 570])); let gAll = null, g = s("g", {}, el), mode = opts.mode || "land", xwk = 3, t0 = 0, parts = [];
   const vort = (parent) => { const vg = s("g", {}, parent); const pts = Array.from({ length: 10 }, (_, i) => s("circle", { r: 3, fill: ACC, opacity: 0.25 + i * 0.07 }, vg)); s("circle", { r: 26, fill: "none", stroke: FAINT, "stroke-width": 1.5 }, vg); return { vg, pts }; };
   function build() { build0(); if (P) g.querySelectorAll("[stroke-width]").forEach((e) => { e.setAttribute("stroke-width", e.getAttribute("stroke-width") * 2.2); const d = e.getAttribute("stroke-dasharray"); if (d) e.setAttribute("stroke-dasharray", d.split(" ").map((n) => n * 2.2).join(" ")); }); }
-  function build0() { g.remove(); g = s("g", {}, el); parts = []; t0 = performance.now();
+  function build0() { (gAll || g).remove(); g = s("g", {}, el); gAll = g; parts = []; t0 = performance.now();
     const G0 = g; if (P) { g = s("g", { transform: `scale(${K} ${KY})` }, G0); }   // phones: the schematic is squeezed sideways so labels can stay big
     const T = (_p, x, y, str, o = {}) => P ? T0(G0, x * K, y * KY + (o.dy || 0), str, { ...o, size: 21 }) : T0(_p, x, y, str, o);
     s("line", { x1: 80, y1: GY, x2: 1520, y2: GY, stroke: FAINT2, "stroke-width": 2 }, g);
