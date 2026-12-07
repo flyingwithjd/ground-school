@@ -1,10 +1,10 @@
 // Wake turbulence (AIM 7-4). Side view: a larger airplane's vortices sink behind and below its path, so stay at or above it.
 // Rear view: near the ground the vortices spread out at 2-3 kt; a light crosswind can hold the upwind vortex over the runway.
 // Schematic, not to scale.
-import { frame, chips, slider, svg, loop, ACC, FAINT, FAINT2, INK } from "./base.js?v=dba5bd5765";
-import { s } from "../core/util.js?v=dba5bd5765";
-import { T as T0 } from "./shapes.js?v=dba5bd5765";
-import { responsive, vb } from "./phone.js?v=dba5bd5765";
+import { frame, chips, slider, svg, loop, ACC, FAINT, FAINT2, INK } from "./base.js?v=ba423c893f";
+import { s } from "../core/util.js?v=ba423c893f";
+import { T as T0 } from "./shapes.js?v=ba423c893f";
+import { responsive, vb } from "./phone.js?v=ba423c893f";
 const GY = 700;
 const MODES = {
   land: { cap: "Landing behind a larger airplane", big: "Stay at or above its path. Land beyond its touchdown point.",

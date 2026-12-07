@@ -7,13 +7,13 @@
 // into a ground loop. The airplane yaws about its main wheels; the yellow CG mark and its drop line ride with it.
 // Sources: PHAK Ch 3 and Ch 7 (landing gear: tricycle, conventional/tailwheel, retractable; floats and skis); AFH Ch 14 (tailwheel airplanes:
 // CG behind the main wheels, ground loops). Geometry lives in gearparts.js and is checked by tests/gear-geom.mjs.
-import { frame, chips } from "./base.js?v=dba5bd5765";
-import { planeStage } from "./planestage.js?v=dba5bd5765";
-import { buildGearModel } from "./gearparts.js?v=dba5bd5765";
-import { rich } from "../core/rich.js?v=dba5bd5765";
-import { h, reduced } from "../core/util.js?v=dba5bd5765";
-import { tags3d } from "./tags3d.js?v=dba5bd5765";
-import { buildRunway } from "./runwayscene.js?v=dba5bd5765";
+import { frame, chips } from "./base.js?v=ba423c893f";
+import { planeStage } from "./planestage.js?v=ba423c893f";
+import { buildGearModel } from "./gearparts.js?v=ba423c893f";
+import { rich } from "../core/rich.js?v=ba423c893f";
+import { h, reduced } from "../core/util.js?v=ba423c893f";
+import { tags3d } from "./tags3d.js?v=ba423c893f";
+import { buildRunway } from "./runwayscene.js?v=ba423c893f";
 const XM = -1.22, XN = 4.2, YEL = 0xffd23f, D = Math.PI / 180;
 const CASE = {
   ahead: { x: 0.4, y: 4.3, chip: "CG ahead of mains", cap: ["Nosewheel (tricycle) gear", "CG ahead of the main wheels"], corner: "e.g. Cessna 172",
@@ -137,7 +137,7 @@ export function mount(host, opts = {}) {
   const pick = TYPES ? chips(F.ctrl, [["tri", "Tricycle"], ["tail", "Tailwheel"], ["retr", "Retractable"], ["float", "Floats"], ["ski", "Skis"]], gt, (v) => { gt = v; if (cgOn()) cs = v === "tri" ? "ahead" : "behind"; reset(); }, { label: "Gear type" })
     : chips(F.ctrl, Object.entries(CASE).map(([k, c]) => [k, c.chip]), cs, (v) => { cs = v; gt = v === "ahead" ? "tri" : "tail"; reset(); }, { label: "Where is the CG?" });
   const go = h("button", { type: "button", class: "btn pri g3-go" }, "Start a swerve"); F.ctrl.append(h("div", { class: "g3-row" }, go));
-  go.onclick = () => { if (!cgOn() || run) return; if (tr && tr.dir === "in") return; if (tr && tr.dir === "out") { tr = null; sceneOn(false); S.pivot.position.copy(P0); yaw = 0; S.setAttitude({ yaw: 0, pitch: 0, bank: 0 }); }
+  go.onclick = () => { if (!cgOn() || run) return; if (tr && tr.dir === "in") return; if (tr && tr.dir === "out") { tr = null; sceneOn(false); S.pivot.position.copy(P0); yaw = 0; S.setAttitude({ yaw: 0, pitch: 0, bank: 0 }); return; }   // a tap during the reverse just finishes it
     if (go.dataset.done) { reset(true); return; } yaw = 0; go.textContent = "Swerving…"; F.caption("Swerving…", CASE[cs].cap[1]); F.root.dataset.swerve = "1";
     Object.assign(sim, { t: 0, psi: 0, w: 0, x: 0, z: 0, v: 0 }); headingArrow(); path.opacity = 0;
     if (reduced()) { S.setView(SWERVEV, 1); tr = { dir: "in", t0: performance.now(), rise: 0, fade: 200 }; }

@@ -25,7 +25,7 @@ async function run(label, route, { behindChip = "CG behind mains", sizes = [[390
     ok(s0.btn === "Start a swerve", `${label} @${w}: start button is "${s0.btn}"`);
     ok(Math.abs(s0.yaw) < 0.2, `${label} @${w}: yaw starts near 0 (got ${s0.yaw})`);
     await click("Start a swerve");
-    await pg.waitForTimeout(750);
+    await pg.waitForTimeout(750 + 2000);   // +2.0 s: the camera rises (1.1 s) and the runway fades in (0.5 s) before the roll starts
     const mid = await read();
     ok(mid.btn === "Swerving…", `${label} @${w}: mid button is "${mid.btn}"`);
     ok(mid.yaw > 8, `${label} @${w}: yaw should rise past 8° by 0.75 s (got ${mid.yaw})`);
@@ -41,7 +41,7 @@ async function run(label, route, { behindChip = "CG behind mains", sizes = [[390
     ok(!!flipped, `${label} @${w}: behind chip "${behindChip}" clicked (${flipped})`);
     await pg.waitForTimeout(300);
     await click("Start a swerve");
-    await pg.waitForTimeout(2200);
+    await pg.waitForTimeout(2200 + 2000);
     const loop = await read();
     ok(loop.yaw > 30, `${label} @${w}: behind/CG-behind yaw should grow (got ${loop.yaw} at 2.2 s)`);
     await pg.waitForTimeout(3000);

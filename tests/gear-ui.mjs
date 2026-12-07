@@ -16,7 +16,7 @@ for (const vp of [{ w: 744, h: 1133 }, { w: 390, h: 844 }]) {
     const chips = [...r.querySelectorAll(".chip")].map((c) => Math.round(c.getBoundingClientRect().left)); const lab = (q(".corner.tr") || {}).textContent || "", rc = q(".corner.tr").getBoundingClientRect(), lc = q(".corner.tl").getBoundingClientRect(), gap = Math.round(rc.left - lc.right), cr = Math.round(r.getBoundingClientRect().right - rc.right), cap = r.querySelector(".caption"), tags = [...r.querySelectorAll(".t3-tag")].filter((t) => +t.style.opacity > 0).map((t) => t.textContent);
     return { gap, cr, chipTop: top(q(".chip")), stageH: Math.round(q(".stage").getBoundingClientRect().height), chips: chips.join(","), corner: lab, caption: cap ? cap.textContent : "", tags, yaw: +r.dataset.yaw, swerve: r.dataset.swerve }; });
   const chip = (t) => p.locator(".viz.gear3d .chip", { hasText: new RegExp("^" + t + "$") }).first().click();
-  const base = await read(); const WANT = { Tricycle: /CESSNA 172$/i, Tailwheel: /172 TAILWHEEL CONVERSION/i, Retractable: /172RG/i, Floats: /FLOATS/i, Skis: /SKIS/i };
+  const base = await read(); const WANT = { Tricycle: /CESSNA 172$/i, Tailwheel: vp.w <= 600 ? /172 TAILWHEEL$/i : /172 TAILWHEEL CONVERSION/i, Retractable: /172RG/i, Floats: /FLOATS/i, Skis: /SKIS/i };
   for (const [name, re] of Object.entries(WANT)) { await chip(name); await p.waitForTimeout(600); const r = await read();
     ok(r.gap > 8 && r.cr >= 0, `${tag} ${name}: header labels do not touch each other or the edge (gap ${r.gap}px)`);
     ok(re.test(r.corner), `${tag} ${name}: header label "${r.corner}" matches the selected type`);
