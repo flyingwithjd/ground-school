@@ -14,7 +14,7 @@ const SIG = {
 import { responsive, vb } from "./phone.js?v=5bad2ed09a";
 export const mount = responsive(build);
 function build(host, opts, P) {
-  const F = frame(host, { corners: { tl: "Light gun signals", tr: "AIM 4-3-13" } });
+  const F = frame(host, { cls: P ? "capin" : "", corners: { tl: "Light gun signals", tr: "AIM 4-3-13" } });
   const el = svg(F.stage, vb(F, P, [0, 0, 1600, 900], [250, 72, 1150, 830])), fs = P ? 38 : 14; const g = s("g", {}, el);
   s("path", { d: "M1180,760 L1200,360 L1320,360 L1340,760 M1160,360 L1360,360 L1340,280 L1180,280 Z", fill: "none", stroke: FAINT2, "stroke-width": 2 }, g); T(g, 1260, 800, "tower", { anchor: "middle", size: fs, op: P ? 0.7 : 0.5 });
   const beam = s("path", { d: "M1190,320 L420,180 L420,460 Z", fill: COL.g, opacity: 0.08 }, g);
