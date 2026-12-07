@@ -7,19 +7,21 @@ const CX = 1060, CY = 440, R = 330, D2R = Math.PI / 180;
 const pt = (a, r) => [CX + r * Math.sin(a * D2R), CY - r * Math.cos(a * D2R)];
 export const rwyNum = (hdg) => { let n = Math.round(((hdg % 360) + 360) % 360 / 10); if (n === 0) n = 36; return n; };
 const card = (a) => ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"][Math.round((((a % 360) + 360) % 360) / 45) % 8];
-export function mount(host, opts = {}) {
-  const F = frame(host, { corners: { tl: "Runway numbering · magnetic", tr: "AIM 4-3-6 · AIM 2-3-3" } });
-  const el = svg(F.stage, "0 0 1600 900"); const g = s("g", {}, el);
+import { responsive, vb } from "./phone.js?v=afad058d56";
+export const mount = responsive(build);
+function build(host, opts, PH) {
+  const F = frame(host, { cls: PH ? "capin" : "", corners: { tl: PH ? "Runway numbers" : "Runway numbering · magnetic", tr: PH ? "AIM 4-3-6" : "AIM 4-3-6 · AIM 2-3-3" } });
+  const el = svg(F.stage, vb(F, PH, [0, 0, 1600, 900], [690, -10, 740, 830])); const g = s("g", {}, el);
   // rose
   for (let a = 0; a < 360; a += 5) { const big = a % 30 === 0, mid = a % 10 === 0; const [x1, y1] = pt(a, R), [x2, y2] = pt(a, R - (big ? 26 : mid ? 16 : 8));
     s("line", { x1, y1, x2, y2, stroke: big ? FAINT2 : FAINT, "stroke-width": big ? 2 : 1.2 }, g);
-    if (big) { const [tx, ty] = pt(a, R + 30); const lab = { 0: "N", 90: "E", 180: "S", 270: "W" }[a] ?? String(a / 10); T(g, tx, ty + 7, lab, { anchor: "middle", size: 18, op: 0.55 }); } }
+    if (big) { const [tx, ty] = pt(a, R + 30); const lab = { 0: "N", 90: "E", 180: "S", 270: "W" }[a] ?? String(a / 10); T(g, tx, ty + 7, lab, { anchor: "middle", size: PH ? 26 : 18, op: PH ? 0.7 : 0.55 }); } }
   s("circle", { cx: CX, cy: CY, r: R, fill: "none", stroke: FAINT, "stroke-width": 1.5 }, g);
   const rw = s("g", {}, g), arrowG = s("g", {}, g);
-  const big1 = T(g, 110, 300, "", { size: 150, op: 1, sans: true, weight: 800, upper: false });
-  const sub1 = T(g, 116, 350, "", { size: 17, op: 0.6 });
-  const big2 = T(g, 110, 560, "", { size: 90, op: 0.45, sans: true, weight: 800, upper: false });
-  const sub2 = T(g, 116, 600, "", { size: 17, op: 0.5 });
+  const big1 = T(g, PH ? 700 : 110, PH ? 160 : 300, "", { size: PH ? 120 : 150, op: 1, sans: true, weight: 800, upper: false });
+  const sub1 = T(g, 116, 350, "", { size: 17, op: 0.6 }); if (PH) sub1.style.display = "none";
+  const big2 = T(g, PH ? 700 : 110, PH ? 800 : 560, "", { size: PH ? 70 : 90, op: 0.45, sans: true, weight: 800, upper: false });
+  const sub2 = T(g, 116, 600, "", { size: 17, op: 0.5 }); if (PH) sub2.style.display = "none";
   let hdg = opts.hdg ?? 274, par = "1";
   function draw(anim) { rw.innerHTML = ""; arrowG.innerHTML = "";
     const n = rwyNum(hdg), m = rwyNum(hdg + 180), L = 520, W = 54;
@@ -31,8 +33,8 @@ export function mount(host, opts = {}) {
       s("line", { x1: CX, y1: CY - L / 2 + 70, x2: CX, y2: CY + L / 2 - 70, stroke: INK, "stroke-width": 2, "stroke-dasharray": "16 14", opacity: 0.45 }, gg);
       // threshold for runway n sits at the far-from-heading end (y = CY + L/2), reading "up" the runway
       const la = lettersA[i], lb = lettersA[lettersA.length - 1 - i];
-      const tA = T(gg, CX, CY + L / 2 - 22, String(n) + la, { anchor: "middle", size: 22, op: 1, sans: true, weight: 700, upper: false });
-      const tB = T(gg, CX, CY - L / 2 + 22, String(m) + lb, { anchor: "middle", size: 22, op: 0.7, sans: true, weight: 700, upper: false }); tB.setAttribute("transform", `rotate(180 ${CX} ${CY - L / 2 + 15})`);
+      const tA = T(gg, CX, CY + L / 2 - 22, String(n) + la, { anchor: "middle", size: PH ? 25 : 22, op: 1, sans: true, weight: 700, upper: false });
+      const tB = T(gg, CX, CY - L / 2 + 22, String(m) + lb, { anchor: "middle", size: PH ? 25 : 22, op: 0.7, sans: true, weight: 700, upper: false }); tB.setAttribute("transform", `rotate(180 ${CX} ${CY - L / 2 + 15})`);
       if (i === 0 && anim) drawOn(r, { dur: 1200 }); });
     // approach arrow for runway n: from outside the far end, pointing along hdg
     const [ax, ay] = pt(hdg + 180, R + 64), [bx, by] = pt(hdg + 180, 276);
