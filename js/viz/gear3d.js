@@ -7,13 +7,13 @@
 // into a ground loop. The airplane yaws about its main wheels; the yellow CG mark and its drop line ride with it.
 // Sources: PHAK Ch 3 and Ch 7 (landing gear: tricycle, conventional/tailwheel, retractable; floats and skis); AFH Ch 14 (tailwheel airplanes:
 // CG behind the main wheels, ground loops). Geometry lives in gearparts.js and is checked by tests/gear-geom.mjs.
-import { frame, chips } from "./base.js?v=bfffb054e7";
-import { planeStage } from "./planestage.js?v=bfffb054e7";
-import { buildGearModel } from "./gearparts.js?v=bfffb054e7";
-import { rich } from "../core/rich.js?v=bfffb054e7";
-import { h, reduced } from "../core/util.js?v=bfffb054e7";
-import { tags3d } from "./tags3d.js?v=bfffb054e7";
-import { buildRunway } from "./runwayscene.js?v=bfffb054e7";
+import { frame, chips } from "./base.js?v=dba5bd5765";
+import { planeStage } from "./planestage.js?v=dba5bd5765";
+import { buildGearModel } from "./gearparts.js?v=dba5bd5765";
+import { rich } from "../core/rich.js?v=dba5bd5765";
+import { h, reduced } from "../core/util.js?v=dba5bd5765";
+import { tags3d } from "./tags3d.js?v=dba5bd5765";
+import { buildRunway } from "./runwayscene.js?v=dba5bd5765";
 const XM = -1.22, XN = 4.2, YEL = 0xffd23f, D = Math.PI / 180;
 const CASE = {
   ahead: { x: 0.4, y: 4.3, chip: "CG ahead of mains", cap: ["Nosewheel (tricycle) gear", "CG ahead of the main wheels"], corner: "e.g. Cessna 172",
