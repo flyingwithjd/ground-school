@@ -12,7 +12,7 @@ const D2R = Math.PI / 180, BAND = 5;
 // two compositions: wide (16:9 stage) and narrow (phones, taller stage); everything is placed from these numbers
 const LAY = {
   wide: { W: 1600, H: 900, rx0: 440, rx1: 1160, ry: 400, rw: 56, dy: 130, bx0: 230, bx1: 1370, cr: 70, cx: 800, cy: 700, R: 96, gap: 16, lsi: 88, tpi: 58, iw: 13, num: 40, lab: 24, leg: 24, vs: 7, sockL: 82, tetS: 1 },
-  narrow: { W: 1000, H: 880, rx0: 250, rx1: 750, ry: 375, rw: 52, dy: 135, bx0: 70, bx1: 930, cr: 56, cx: 500, cy: 670, R: 74, gap: 14, lsi: 70, tpi: 46, iw: 11, num: 38, lab: 30, leg: 30, vs: 6, sockL: 64, tetS: 0.85 },
+  narrow: { W: 1000, H: 880, rx0: 250, rx1: 750, ry: 375, rw: 52, dy: 135, bx0: 70, bx1: 930, cr: 56, cx: 500, cy: 670, R: 74, gap: 14, lsi: 70, tpi: 46, iw: 11, num: 38, lab: 33, leg: 33, vs: 6, sockL: 64, tetS: 0.85 },
 };
 const n180 = (a) => ((a % 360) + 540) % 360 - 180;           // -180..180
 const pt = (b, r) => [Math.sin(b * D2R) * r, -Math.cos(b * D2R) * r];   // compass bearing -> screen vector

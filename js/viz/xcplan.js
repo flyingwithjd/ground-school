@@ -46,7 +46,7 @@ export function mount(host) {
   function map(k) {   // a small made-up route chart in ink; the part this step is about is blue
     const B = "#3B82F6", W_ = "#F2F1EC", dim = "rgba(242,241,236,.45)", M = "#C084FC", f = (x) => (x ? B : dim);
     const P0 = [16, 90], P1 = [330, 40], at = (d) => [P0[0] + (P1[0] - P0[0]) * d / 86, P0[1] + (P1[1] - P0[1]) * d / 86];
-    const [lx, ly] = at(18), [fx, fy] = at(41), [bx, by] = at(63), t = (x, y, s, o = "") => `<text x="${x}" y="${y}" font-size="11" font-family="var(--mono)" ${o}>${s}</text>`;
+    const [lx, ly] = at(18), [fx, fy] = at(41), [bx, by] = at(63), t = (x, y, s, o = "") => `<text x="${x}" y="${y}" font-size="13" font-family="var(--mono)" ${o}>${s}</text>`;
     const route = k === "route" || k === "log", air = k === "air", e6 = k === "e6b";
     return `<svg class="xcp-map" viewBox="0 0 360 124" role="img" aria-label="Made-up route chart from Ashford to Bramble Valley">
 <circle cx="170" cy="92" r="30" fill="none" stroke="${air ? B : M}" stroke-width="${air ? 2.4 : 1.3}" opacity="${air ? 1 : 0.7}"/><circle cx="170" cy="92" r="14" fill="none" stroke="${air ? B : M}" stroke-width="${air ? 2.4 : 1.3}" opacity="${air ? 1 : 0.7}"/>

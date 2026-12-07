@@ -85,7 +85,7 @@ export function mount(host) {
       land: st.land && busLive, nav: st.nav && busLive, beacon: st.beacon && busLive, strobes: st.strobes && busLive, pitot: st.pitot && busLive, avion: st.avion && busLive, charge: st.charge });
     // gauges (instrument faces)
     gsv.replaceChildren(); const g = svgEl("g", {}, gsv);
-    if (panel === "round") { const am = dial(g, 70, 62, 48, { min: -60, max: 60, a0: -60, a1: 60, ticks: [-60, -30, 0, 30, 60], title: "AMPS", focus: true }); am.set(Math.max(-60, Math.min(60, c.amps * (c.amps > 30 ? 1.5 : 3))));
+    if (panel === "round") { const am = dial(g, 70, 62, 48, { min: -60, max: 60, a0: -60, a1: 60, ticks: [-60, -30, 0, 30, 60], title: "AMPS", focus: true }); for (const x of g.querySelectorAll("text")) if (x.textContent.toUpperCase() === "AMPS") x.setAttribute("font-size", 12.5); am.set(Math.max(-60, Math.min(60, c.amps * (c.amps > 30 ? 1.5 : 3))));
       T(g, 34, 66, "−", { size: 14, anchor: "middle", fill: GRAY }); T(g, 106, 66, "+", { size: 14, anchor: "middle", fill: GRAY });
       R(g, 160, 44, 90, 36, { rx: 4, fill: c.lowV ? COL.red : "#1a1a1c", stroke: GRAY, sw: 1 }); T(g, 205, 67, "VOLTS", { size: 13, anchor: "middle", fill: c.lowV ? "#fff" : DIM, weight: 700 });
       if (c.src === "bat") { T(g, 270, 50, "BATTERY", { size: 11, fill: GRAY }); R(g, 270, 58, 80, 8, { stroke: GRAY, sw: 1, rx: 3 }); R(g, 270, 58, 80 * st.charge, 8, { fill: st.charge < 0.25 ? COL.red : COL.yellow, rx: 3 }); }

@@ -23,7 +23,7 @@ export function mount(host) {
     const vis = s("path", { d, fill: "none", stroke: FAINT2, "stroke-width": k === "red" ? 6 : 14, "stroke-linecap": "butt" }, g);
     const hit = s("path", { d, fill: "none", stroke: "transparent", "stroke-width": 50, class: "tap", role: "button", tabindex: 0, "aria-label": m.name }, g);
     hit.addEventListener("click", () => pick(k)); hit.addEventListener("keydown", (e) => (e.key === "Enter" || e.key === " ") && pick(k)); els[k] = vis; }
-  const lab = s("text", { x: 0, y: 120, "text-anchor": "middle", fill: "rgba(242,241,236,.5)", "font-size": 24, "font-family": "IBM Plex Mono", "letter-spacing": 4 }, g); lab.textContent = "KNOTS";
+  const lab = s("text", { x: 0, y: 120, "text-anchor": "middle", fill: "rgba(242,241,236,.5)", "font-size": 29, "font-family": "IBM Plex Mono", "letter-spacing": 4 }, g); lab.textContent = "KNOTS";
   const needle = s("line", { x1: 0, y1: 0, x2: 0, y2: -330, stroke: "#F2F1EC", "stroke-width": 5, "stroke-linecap": "round", opacity: 0.8 }, g); s("circle", { r: 14, fill: "#F2F1EC", opacity: 0.8 }, g);
   const tick = s("line", { stroke: ACC, "stroke-width": 6, "stroke-linecap": "round", filter: "url(#gw)", opacity: 0 }, g);
   const setNeedle = (v) => needle.setAttribute("transform", `rotate(${ang(v)})`);

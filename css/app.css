@@ -1418,8 +1418,8 @@ a.tool-row > span:first-child { min-width: 0; }
   .viz.pfit.vspd .vs-grp + .vs-grp { margin-top: 6px; }
   .viz.pfit.vspd .vs-card { display: flex; flex-direction: column; padding-top: 10px; }
   .viz.pfit.vspd .vs-var { order: -1; margin: 0 0 12px; }   /* the variant chips are controls: they sit above the readout text */
-  .viz.pfit.elec3d .stage { aspect-ratio: 4 / 3; }
-  .viz.pfit.elec3d .el-g { max-width: 250px; }
+  .viz.pfit.elec3d .stage { aspect-ratio: 16 / 10.5; }
+  .viz.pfit.elec3d .el-g { max-width: 420px; }
 }
 
 /* Phone text floor (<=600px): HTML text inside visuals is never under 11px (t95u). tests/text-size.mjs checks it. */
