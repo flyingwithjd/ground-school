@@ -9,6 +9,7 @@
 // Only the controls a flow uses are labeled and tappable; the rest of the panel is drawn faint for context.
 // Static: draws only on a tap (no animation loop). Sources: C172S POH 4 (round-gauge and NAV III), AFH 1 and 2, PHAK 2.
 import { frame, chips, row } from "./base.js?v=9f1ed69dbe";
+import { zoomer } from "./zoom.js?v=9f1ed69dbe";
 import { h, s, esc } from "../core/util.js?v=9f1ed69dbe";
 import { rich } from "../core/rich.js?v=9f1ed69dbe";
 import { DRILLS } from "./chairfly.js?v=9f1ed69dbe";
@@ -290,7 +291,18 @@ export function mount(host, opts = {}) {
   const floor = !FL.walk && ["r", "g"].some((p) => allSteps(p).some((x) => ids(x.c).some((c) => CT[c].floor)));
   const VH = FL.walk ? 216 : floor ? 272 : 196;
   const svg = s("svg", { viewBox: `0 0 360 ${VH}`, class: "sf-panel", role: "group", "aria-label": FL.walk ? "Top-down outline of a Cessna 172 with the walk-around stations" : "Simplified Cessna 172S instrument panel" });
-  const card = h("div", { class: "sf-card", "aria-live": "polite" }); const btns = h("div", { class: "sf-btns" }); wrap.append(phases, svg, card, btns);
+  const sw = h("div", { class: "sf-sw" }); sw.append(svg);
+  const card = h("div", { class: "sf-card", "aria-live": "polite" }); const btns = h("div", { class: "sf-btns" }); wrap.append(phases, sw, card, btns);
+  // Phones: a "Zoom in" group (own row) fills the picture with one area; the same button or the "Full view" pill zooms back out. Opens at full view.
+  const Z = zoomer(svg, `0 0 360 ${VH}`), back = h("button", { type: "button", class: "zoom-back", "aria-label": "Zoom out to the full view" }, "Full view"); sw.append(back);
+  const mqP = window.matchMedia("(max-width: 600px)"); let zk = null, zChips = null; const zr = row(F.ctrl, "Zoom in"); zr.classList.add("sf-zoom");
+  const AREAS = (P) => FL.walk ? [["nose", "Nose", [180, 50, 190]], ["lw", "Left wing", [95, 85, 190]], ["rw", "Right wing", [265, 85, 190]], ["cab", "Cabin", [180, 115, 190]], ["tail", "Tail", [180, 180, 190]]]
+    : P === "g" ? [["eng", "Engine gauges", [215, 80, 170]], ["pfd", "Flight display", [122, 80, 170]], ["mfd", "MFD", [280, 80, 170]], ["swl", "Switches left", [100, 168, 200]], ["swr", "Switches right", [260, 168, 200]]].concat(floor ? [["fll", "Floor left", [100, 238, 200]], ["flr", "Floor right", [260, 238, 200]]] : [])
+    : [["eng", "Engine gauges", [60, 82, 170]], ["inst", "Flight instruments", [135, 82, 170]], ["rad", "Radios", [250, 82, 170]], ["swl", "Switches left", [100, 168, 200]], ["swr", "Switches right", [260, 168, 200]]].concat(floor ? [["fll", "Floor left", [100, 238, 200]], ["flr", "Floor right", [260, 238, 200]]] : []);
+  const zoomShow = (k) => { zk = k; zChips && zChips.set(k); back.classList.toggle("show", !!k); if (!k) { Z.reset(); return; } const a = AREAS(pn()).find((x) => x[0] === k); a && Z.to(a[2]); };
+  const buildZoom = () => { zr.querySelector(".chips")?.remove(); zChips = chips(zr, AREAS(pn()).map((a) => [a[0], a[1]]), null, (k) => zoomShow(k && k !== zk ? k : null), { label: "Zoom in", toggle: true }); };
+  back.addEventListener("click", () => zoomShow(null));
+  const mqz = () => { if (!mqP.matches && zk) zoomShow(null); }; mqP.addEventListener("change", mqz); F.on(() => mqP.removeEventListener("change", mqz));
   const list = () => allSteps(pn()).filter((x) => !(warm && x.prime));
   const expand = (c) => {
     const P = pn(), inst = INST_PARTS[P], eng = ENG_PARTS;
@@ -523,7 +535,7 @@ export function mount(host, opts = {}) {
     const defs = s("defs"); const m = s("marker", { id: "sfarr", viewBox: "0 0 8 8", refX: 7, refY: 4, markerWidth: 6, markerHeight: 6, orient: "auto" }); m.append(s("path", { d: "M0,0 L8,4 L0,8 z", class: "sf-arrhead" })); defs.append(m); svg.prepend(defs);
     placeHits(); }
   const nb = (label, fn, cls = "btn") => { const b = h("button", { type: "button", class: cls }, label); b.onclick = fn; return b; };
-  function reset() { i = 0; tries = 0; firstOk = 0; missed = []; t0 = 0; done = false; drawAll(); fitCard(); render(); }
+  function reset() { i = 0; tries = 0; firstOk = 0; missed = []; t0 = 0; done = false; drawAll(); if (zk) zoomShow(null); buildZoom(); fitCard(); render(); }
   function tap(id) { if (mode === "learn" || done) return; const L = list(), it = L[i]; if (!t0) t0 = performance.now();
     if (expand(it.c).includes(id)) { if (!tries) firstOk++; else missed.push(it.t); tries = 0; i++; if (i >= L.length) done = true; render(it); return; }
     tries++; const g = G[id]; if (g) { g.classList.remove("bad"); void g.getBBox(); g.classList.add("bad"); setTimeout(() => g.classList.remove("bad"), 450); }
@@ -536,6 +548,7 @@ export function mount(host, opts = {}) {
     const show = !done && (mode === "learn" || (mode === "practice" && tries2 >= 1)) ? expand(it.c) : [];
     const was = !done && prev ? expand(prev.c) : [];
     for (const [id, g] of Object.entries(G)) { g.classList.toggle("on", show.includes(id)); g.classList.toggle("was", was.includes(id) && !show.includes(id)); }
+    if (zk && show.length && show.some((id) => { const q = pos(id), b = Z.box; return q && (q.x < b[0] + 4 || q.x > b[0] + b[2] - 4 || q.y < b[1] + 4 || q.y > b[1] + b[3] - 4); })) zoomShow(null);
     const path = svg.querySelector(".sf-path"), a = prev && !Array.isArray(prev.c) && pos(prev.c), b = show.length === 1 && pos(show[0]);
     if (mode === "learn" && a && b && prev.c !== show[0]) { const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), k = Math.min(14, d / 3);
       path.setAttribute("x1", a.x + (dx / d) * k); path.setAttribute("y1", a.y + (dy / d) * k); path.setAttribute("x2", b.x - (dx / d) * k); path.setAttribute("y2", b.y - (dy / d) * k); path.setAttribute("visibility", "visible"); }

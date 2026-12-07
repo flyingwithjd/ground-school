@@ -1437,6 +1437,8 @@ a.tool-row > span:first-child { min-width: 0; }
   .viz.instp.ipx .ip-cell { transition: opacity .35s; }
   .viz.instp.ipx .stage.zoomed .ip-cell:not(.zsel) { opacity: 0; pointer-events: none; }
   .viz .sf-sw { position: relative; }
+  .viz .sf-sw .zoom-back { top: 8px; bottom: auto; right: 8px; min-height: 34px; min-width: 0; padding: 0 12px; }
+  .viz .sf-sw .zoom-back::after { content: ""; position: absolute; inset: -6px; }
   .viz .sf-zoom .chip { min-height: 44px; }
 }
 
