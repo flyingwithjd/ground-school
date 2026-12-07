@@ -14,15 +14,17 @@ function course(mode) { const pts = []; const R = 1300; // ft
   leg(A, -(B + R), -1, 0, 2 * A); arc(-A, -B, Math.PI / 2); leg(-A - R, -B, 0, 1, 2 * B); arc(-A, B, Math.PI); leg(-A, B + R, 1, 0, 2 * A); arc(A, B, (3 * Math.PI) / 2); leg(A + R, B, 0, -1, 2 * B); arc(A, -B, 0);
   const tot = seg.reduce((a, q) => a + q.L, 0), N = 480; let si = 0, acc = 0;
   for (let i = 0; i < N; i++) { const d = (i / N) * tot; while (d > acc + seg[si].L) { acc += seg[si].L; si++; } pts.push(seg[si].f(d - acc)); } return pts; }
-export function mount(host, opts = {}) {
-  const F = frame(host, { corners: { tl: "Ground reference · top view", tr: "AFH 6 · model" } });
-  const el = svg(F.stage, "0 0 1600 900"); const CX = 800, CY = 400;
+import { responsive, vb } from "./phone.js?v=afad058d56";
+export const mount = responsive(build);
+function build(host, opts, PH) {
+  const F = frame(host, { cls: PH ? "capin" : "", corners: { tl: PH ? "Ground reference" : "Ground reference · top view", tr: "AFH 6 · model" } });
+  const el = svg(F.stage, vb(F, PH, [0, 0, 1600, 900], [270, -16, 1060, 790])), fs = PH ? 36 : 14; const CX = 800, CY = 400;
   const wf = windField(F, el, { n: 70, op: 0.35 });
   const g = s("g", {}, el); const trackG = s("g", {}, g);
   const ref = s("g", {}, g); const plane = s("g", {}, g); topPlane(plane, { stroke: ACC, w: 22 }); plane.setAttribute("filter", "url(#gw)");
   const hdgLine = s("line", { stroke: "#F2F1EC", "stroke-width": 2, opacity: 0.6, "stroke-dasharray": "6 6" }, g);
   const label = T(g, 0, 0, "", { size: 16, op: 0.85, fill: ACC });
-  T(el, 1540, 60, "N ↑", { anchor: "end", size: 16, op: 0.5 });
+  T(el, PH ? 1320 : 1540, PH ? 125 : 60, "N ↑", { anchor: "end", size: PH ? 36 : 16, op: PH ? 0.7 : 0.5 });
   const st = { mode: opts.mode || "point", from: 270, kt: 15, u: 0, fly: true }; let P = [], data = [];
   const set = readout(F.ctrl, [["gs", "groundspeed"], ["crab", "wind correction"], ["bank", "bank needed"], ["leg", "headed"]]);
   function solve() { const to = ((st.from + 180) * Math.PI) / 180, wx = Math.sin(to) * st.kt, wy = -Math.cos(to) * st.kt;
@@ -34,17 +36,17 @@ export function mount(host, opts = {}) {
     for (let i = 0; i < P.length; i += 2) { const a = P[i], b = P[(i + 2) % P.length], d = data[i];
       s("line", { x1: CX + a.x * SC, y1: CY + a.y * SC, x2: CX + b.x * SC, y2: CY + b.y * SC, stroke: d.bank > 0.5 ? ACC : "#F2F1EC", "stroke-width": d.bank > 0.5 ? 2 + (d.bank / maxB) * 8 : 2, opacity: d.bank > 0.5 ? 0.25 + 0.75 * (d.bank / maxB) : 0.45, "stroke-linecap": "round" }, trackG); }
     const iMax = data.reduce((m, d, i) => (d.bank > data[m].bank ? i : m), 0);
-    if (st.kt > 0) { const p = P[iMax]; const nr = Math.hypot(p.x, p.y) || 1; T(trackG, CX + p.x * SC + (p.x / nr) * 40, CY + p.y * SC + (p.y / nr) * 40 + 6, `steepest ${Math.round(data[iMax].bank)}°`, { anchor: p.x < 0 ? "end" : "start", size: 15, op: 0.8 }); } }
+    if (st.kt > 0 && !PH) { const p = P[iMax]; const nr = Math.hypot(p.x, p.y) || 1; T(trackG, CX + p.x * SC + (p.x / nr) * 40, CY + p.y * SC + (p.y / nr) * 40 + 6, `steepest ${Math.round(data[iMax].bank)}°`, { anchor: p.x < 0 ? "end" : "start", size: 15, op: 0.8 }); } }
   function place() { const n = P.length, i = Math.floor(st.u * n) % n, p = P[i], d = data[i]; const x = CX + p.x * SC, y = CY + p.y * SC;
     const bk = (d.bank * Math.PI) / 180; plane.setAttribute("transform", `translate(${x},${y}) rotate(${d.hdg}) scale(${0.09 * Math.cos(bk) ** 0.5},0.09)`);
     const r = (d.hdg * Math.PI) / 180; hdgLine.setAttribute("x1", x); hdgLine.setAttribute("y1", y); hdgLine.setAttribute("x2", x + Math.sin(r) * 120); hdgLine.setAttribute("y2", y - Math.cos(r) * 120);
-    label.setAttribute("x", x + 40); label.setAttribute("y", y - 40); label.textContent = `${Math.round(d.bank)}° bank`;
+    label.setAttribute("x", x + 40); label.setAttribute("y", y - 40); label.textContent = PH ? "" : `${Math.round(d.bank)}° bank`;
     const side = d.crab > 0.5 ? "right" : d.crab < -0.5 ? "left" : ""; set("gs", `${Math.round(d.gs)} kt`); set("crab", side ? `${Math.abs(Math.round(d.crab))}° ${side}` : "none"); set("bank", `${Math.round(d.bank)}°`);
     const rel = st.kt ? d.tw / st.kt : 0; set("leg", st.kt === 0 ? "no wind" : rel > 0.7 ? "downwind" : rel < -0.7 ? "upwind" : "crosswind");
     const straight = p.k === 0; F.caption(st.mode === "point" ? "Turns around a point" : "Rectangular course", st.kt === 0 ? "No wind, no correction" : straight ? (rel > 0.7 ? "Downwind leg: fastest" : rel < -0.7 ? "Upwind leg: slowest" : "Crosswind leg: crab") : rel > 0.7 ? "Downwind: steepest bank" : rel < -0.7 ? "Upwind: shallowest bank" : "Crosswind: most crab"); }
   function build() { P = course(st.mode); ref.innerHTML = "";
-    if (st.mode === "point") { s("circle", { cx: CX, cy: CY, r: 7, fill: "#F2F1EC", opacity: 0.8 }, ref); T(ref, CX + 14, CY + 28, "reference point", { size: 14, op: 0.5 }); }
-    else { s("rect", { x: CX - 1600 * SC, y: CY - 500 * SC, width: 3200 * SC, height: 1000 * SC, fill: "none", stroke: FAINT2, "stroke-width": 1.5, "stroke-dasharray": "4 8" }, ref); T(ref, CX, CY + 6, "field boundary", { anchor: "middle", size: 14, op: 0.45 }); }
+    if (st.mode === "point") { s("circle", { cx: CX, cy: CY, r: 7, fill: "#F2F1EC", opacity: 0.8 }, ref); PH ? T(ref, CX, CY + 70, "reference point", { anchor: "middle", size: fs, op: 0.7 }) : T(ref, CX + 14, CY + 28, "reference point", { size: 14, op: 0.5 }); }
+    else { s("rect", { x: CX - 1600 * SC, y: CY - 500 * SC, width: 3200 * SC, height: 1000 * SC, fill: "none", stroke: FAINT2, "stroke-width": 1.5, "stroke-dasharray": "4 8" }, ref); T(ref, CX, CY + 6, "field boundary", { anchor: "middle", size: fs, op: PH ? 0.7 : 0.45 }); }
     solve(); place(); }
   F.explain(`The track stays fixed over the ground; the wind does not. Wind changes your <b>groundspeed</b>, so the bank needed to hold the same ground radius changes too: steepest when headed downwind (fastest), shallowest upwind. On straight legs, crab into the wind. The thick bright segments are where bank is steepest. <span class="src">AFH 6 · ACS PA.V.B.K2, K3</span> Model: 90 KTAS, about 1,300 ft radius.`);
   chips(F.ctrl, [["point", "Turns around a point"], ["rect", "Rectangular course"]], st.mode, (v) => { st.mode = v; build(); }, { label: "Maneuver" });
