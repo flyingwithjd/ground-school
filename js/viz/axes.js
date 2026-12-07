@@ -51,7 +51,7 @@ export function mount(host) {
   // tint the surface only while it is deflected, so the blue fill tracks the cause
   const tintOn = (on) => { if (on !== tinted) { tinted = on; S.tint(on ? AX[key].hl : []); } };
   // Small labels pinned to each deflected trailing edge (positioned in the same frame as the render, no extra loop).
-  const TAG = "position:absolute;left:0;top:0;z-index:3;pointer-events:none;white-space:nowrap;font:600 10px/1 var(--mono);letter-spacing:.12em;color:#bfdbfe;background:rgba(10,10,11,.78);border:1px solid #3b82f6;border-radius:4px;padding:4px 6px;opacity:0;will-change:transform";
+  const TAG = "position:absolute;left:0;top:0;z-index:3;pointer-events:none;white-space:nowrap;font:600 11px/1 var(--mono);letter-spacing:.12em;color:#bfdbfe;background:rgba(10,10,11,.78);border:1px solid #3b82f6;border-radius:4px;padding:4px 6px;opacity:0;will-change:transform";
   const tagEls = [0, 1].map(() => { const e = document.createElement("div"); e.className = "axtag"; e.setAttribute("aria-hidden", "true"); e.style.cssText = TAG; F.stage.append(e); return e; });
   function tags(st) { const A = AX[key], sg = st.s1 || Math.sign(st.s), on = Math.abs(st.s) > 0.05, list = on ? A.tags(sg) : [];
     tagEls.forEach((e, i) => { const t = list[i]; if (!t) { e.style.opacity = "0"; return; } const p = S.project(t[0]); if (e.textContent !== t[1]) e.textContent = t[1];

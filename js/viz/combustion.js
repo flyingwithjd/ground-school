@@ -106,7 +106,7 @@ export function mount(host) {
   const lab = s("svg", { class: "full lab3d", role: "img" }, F.stage); let lg = s("g", {}, lab); lab.dirty = 0;
   function labels() { const W = F.stage.clientWidth, H = F.stage.clientHeight, ph = W < 520, k = fixed ? "normal" : kind; lab.setAttribute("viewBox", `0 0 ${W} ${H}`); lg.remove(); lg = s("g", {}, lab);
     // a dark halo behind every label keeps it readable where it meets an edge line
-    const at = (p, str, o = {}) => { const q = S.project(p); const e = T(lg, Math.max(6, Math.min(W - 6, q.x + (o.dx || 0))), q.y + (o.dy || 0), str, { size: 11, anchor: o.anchor || "middle", fill: o.fill || GRAY }); e.setAttribute("stroke", "#000"); e.setAttribute("stroke-width", "4"); e.setAttribute("paint-order", "stroke"); e.setAttribute("stroke-linejoin", "round"); return e; };
+    const at = (p, str, o = {}) => { const q = S.project(p); const e = T(lg, Math.max(6, Math.min(W - 6, q.x + (o.dx || 0))), q.y + (o.dy || 0), str, { size: 11.5, anchor: o.anchor || "middle", fill: o.fill || GRAY }); e.setAttribute("stroke", "#000"); e.setAttribute("stroke-width", "4"); e.setAttribute("paint-order", "stroke"); e.setAttribute("stroke-linejoin", "round"); return e; };
     // valve labels sit left of the valve springs (the stem ends), plug labels above the top plug and below the bottom one, clear of the fins
     at([-8.6, 1.15, 0], ph ? "intake" : "intake valve", { anchor: "end", dx: -10, dy: 4 }); at([-8.6, -1.15, 0], ph ? "exhaust" : "exhaust valve", { anchor: "end", dx: -10, dy: 4 });
     at([PLUGS[0].x, BR + 2.85, 0], ph ? "plug · left mag" : "spark plug · left magneto", { anchor: "start", dx: 12, dy: -19 }); { // bottom label: below the lowest projected fin edge (the fins reach lower on wide screens) and below the plug
@@ -148,17 +148,17 @@ export function mount(host) {
   function draw(g, W) { const wide = W >= 600, k = fixed ? "normal" : kind, Hh = wide ? 170 : 186;
     const gx0 = wide ? 134 : 16, gx1 = W - 16, gy0 = 30, gy1 = Hh - 30;
     const X = (an) => gx0 + ((an - A0) / (A1 - A0)) * (gx1 - gx0), Y = (p) => gy1 - Math.min(1.36, p) / 1.36 * (gy1 - gy0) * 0.92;
-    if (wide) { T(g, 16, 22, "Cylinder pressure", { size: 11, fill: INK, weight: 600 }); [["normal", "normal burn", k === "normal" ? ACC : GRAY, ""], ["this", k === "normal" ? "" : k === "det" ? "detonation" : "preignition", COL.red, ""], ["mot", "no burn", DIM, "4 4"]].forEach(([, nm, col, da], i) => { if (!nm) return; L(g, 16, 48 + i * 20, 36, 48 + i * 20, { stroke: col, w: 2, dash: da || undefined }); T(g, 42, 52 + i * 20, nm, { size: 11, fill: GRAY }); }); }
-    else T(g, 16, 18, "Cylinder pressure", { size: 11, fill: INK, weight: 600 });
+    if (wide) { T(g, 16, 22, "Cylinder pressure", { size: 11.5, fill: INK, weight: 600 }); [["normal", "normal burn", k === "normal" ? ACC : GRAY, ""], ["this", k === "normal" ? "" : k === "det" ? "detonation" : "preignition", COL.red, ""], ["mot", "no burn", DIM, "4 4"]].forEach(([, nm, col, da], i) => { if (!nm) return; L(g, 16, 48 + i * 20, 36, 48 + i * 20, { stroke: col, w: 2, dash: da || undefined }); T(g, 42, 52 + i * 20, nm, { size: 11.5, fill: GRAY }); }); }
+    else T(g, 16, 18, "Cylinder pressure", { size: 11.5, fill: INK, weight: 600 });
     R(g, gx0, gy0, gx1 - gx0, gy1 - gy0, { stroke: "rgba(242,241,236,.16)", sw: 1, fill: "#0d0d10" }); L(g, X(0), gy0, X(0), gy1, { stroke: DIM, w: 1, dash: "3 4" });
     for (let an = -60; an <= 60; an += 30) if (an) L(g, X(an), gy0, X(an), gy1, { stroke: "rgba(242,241,236,.06)", w: 1 });
-    T(g, X(0), gy1 + 15, "top dead center", { size: 11, anchor: "middle", fill: GRAY }); T(g, gx0, gy1 + 15, "compression", { size: 11, fill: DIM }); T(g, gx1, gy1 + 15, "power", { size: 11, anchor: "end", fill: DIM });
+    T(g, X(0), gy1 + 15, "top dead center", { size: 11.5, anchor: "middle", fill: GRAY }); T(g, gx0, gy1 + 15, "compression", { size: 11.5, fill: DIM }); T(g, gx1, gy1 + 15, "power", { size: 11.5, anchor: "end", fill: DIM });
     let m = ""; for (let an = A0; an <= A1; an += 2) m += (m ? "L" : "M") + X(an).toFixed(1) + "," + Y(press("none", an)).toFixed(1); P(g, m, { stroke: DIM, w: 1.2, dash: "4 4" });
     if (k !== "normal") { let n = ""; for (let an = A0; an <= A1; an += 2) n += (n ? "L" : "M") + X(an).toFixed(1) + "," + Y(press("normal", an)).toFixed(1); P(g, n, { stroke: GRAY, w: 1.2 }); }
     let p = ""; for (let an = A0; an <= a; an += 1) p += (p ? "L" : "M") + X(an).toFixed(1) + "," + Y(press(k, an)).toFixed(1);
     if (p) P(g, p, { stroke: k === "normal" ? ACC : COL.red, w: 2.4 }); C(g, X(a), Y(press(k, a)), 4.5, { fill: k === "normal" ? ACC : COL.red });
-    if (k !== "pre") { L(g, X(SPARK), gy1 - 10, X(SPARK), gy1, { stroke: COL.yellow, w: 2 }); T(g, X(SPARK) - 4, gy1 - 6, "spark", { size: 11, anchor: "end", fill: COL.yellow }); }
-    else { L(g, X(HOT), gy1 - 10, X(HOT), gy1, { stroke: COL.red, w: 2 }); T(g, X(HOT) + 4, gy1 - 6, "hot spot lights it", { size: 11, fill: COL.red }); }
+    if (k !== "pre") { L(g, X(SPARK), gy1 - 10, X(SPARK), gy1, { stroke: COL.yellow, w: 2 }); T(g, X(SPARK) - 4, gy1 - 6, "spark", { size: 11.5, anchor: "end", fill: COL.yellow }); }
+    else { L(g, X(HOT), gy1 - 10, X(HOT), gy1, { stroke: COL.red, w: 2 }); T(g, X(HOT) + 4, gy1 - 6, "hot spot lights it", { size: 11.5, fill: COL.red }); }
     const say = fixed ? SAY.fixed : SAY[kind]; F.caption(say[0], say[1]); return Hh; }
   band(); upd();
   return { destroy: () => { S.animate(null); S.destroy(); F.destroy(); } };

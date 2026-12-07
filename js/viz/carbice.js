@@ -77,7 +77,7 @@ export function mount(host) {
   let viewDur = 1, focusSet = null, labUntil = 0;
   const bro = new ResizeObserver(band); bro.observe(F.stage); F.on(() => bro.disconnect());
   function labels() { const W = F.stage.clientWidth, H = F.stage.clientHeight; lab.setAttribute("viewBox", `0 0 ${W} ${H}`); lg.remove(); lg = s("g", {}, lab); const fi = eng === "fi", rk = risk(oat, rh), ph = W < 520;
-    const at = (p, str, o = {}) => { const q = S.project(p); T(lg, Math.max(6, Math.min(W - 6, q.x + (o.dx || 0))), q.y + (o.dy || 0), str, { size: 11, anchor: o.anchor || "middle", fill: o.fill || GRAY }); };
+    const at = (p, str, o = {}) => { const q = S.project(p); T(lg, Math.max(6, Math.min(W - 6, q.x + (o.dx || 0))), q.y + (o.dy || 0), str, { size: 12.2, anchor: o.anchor || "middle", fill: o.fill || GRAY }); };
     if (!fi) { at([0, R0 + WT, 0], ph ? "venturi: up to 70 °F colder" : "venturi: up to 70 °F colder", { dy: -12, fill: rk ? COL.cyan : GRAY });
       at([X0, 0, 0], heat ? "heated air" : `air ${oat} °F`, { dy: -10, anchor: "start", dx: -4, fill: heat ? WARM : INK });
       at([(BOWL.x0 + BOWL.x1) / 2, BOWL.y1, 0], "float bowl", { dy: 16 }); if (ph) at([NZX, LEVEL + 0.45, 0], "nozzle", { anchor: "start", dx: 5, dy: 4, fill: FUEL_T }); else at([NZX + 0.14, (BOWL.y0 + LEVEL) / 2 + 0.05, 0], "fuel nozzle", { anchor: "start", dx: 8, dy: 4, fill: FUEL_T });
@@ -132,8 +132,8 @@ export function mount(host) {
     const cw = wide ? W * 0.62 : W * 0.6, gx0 = pad + (wide ? 50 : 40), gy0 = 34, gw = cw - gx0 - 8, gh = Hh - gy0 - 48;
     if (!fi) {
       const X = (tt) => gx0 + ((tt - 20) / 90) * gw, Y = (hh) => gy0 + gh - ((hh - 30) / 70) * gh;
-      if (wide) { T(g, pad, 18, "Carburetor icing likelihood", { size: 11, fill: INK, weight: 600 }); T(g, cw, 18, "PHAK Ch 7", { size: 11, anchor: "end", fill: DIM }); }
-      else T(g, pad, 18, "Icing likelihood · PHAK 7", { size: 11, fill: INK, weight: 600 });
+      if (wide) { T(g, pad, 18, "Carburetor icing likelihood", { size: 12.2, fill: INK, weight: 600 }); T(g, cw, 18, "PHAK Ch 7", { size: 12.2, anchor: "end", fill: DIM }); }
+      else T(g, pad, 18, "Icing likelihood · PHAK 7", { size: 12.2, fill: INK, weight: 600 });
       R(g, gx0, gy0, gw, gh, { fill: "#0d0d10", stroke: "rgba(242,241,236,.16)", sw: 1 });
       R(g, X(20), Y(100), X(100) - X(20), Y(50) - Y(100), { fill: rk === 1 ? "rgba(217,178,58,.30)" : "rgba(217,178,58,.13)" });
       R(g, X(20), Y(100), X(70) - X(20), Y(80) - Y(100), { fill: rk === 2 ? "rgba(217,73,62,.50)" : "rgba(217,73,62,.2)" });
@@ -141,21 +141,21 @@ export function mount(host) {
       for (let hh = 40; hh < 100; hh += 10) L(g, gx0, Y(hh), gx0 + gw, Y(hh), { stroke: "rgba(242,241,236,.07)", w: 1 });
       // region names sit on the side away from the plotted point so they never cover it
       const pt = Math.max(20, Math.min(110, oat));
-      T(g, pt > 45 ? X(20) + 6 : X(70) - 6, Y(90) + 4, "likely", { size: 11, anchor: pt > 45 ? "start" : "end", fill: INK, weight: 600 }); T(g, pt < 66 ? X(100) - 6 : X(20) + 6, Y(65) + 4, "possible", { size: 11, anchor: pt < 66 ? "end" : "start", fill: INK });
-      (wide ? [20, 40, 60, 80, 100] : [20, 60, 100]).forEach((tt) => T(g, X(tt), gy0 + gh + 14, String(tt), { size: 11, anchor: "middle", fill: GRAY }));
-      [40, 50, 80, 100].forEach((hh) => T(g, gx0 - 5, Y(hh) + 4, String(hh), { size: 11, anchor: "end", fill: GRAY }));
-      T(g, gx0 + gw / 2, gy0 + gh + 32, "Temperature °F", { size: 11, anchor: "middle", fill: GRAY });
-      const yl = T(g, 0, 0, wide ? "Relative humidity %" : "Humidity %", { size: 11, anchor: "middle", fill: GRAY }); yl.setAttribute("transform", `translate(${pad + 4} ${gy0 + gh / 2}) rotate(-90)`); yl.setAttribute("dominant-baseline", "middle");
+      T(g, pt > 45 ? X(20) + 6 : X(70) - 6, Y(90) + 4, "likely", { size: 12.2, anchor: pt > 45 ? "start" : "end", fill: INK, weight: 600 }); T(g, pt < 66 ? X(100) - 6 : X(20) + 6, Y(65) + 4, "possible", { size: 12.2, anchor: pt < 66 ? "end" : "start", fill: INK });
+      (wide ? [20, 40, 60, 80, 100] : [20, 60, 100]).forEach((tt) => T(g, X(tt), gy0 + gh + 14, String(tt), { size: 12.2, anchor: "middle", fill: GRAY }));
+      [40, 50, 80, 100].forEach((hh) => T(g, gx0 - 5, Y(hh) + 4, String(hh), { size: 12.2, anchor: "end", fill: GRAY }));
+      T(g, gx0 + gw / 2, gy0 + gh + 32, "Temperature °F", { size: 12.2, anchor: "middle", fill: GRAY });
+      const yl = T(g, 0, 0, wide ? "Relative humidity %" : "Humidity %", { size: 12.2, anchor: "middle", fill: GRAY }); yl.setAttribute("transform", `translate(${pad + 4} ${gy0 + gh / 2}) rotate(-90)`); yl.setAttribute("dominant-baseline", "middle");
       const px = X(Math.min(110, Math.max(20, oat))), py = Y(Math.max(30, Math.min(100, rh)));
       L(g, px, py, px, gy0 + gh, { stroke: ACC, w: 1, dash: "3 3", op: 0.7 }); L(g, gx0, py, px, py, { stroke: ACC, w: 1, dash: "3 3", op: 0.7 });
       C(g, px, py, 11, { fill: "rgba(59,130,246,.28)" }); C(g, px, py, 6, { fill: ACC, stroke: INK, sw: 1.6 });
     } else {
       // wide: key left, value right on one line; phone: key over value so the narrow column never collides
-      if (wide) { T(g, pad, 18, "Fuel-injected induction", { size: 11, fill: INK, weight: 600 }); T(g, cw, 18, "POH 7", { size: 11, anchor: "end", fill: DIM }); }
-      else T(g, pad, 18, "Fuel injection · POH 7", { size: 11, fill: INK, weight: 600 });
+      if (wide) { T(g, pad, 18, "Fuel-injected induction", { size: 12.2, fill: INK, weight: 600 }); T(g, cw, 18, "POH 7", { size: 12.2, anchor: "end", fill: DIM }); }
+      else T(g, pad, 18, "Fuel injection · POH 7", { size: 12.2, fill: INK, weight: 600 });
       const rowsI = [["Carburetor ice", wide ? "none: no venturi, no carburetor" : "none: no venturi", INK], ["Impact ice", filt ? (wide ? "has blocked the air filter" : "blocked the filter") : (wide ? "can still block the air filter" : "can block the filter"), filt ? ICE : GRAY], ["Alternate air door", filt ? "open (suction)" : "closed", filt ? ACC : GRAY], ["Full-throttle power", filt ? "about 10% less" : "normal", filt ? INK : GRAY]];
-      rowsI.forEach(([k, v2, col], i) => { if (wide) { const y = 50 + i * ((Hh - 70) / 4); L(g, pad, y + 16, cw, y + 16, { stroke: "rgba(242,241,236,.07)", w: 1 }); T(g, pad, y, k, { size: 11, fill: GRAY }); T(g, cw, y, v2, { size: 13, anchor: "end", fill: col, weight: 600 }); }
-        else { const y = 42 + i * 43; T(g, pad, y, k, { size: 10, fill: GRAY }); T(g, pad, y + 16, v2, { size: 12, fill: col, weight: 600 }); if (i < 3) L(g, pad, y + 25, cw, y + 25, { stroke: "rgba(242,241,236,.07)", w: 1 }); } }); }
+      rowsI.forEach(([k, v2, col], i) => { if (wide) { const y = 50 + i * ((Hh - 70) / 4); L(g, pad, y + 16, cw, y + 16, { stroke: "rgba(242,241,236,.07)", w: 1 }); T(g, pad, y, k, { size: 12.2, fill: GRAY }); T(g, cw, y, v2, { size: 13, anchor: "end", fill: col, weight: 600 }); }
+        else { const y = 42 + i * 43; T(g, pad, y, k, { size: 12, fill: GRAY }); T(g, pad, y + 16, v2, { size: 12, fill: col, weight: 600 }); if (i < 3) L(g, pad, y + 25, cw, y + 25, { stroke: "rgba(242,241,236,.07)", w: 1 }); } }); }
     const gr = Math.min(wide ? 74 : 60, (W - cw - 24) / 2 - 4), gcx = cw + (W - cw) / 2, gcy = Hh / 2 + 2;
     if (eng === "cs") gauge = dial(g, gcx, gcy, gr, { min: 10, max: 35, ticks: [10, 15, 20, 25, 30, 35], nums: [[15, "15"], [25, "25"]], title: "MAN PRESS", sub: "in. Hg", focus: true, value: 10 + shown * 14 });
     else gauge = dial(g, gcx, gcy, gr, { min: 0, max: 3000, arcs: [[2100, 2500, "green"]], reds: [2700], ticks: [500, 1000, 1500, 2000, 2500], nums: [[1000, "10"], [2000, "20"]], title: "RPM ×100", focus: true, value: 2400 * shown });
