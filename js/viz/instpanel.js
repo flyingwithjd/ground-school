@@ -3,7 +3,8 @@
 // performance instruments follow a moment later (PHAK 3 / AFH attitude flying). Readings are examples, not POH numbers.
 // Faces are simplified from the PHAK Ch 8 figures and a round-gauge C172S panel.
 // Airspeed markings reuse the V-speeds dial (C172S POH Fig 2-2); tachometer markings are C172S POH Fig 2-3 (sea-level green arc).
-import { frame, chips, FAINT, FAINT2 } from "./base.js?v=9f1ed69dbe";
+import { frame, chips, row, FAINT, FAINT2 } from "./base.js?v=9f1ed69dbe";
+import { domZoomer } from "./zoom.js?v=9f1ed69dbe";
 import { s, h, reduced } from "../core/util.js?v=9f1ed69dbe";
 import { rich } from "../core/rich.js?v=9f1ed69dbe";
 const INK = "#F2F1EC", DIM = "rgba(242,241,236,.6)", FACE = "#111113";
@@ -28,7 +29,7 @@ function asi(v) { const el = base(`Airspeed indicator reading ${v} knots`);
   s("path", { d: arc(asA(48), asA(129), 76), stroke: COL.green, "stroke-width": 5, fill: "none", opacity: 0.6 }, el);
   s("path", { d: arc(asA(129), asA(163), 76), stroke: COL.yellow, "stroke-width": 5, fill: "none", opacity: 0.6 }, el);
   { const [x1, y1] = P(asA(163), 66), [x2, y2] = P(asA(163), 91); s("line", { x1, y1, x2, y2, stroke: COL.red, "stroke-width": 3, opacity: 0.75 }, el); }
-  txt(el, 0, 34, "KNOTS", { size: 8, mono: true, w: 500, attrs: { "letter-spacing": 2 } });
+  txt(el, 0, 34, "KNOTS", { size: 11.5, mono: true, w: 500, attrs: { "letter-spacing": 2 } });
   needle(el, asA(v), 84); return finish(el); }
 
 // Altimeter: 0–9 around the dial; 100-ft (long), 1,000-ft (short, wide) and 10,000-ft (thin, triangle tip) hands
@@ -36,7 +37,7 @@ function alt(ft, setting) { const el = base(`Altimeter reading ${ft.toLocaleStri
   for (let i = 0; i < 50; i++) tick(el, i * 7.2, i % 5 ? 84 : 78, 91, i % 5 ? 1.2 : 2);
   for (let i = 0; i < 10; i++) { const [x, y] = P(i * 36, 64); txt(el, x, y, i, { size: 16, fill: INK, w: 700 }); }
   s("rect", { x: 38, y: -7.5, width: 40, height: 15, rx: 2, fill: "#0A0A0B", stroke: FAINT, "stroke-width": 1 }, el);
-  txt(el, 58, 0.5, setting, { size: 9, mono: true, w: 500, fill: INK });
+  txt(el, 58, 0.5, setting, { size: 11.5, mono: true, w: 500, fill: INK });
   const g = s("g", { transform: `rotate(${(ft / 10000) * 36})` }, el); s("line", { x1: 0, y1: 10, x2: 0, y2: -80, stroke: INK, "stroke-width": 1.4 }, g); s("path", { d: "M-5,-80 L0,-90 L5,-80 Z", fill: INK }, g);
   const t = s("g", { transform: `rotate(${((ft % 10000) / 1000) * 36})` }, el); s("path", { d: "M-5,10 L-6,-34 L0,-46 L6,-34 L5,10 Z", fill: INK }, t);
   needle(el, ((ft % 1000) / 100) * 36, 82, 2.6); return finish(el); }
@@ -47,8 +48,8 @@ function vsi(fpm) { const el = base(`Vertical speed indicator reading ${fpm} fee
   for (let f = -2000; f <= 2000; f += 100) tick(el, vsA(f), f % 500 ? 85 : 79, 91, f % 500 ? 1.2 : 2);
   for (const f of [500, 1000, 1500, 2000]) for (const sgn of [1, -1]) { const [x, y] = P(vsA(f * sgn), 64); txt(el, x, y, f / 100, { size: 14 }); }
   { const [x, y] = P(vsA(0), 64); txt(el, x, y, "0", { size: 14 }); }
-  txt(el, -30, -32, "UP", { size: 9, mono: true, w: 500 }); txt(el, -30, 32, "DOWN", { size: 9, mono: true, w: 500 });
-  txt(el, 30, 20, "100 FT", { size: 7.5, mono: true, w: 500 }); txt(el, 30, 30, "PER MIN", { size: 7.5, mono: true, w: 500 });
+  txt(el, -30, -32, "UP", { size: 11.5, mono: true, w: 500 }); txt(el, -30, 32, "DOWN", { size: 11.5, mono: true, w: 500 });
+  txt(el, 30, 19, "100 FT", { size: 11.5, mono: true, w: 500 }); txt(el, 30, 31, "PER MIN", { size: 11.5, mono: true, w: 500 });
   needle(el, vsA(fpm), 82); return finish(el); }
 
 // Compass card shared by the heading indicator and the course selector
@@ -70,7 +71,7 @@ function tc() { const el = base("Turn coordinator, wings level, ball centered");
   s("path", { d: "M-38,52 Q0,70 38,52", stroke: "#2A2A2D", "stroke-width": 15, "stroke-linecap": "round", fill: "none" }, el);
   s("line", { x1: -9, y1: 54, x2: -9, y2: 70, stroke: FAINT2, "stroke-width": 1.4 }, el); s("line", { x1: 9, y1: 54, x2: 9, y2: 70, stroke: FAINT2, "stroke-width": 1.4 }, el);
   s("circle", { cx: 0, cy: 61, r: 6.2, fill: INK }, el);
-  txt(el, 0, 82, "2 MIN", { size: 8, mono: true, w: 500 }); return el; }
+  txt(el, 0, 82, "2 MIN", { size: 11.5, mono: true, w: 500 }); return el; }
 
 // Attitude indicator: muted sky and ground, pitch lines every 5°, bank marks 10, 20, 30, 60, 90 on the case
 function ai(pitch = 0) { const el = base(`Attitude indicator, wings level, pitch ${pitch > 0 ? pitch + " degrees up" : pitch < 0 ? -pitch + " degrees down" : "level"}`); const id = "aic" + Math.random().toString(36).slice(2, 7);
@@ -91,7 +92,7 @@ function tach(rpm) { const el = base(`Tachometer reading ${rpm} RPM`);
   for (let r = 0; r <= 3500; r += 500) { const [x, y] = P(tA(r), 64); txt(el, x, y, r / 100, { size: 13 }); }
   s("path", { d: arc(tA(2100), tA(2500), 76), stroke: COL.green, "stroke-width": 5, fill: "none", opacity: 0.6 }, el);
   { const [x1, y1] = P(tA(2700), 70), [x2, y2] = P(tA(2700), 91); s("line", { x1, y1, x2, y2, stroke: COL.red, "stroke-width": 3, opacity: 0.75 }, el); }
-  txt(el, 0, 36, "RPM", { size: 8, mono: true, w: 500, attrs: { "letter-spacing": 2 } }); txt(el, 0, 48, "×100", { size: 8, mono: true, w: 500 });
+  txt(el, 0, 35, "RPM", { size: 11.5, mono: true, w: 500, attrs: { "letter-spacing": 2 } }); txt(el, 0, 49, "×100", { size: 11.5, mono: true, w: 500 });
   needle(el, tA(rpm), 84); return finish(el); }
 
 // Course deviation indicator (VOR): course card under the top index, needle centered, five dots each side, TO flag
@@ -101,7 +102,7 @@ function cdi(crs) { const el = base(`Course deviation indicator, course ${crs}, 
   for (let i = 1; i <= 5; i++) for (const sgn of [-1, 1]) s("circle", { cx: sgn * i * 9.5, cy: 0, r: 2, fill: "none", stroke: DIM, "stroke-width": 1.2 }, el);
   s("circle", { r: 5, fill: "none", stroke: DIM, "stroke-width": 1.2 }, el);
   s("line", { x1: 0, y1: -52, x2: 0, y2: 52, stroke: INK, "stroke-width": 3, "stroke-linecap": "round" }, el);
-  s("path", { d: "M26,-22 L19,-12 L33,-12 Z", fill: INK }, el); txt(el, 26, -32, "TO", { size: 8, mono: true, w: 500 });
+  s("path", { d: "M26,-22 L19,-12 L33,-12 Z", fill: INK }, el); txt(el, 26, -32, "TO", { size: 11.5, mono: true, w: 500 });
   return el; }
 
 // Situations: control instruments change first, performance instruments follow (example readings).
@@ -126,6 +127,18 @@ const FAIL = { none: ["Three power sources", "All working", "The airplane spread
   vac: ["Vacuum failure", "Attitude and heading lost", "Cover the dead gyros and fly by the turn coordinator, altimeter, airspeed and compass. A vacuum failure is often slow, so cross-check the suction gauge."],
   elec: ["Electrical failure", "Turn coordinator lost", "Gyro-driven attitude and heading stay, as do the pitot-static instruments. Radios and lights go with the battery."],
   ps: ["Static blocked", "Altimeter and VSI frozen", "Airspeed is wrong too (it reads low in a descent). Open the alternate static source."] };
+// Phones: tap a gauge, or a button in the "Zoom in" group, to fill the picture with it; "Full view" (or the same button again) zooms out.
+const mqP = window.matchMedia("(max-width: 600px)");
+function zoomUI(F, grid, cells, items) {
+  const Z = domZoomer(F.stage, grid, { top: 40, onchange: (z) => F.stage.classList.toggle("zoomed", z) });
+  const back = h("button", { type: "button", class: "zoom-back", "aria-label": "Zoom out to the full view" }, "Full view"); F.stage.append(back, h("p", { class: "ip-hint ip-zhint" }, "Tap a gauge to zoom in"));
+  let cur = null, ch; const show = (k) => { cur = k; ch.set(k); for (const kk in cells) cells[kk].classList.toggle("zsel", kk === k); back.classList.toggle("show", !!k); k ? Z.to(cells[k]) : Z.reset(); };
+  const pick = (k) => { if (!k || k === cur) show(null); else show(k); };
+  const zc = h("div", { class: "ctrl ip-zoomrow" }); F.stage.after(zc); const r = row(zc, "Zoom in"); ch = chips(r, items, null, pick, { label: "Zoom in", toggle: true });
+  for (const [k] of items) { cells[k].addEventListener("click", () => { if (mqP.matches) pick(k); }); }
+  back.addEventListener("click", () => pick(null));
+  const mq = () => { if (!mqP.matches && cur) show(null); }; mqP.addEventListener("change", mq); F.on(() => mqP.removeEventListener("change", mq));
+}
 function powerMode(host) {
   const F = frame(host, { cls: "instp ipx ippow capin", corners: { tl: "Instrument power", tr: "PHAK 8" } }); F.root.insertBefore(F.ctrl, F.stage);
   const v = { kt: 100, pitch: 0, ft: 4500, fpm: 0 }; const grid = h("div", { class: "ip-grid" }); F.stage.append(grid); const cells = {};
@@ -139,6 +152,7 @@ function powerMode(host) {
   function setFail(k) { fail = k; const m = FAIL[k]; paint(); F.caption(m[0], m[1]); F.explain(`${rich(m[2])} <span class="src">PHAK 8</span>`); }
   chips(F.ctrl, [["none", "All working"], ["vac", "Vacuum failure"], ["elec", "Electrical failure"], ["ps", "Static blocked"]], "none", (k) => { src = null; sc.set(null); setFail(k || "none"); }, { label: "Failure" });
   F.root.insertBefore(F.root.querySelector(".caption"), F.stage);
+  zoomUI(F, grid, cells, CELLS.slice(0, 6).map((c) => [c[0], c[1]]));
   setFail("none");
   return { destroy: () => F.destroy() };
 }
@@ -159,5 +173,6 @@ export function mount(host, opts = {}) {
   const notes = [].concat(opts.note || []).map((n) => `<p class="ip-note">${n}</p>`).join("");
   paint(); F.caption("Light a group, or pick a situation", "Level cruise"); light();
   F.on(() => clearTimeout(tmr));
+  zoomUI(F, grid, cells, CELLS.map((c) => [c[0], c[1]]));
   return { destroy: () => F.destroy() };
 }

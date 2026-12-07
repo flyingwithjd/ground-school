@@ -1422,6 +1422,24 @@ a.tool-row > span:first-child { min-width: 0; }
   .viz.pfit.elec3d .el-g { max-width: 420px; }
 }
 
+/* Tap-to-zoom on phones: instrument panel (js/viz/instpanel.js) and start flow (js/viz/startflow.js). The "Zoom in" group and the hint are phones only. */
+.viz .ip-zoomrow, .viz .sf-zoom, .viz .ip-zhint { display: none; }
+@media (max-width: 600px) {
+  .viz .ip-zoomrow, .viz .sf-zoom { display: flex; }
+  .viz .ip-zoomrow { padding: 12px 18px 4px; border-top: 1px solid var(--line); }
+  .viz.instp.ipx .stage { overflow: hidden; height: 420px; padding: 40px 8px 10px; }
+  .viz.instp.ipx .ip-grid { position: relative; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 4px; transform-origin: 0 0; }
+  .viz.instp.ippow .ip-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 6px; }
+  .viz.instp.ipx .ip-face svg { max-width: none; }
+  .viz.instp.ipx .ip-cell { cursor: pointer; }
+  .viz.instp .ip-zhint { display: block; position: absolute; left: 14px; bottom: 10px; margin: 0; transition: opacity .2s; }
+  .viz.instp .stage.zoomed .ip-zhint { opacity: 0; }
+  .viz.instp.ipx .ip-cell { transition: opacity .35s; }
+  .viz.instp.ipx .stage.zoomed .ip-cell:not(.zsel) { opacity: 0; pointer-events: none; }
+  .viz .sf-sw { position: relative; }
+  .viz .sf-zoom .chip { min-height: 44px; }
+}
+
 /* Phone text floor (<=600px): HTML text inside visuals is never under 11px (t95u). tests/text-size.mjs checks it. */
 @media (max-width: 600px) {
   .viz .corner, .viz .caption .label, .viz .readout span, .viz .slider label, .viz .ctrl .slider label, .viz.slfirst > .ctrl-live .slider label, .viz .ctrl-row > .ctrl-lab, .viz.slfirst > .ctrl:not(.ctrl-live) .ctrl-row > .ctrl-lab,
@@ -1429,3 +1447,4 @@ a.tool-row > span:first-child { min-width: 0; }
   .viz.segc .seg-ro span, .viz.segc .seg-lab, .viz .ps-altw .label, .fr-cmp thead th, .fr-cmp tbody th, .sf-pc, .sf-phases.n5 .sf-pc, .fr3-tag, .viz .lab, .viz .tag { font-size: 11px !important; letter-spacing: .08em !important; }
   .viz.pfit:not(.slfirst) .ctrl .slider { grid-template-columns: 112px minmax(0, 1fr) 64px; }
 }
+@media (max-width: 600px) { .viz.instp.ipx .ip-name { letter-spacing: .02em !important; white-space: nowrap; } .viz.instp.ipx .ip-read { white-space: nowrap; } }
