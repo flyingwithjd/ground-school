@@ -1378,16 +1378,16 @@ a.tool-row > span:first-child { min-width: 0; }
 .viz .stage.has3d canvas { touch-action: pan-y pinch-zoom; }
 
 /* Hold-markings visual: header band above the picture (no overlap), walk-through buttons, zoom-out button */
-.viz.hm .stage { aspect-ratio: auto; height: 0; padding-top: calc(56.25% + 34px); }
-.viz.hm .stage svg.full { top: 34px; height: calc(100% - 34px); }
-.viz.hm .stage .corner { top: 10px; }
-.viz.hm .stage .corner.tl { left: 14px; } .viz.hm .stage .corner.tr { right: 14px; }
+.viz:is(.hm,.zb) .stage { aspect-ratio: auto; height: 0; padding-top: calc(56.25% + 34px); }
+.viz:is(.hm,.zb) .stage svg.full { top: 34px; height: calc(100% - 34px); }
+.viz:is(.hm,.zb) .stage .corner { top: 10px; }
+.viz:is(.hm,.zb) .stage .corner.tl { left: 14px; } .viz:is(.hm,.zb) .stage .corner.tr { right: 14px; }
 .viz.hm .walk-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
 .viz.hm .walk { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 6px 10px; border-radius: 10px; border: 1.5px dashed rgba(59,130,246,.55); background: rgba(59,130,246,.07); color: var(--ink); font: 600 14px/1.15 var(--sans); cursor: pointer; }
 .viz.hm .walk svg { color: var(--acc); flex: none; }
 .viz.hm .walk.on { border-style: solid; border-color: var(--acc); background: var(--acc2); box-shadow: inset 0 0 0 1px var(--acc), 0 0 12px rgba(59,130,246,.35); }
-.viz.hm .zoom-back { position: absolute; right: 10px; bottom: 10px; z-index: 4; min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line2); background: rgba(10,10,11,.82); color: var(--ink); font: 500 13px/1 var(--sans); opacity: 0; pointer-events: none; transition: opacity .25s; cursor: pointer; }
-.viz.hm .zoom-back.show { opacity: 1; pointer-events: auto; }
+.viz .zoom-back { position: absolute; right: 10px; bottom: 10px; z-index: 4; min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line2); background: rgba(10,10,11,.82); color: var(--ink); font: 500 13px/1 var(--sans); opacity: 0; pointer-events: none; transition: opacity .25s; cursor: pointer; }
+.viz .zoom-back.show { opacity: 1; pointer-events: auto; }
 
 /* Phone fit (<=600px): the picture, then its controls as a compact two-column grid of 44px+ buttons, then the caption and text.
    Applied to visuals listed in PHONE_FIT (base.js). iPad and desktop are untouched. */

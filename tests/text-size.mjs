@@ -9,7 +9,8 @@ const b = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args
 const measure = () => [...document.querySelectorAll(".viz")].map((v) => {
   const dv = v.closest("[data-viz]") || v.querySelector("[data-viz]"); const sig = (dv ? dv.dataset.viz + " " : "") + v.className.replace(/\b(viz|capin|pfit|xtall|slfirst|px|full|on|show)\b/g, "").trim().replace(/\s+/g, " ") || "viz";  const items = [];
   const hidden = (e) => e.closest(".explain,.ex-more,.caption") || e.closest("details:not([open]) > :not(summary)");
-  v.querySelectorAll("svg text, svg tspan").forEach((t) => { if (t.tagName === "tspan" || hidden(t) || !t.textContent.trim()) return; const svg = t.ownerSVGElement, m = t.getScreenCTM && t.getScreenCTM(); if (!m) return;
+  const zoomy = !!v.querySelector(".zoom-back");   // tap-to-zoom visuals: the full view is an overview, text is judged when zoomed in
+  if (!zoomy) v.querySelectorAll("svg text, svg tspan").forEach((t) => { if (t.tagName === "tspan" || hidden(t) || !t.textContent.trim()) return; const svg = t.ownerSVGElement, m = t.getScreenCTM && t.getScreenCTM(); if (!m) return;
     const r = t.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return; const cs = getComputedStyle(t); if (cs.display === "none" || cs.visibility === "hidden" || +cs.opacity === 0) return;
     items.push({ px: +(parseFloat(cs.fontSize) * Math.hypot(m.a, m.b)).toFixed(1), t: t.textContent.trim().slice(0, 24), k: "svg" }); });
   const walker = document.createTreeWalker(v, NodeFilter.SHOW_TEXT); let n;

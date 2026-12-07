@@ -20,9 +20,14 @@ const INFO = {
 };
 const ORDER = ["desig", "center", "thresh", "aim", "tdz", "side", "disp", "bar", "demarc", "chev"];
 const HAS = { visual: ["desig", "center"], nonprec: ["desig", "center", "thresh", "aim"], prec: ["desig", "center", "thresh", "aim", "tdz", "side"], disp: ["chev", "demarc", "disp", "bar", "desig", "center", "thresh", "aim"] };
-export function mount(host, opts = {}) {
-  const F = frame(host, { corners: { tl: "Runway markings · plan view", tr: "AIM 2-3-3 · AC 150/5340-1M" } });
+import { responsive } from "./phone.js?v=afad058d56";
+import { zoomer } from "./zoom.js?v=afad058d56";
+export const mount = responsive(build);
+function build(host, opts, PH) {
+  const F = frame(host, { cls: PH ? "zb capin" : "", corners: { tl: PH ? "Runway markings" : "Runway markings · plan view", tr: PH ? "AIM 2-3-3" : "AIM 2-3-3 · AC 150/5340-1M" } });
   const el = svg(F.stage, "0 0 1600 900"); const root = s("g", {}, el);
+  const Z = PH ? zoomer(el, "0 0 1600 900", { onchange: (z) => back && back.classList.toggle("show", z) }) : null; let back = null;
+  if (PH) { back = document.createElement("button"); back.type = "button"; back.className = "zoom-back"; back.textContent = "Full view"; back.setAttribute("aria-label", "Zoom out to the full view"); back.addEventListener("click", () => { Z.reset(); elChips.set(null); sel = null; isolate(groups, null); intro(); }); F.stage.append(back); }
   let type = opts.type || "prec", sel = null, groups = {}, elChips;
   const rect = (g, x, y, w, hh, fill = W) => s("rect", { x, y, width: w, height: hh, fill, stroke: fill === "none" ? INK : "none", "data-ink": "none", "data-fillink": fill, "stroke-width": 1 }, g);
   function build() {
@@ -30,13 +35,13 @@ export function mount(host, opts = {}) {
     const start = type === "disp" ? fx(-D) : X0;
     // pavement outline
     s("rect", { x: start, y: CY - HW, width: 1590 - start, height: HW * 2, fill: "none", stroke: FAINT2, "stroke-width": 2 }, root);
-    T(root, 1580, CY - HW - 16, "runway continues →", { anchor: "end", size: 14, op: 0.4 });
-    T(root, 60, CY + 6, "approach →", { size: 15, op: 0.5 });
+    T(root, 1580, CY - HW - 16, "runway continues →", { anchor: "end", size: PH ? 20 : 14, op: 0.4 });
+    T(root, 60, CY + 6, "approach →", { size: PH ? 20 : 15, op: 0.5 });
     const G = (k) => (groups[k] = s("g", { class: "tap", role: "button", tabindex: 0, "aria-label": INFO[k][0] }, root));
     const thrX = X0; // landing threshold x (displaced or not, landing starts at X0)
     if (has.includes("chev")) { const g = G("chev"); s("rect", { x: start - 230, y: CY - HW, width: 230, height: HW * 2, fill: "none", stroke: FAINT, "stroke-width": 1.5 }, g);
       for (let i = 0; i < 3; i++) { const x = start - 200 + i * 70; s("path", { d: `M${x},${CY - HW + 10} L${x + 50},${CY} L${x},${CY + HW - 10}`, fill: "none", stroke: Y, "stroke-width": 9, "data-ink": Y }, g); }
-      T(g, start - 115, CY + HW + 34, "blast pad", { anchor: "middle", size: 14, op: 0.5 }); }
+      T(g, start - 115, CY + HW + 34, "blast pad", { anchor: "middle", size: PH ? 20 : 14, op: 0.5 }); }
     if (has.includes("demarc")) { const g = G("demarc"); s("line", { x1: start, y1: CY - HW, x2: start, y2: CY + HW, stroke: Y, "stroke-width": 6, "data-ink": Y }, g); }
     if (has.includes("disp")) { const g = G("disp");
       for (let x = start + 30; x < thrX - 110; x += 90) s("path", { d: `M${x},${CY} L${x + 60},${CY} M${x + 44},${CY - 12} L${x + 60},${CY} L${x + 44},${CY + 12}`, fill: "none", stroke: W, "stroke-width": 5, "data-ink": W }, g);
@@ -51,19 +56,22 @@ export function mount(host, opts = {}) {
     if (has.includes("aim")) { const g = G("aim"); for (const sg of [-1, 1]) rect(g, fx(1020), CY + sg * 52 - (sg < 0 ? 26 : 0), 150 * K, 26); }
     if (has.includes("tdz")) { const g = G("tdz"); const grp = [[500, 3], [1500, 3], [2000, 2], [2500, 2], [3000, 1]];
       for (const [ft, n] of grp) for (const sg of [-1, 1]) for (let i = 0; i < n; i++) rect(g, fx(ft), CY + sg * (34 + i * 16) - (sg < 0 ? 9 : 0), 75 * K, 9);
-      for (const [ft] of grp) T(root, fx(ft) + 12, CY + HW + 30, ft.toLocaleString(), { anchor: "middle", size: 13, op: 0.4 });
-      T(root, fx(1020) + 25, CY + HW + 30, "1,000", { anchor: "middle", size: 13, op: 0.4 }); }
+      for (const [ft] of grp) T(root, fx(ft) + 12, CY + HW + 30, ft.toLocaleString(), { anchor: "middle", size: PH ? 20 : 13, op: 0.4 });
+      T(root, fx(1020) + 25, CY + HW + 30, "1,000", { anchor: "middle", size: PH ? 20 : 13, op: 0.4 }); }
     if (has.includes("side")) { const g = G("side"); for (const sg of [-1, 1]) rect(g, X0, CY + sg * (HW - 6) - 3, 1590 - X0, 6); }
     for (const [k, g] of Object.entries(groups)) { g.addEventListener("click", () => pick(k)); g.addEventListener("keydown", (e) => (e.key === "Enter" || e.key === " ") && pick(k)); }
     elChips.set(null); elChips.enable(has); // every marking chip stays in place; the ones this runway type lacks are dimmed
-    sel = null; isolate(groups, null);
+    sel = null; isolate(groups, null); if (PH) Z.reset();
     const names = { visual: "Visual runway", nonprec: "Nonprecision instrument", prec: "Precision instrument", disp: "Displaced threshold" };
     F.caption(names[type], "Tap a marking");
     F.explain(type === "disp" ? "A displaced threshold with a blast pad in front of it. Tap each marking to see what you may and may not do on it. <span class=\"src\">AIM 2-3-3</span>" : `A ${names[type].toLowerCase()} runway carries: ${has.map((k) => INFO[k][0].toLowerCase()).join(", ")}. Markings are white on runways; taxiway, holding and blast-pad markings are yellow. <span class="src">AIM 2-3-2, TBL 2-3-1</span>`);
   }
-  function pick(k) { sel = k; elChips && elChips.set(k); isolate(groups, k); F.caption(INFO[k][0], INFO[k][1]); F.explain(INFO[k][2]); }
+  function intro() { F.caption(names0[type], "Tap a marking to zoom in"); }
+  const names0 = { visual: "Visual runway", nonprec: "Nonprecision instrument", prec: "Precision instrument", disp: "Displaced threshold" };
+  function zoomTo(k) { const bb = groups[k].getBBox(); let cx = bb.x + bb.width / 2, w = Math.max(420, bb.width * 1.25, bb.height * 1.25 * 16 / 9); if (bb.width > 700) { cx = bb.x + 380; w = 760; } Z.to([cx, bb.y + bb.height / 2, w]); }
+  function pick(k) { if (PH && (k == null || k === sel)) { Z.reset(); elChips.set(null); sel = null; isolate(groups, null); intro(); return; } sel = k; if (PH) zoomTo(k); elChips && elChips.set(k); isolate(groups, k); F.caption(INFO[k][0], INFO[k][1]); F.explain(INFO[k][2]); }
   chips(row(F.ctrl, "Runway"), [["visual", "Visual"], ["nonprec", "Nonprecision"], ["prec", "Precision"], ["disp", "Displaced threshold"]], type, (v) => { type = v; build(); }, { label: "Runway type" });
-  elChips = chips(row(F.ctrl, "Markings"), ORDER.map((k) => [k, INFO[k][0]]), null, (k) => pick(k), { label: "Markings" });
+  elChips = chips(row(F.ctrl, PH ? "Markings · tap to zoom in" : "Markings"), ORDER.map((k) => [k, INFO[k][0]]), null, (k) => pick(k), { label: "Markings", toggle: PH });
   build();
   return { destroy: () => F.destroy() };
 }
