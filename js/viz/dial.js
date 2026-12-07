@@ -25,7 +25,7 @@ export function dial(g, cx, cy, r, o) {
   reds.forEach((v) => { const a = ang(v), [x0, y0] = pt(a, r - 15), [x1, y1] = pt(a, r - 1); L(gg, x0, y0, x1, y1, { stroke: COL.red, w: 3 }); });
   ticks.forEach((v) => { const a = ang(v), [x0, y0] = pt(a, r - 12), [x1, y1] = pt(a, r - 3); L(gg, x0, y0, x1, y1, { stroke: DIM, w: 1.2 }); });
   if (r >= 46) nums.forEach(([v, t]) => { const [x, y] = pt(ang(v), r - 24); T(gg, x, y + 4, t, { size: 12, anchor: "middle", fill: GRAY }); });
-  if (title) T(gg, cx, cy + r * 0.56, title, { size: 12, anchor: "middle", fill: focus ? INK : GRAY });
+  if (title) T(gg, cx, cy + r * (fmt && r < 50 ? 0.82 : 0.56), title, { size: 12, anchor: "middle", fill: focus ? INK : GRAY });   // small dials: the digital reading sits at 0.3 r, so the title drops lower to clear it
   if (sub) T(gg, cx, cy + r * 0.56 + 14, sub, { size: 12, anchor: "middle", fill: DIM });
   const nd = s("g", {}, gg); L(nd, cx, cy + 8, cx, cy - (r - 14), { stroke: focus ? ACC : INK, w: 2.4 }); C(nd, cx, cy, 4.5, { fill: INK });
   const val = fmt ? T(gg, cx, cy + r * 0.3, "", { size: 11, anchor: "middle", fill: INK }) : null;
