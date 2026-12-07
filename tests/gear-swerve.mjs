@@ -30,7 +30,7 @@ async function run(label, route, { behindChip = "CG behind mains", sizes = [[390
     ok(mid.btn === "Swerving…", `${label} @${w}: mid button is "${mid.btn}"`);
     ok(mid.yaw > 8, `${label} @${w}: yaw should rise past 8° by 0.75 s (got ${mid.yaw})`);
     ok(/Swerving/i.test(mid.cap), `${label} @${w}: mid caption is "${mid.cap}"`);
-    await pg.waitForTimeout(3200);
+    await pg.waitForTimeout(4500);
     const end = await read();
     ok(end.btn === "Reset", `${label} @${w}: finished as "${end.btn}"`);
     ok(end.swerve === "done", `${label} @${w}: swerve state is "${end.swerve}"`);
@@ -44,7 +44,7 @@ async function run(label, route, { behindChip = "CG behind mains", sizes = [[390
     await pg.waitForTimeout(2200);
     const loop = await read();
     ok(loop.yaw > 30, `${label} @${w}: behind/CG-behind yaw should grow (got ${loop.yaw} at 2.2 s)`);
-    await pg.waitForTimeout(2000);
+    await pg.waitForTimeout(3000);
     const loopEnd = await read();
     ok(loopEnd.btn === "Reset", `${label} @${w}: behind finished as "${loopEnd.btn}"`);
     ok(loopEnd.yaw > 80, `${label} @${w}: ground loop holds a large yaw (got ${loopEnd.yaw})`);

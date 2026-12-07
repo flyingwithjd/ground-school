@@ -111,7 +111,8 @@ export function planeStage(stage, { view = "iso", orbit = true, viewNames = null
   // project a model-space point (feet) to stage pixels, for SVG overlays
   const tmp = new THREE.Vector3();
   const cueMats = [];
-  function project(p, local = true) { tmp.set(p[0], p[1], p[2]); if (local) { tmp.sub(CG); tmp.applyEuler(pivot.rotation); tmp.add(CG); } tmp.project(camera); const r = canvas.getBoundingClientRect(), S = stage.getBoundingClientRect(); return { x: (r.left - S.left) + (tmp.x * 0.5 + 0.5) * r.width, y: (r.top - S.top) + (-tmp.y * 0.5 + 0.5) * r.height, z: tmp.z }; }
+  function project(p, local = true) { tmp.set(p[0], p[1], p[2]); if (local) { tmp.sub(CG); tmp.applyEuler(pivot.rotation); tmp.add(pivot.position); }
+  tmp.project(camera); const r = canvas.getBoundingClientRect(), S = stage.getBoundingClientRect(); return { x: (r.left - S.left) + (tmp.x * 0.5 + 0.5) * r.width, y: (r.top - S.top) + (-tmp.y * 0.5 + 0.5) * r.height, z: tmp.z }; }
   // Optional title band: the canvas starts below it, so corner labels in the band never sit over the model at any camera angle.
   let topBand = 0; function setTopBand(px) { px = Math.max(0, Math.round(px)); if (px === topBand) return; topBand = px; stage.dataset.band = px; if (!zone) { canvas.style.top = px + "px"; canvas.style.height = px ? `calc(100% - ${px}px)` : ""; } resize(); }
   function resize() { if (zone) zone.layout(); const r = canvas.getBoundingClientRect(); if (!r.width || !r.height) return; renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); fitPts = null; if (!camTw) { cs.d = holdD(tgtView); applyCam(); } const pr = renderer.getPixelRatio(); res.set(r.width * pr, r.height * pr); cueMats.forEach((m) => m.resolution.copy(res)); coreMat.resolution.copy(res); glowMat.resolution.copy(res); kick(); }

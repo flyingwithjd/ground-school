@@ -13,6 +13,7 @@ import { buildGearModel } from "./gearparts.js?v=bfffb054e7";
 import { rich } from "../core/rich.js?v=bfffb054e7";
 import { h, reduced } from "../core/util.js?v=bfffb054e7";
 import { tags3d } from "./tags3d.js?v=bfffb054e7";
+import { buildRunway } from "./runwayscene.js?v=bfffb054e7";
 const XM = -1.22, XN = 4.2, YEL = 0xffd23f, D = Math.PI / 180;
 const CASE = {
   ahead: { x: 0.4, y: 4.3, chip: "CG ahead of mains", cap: ["Nosewheel (tricycle) gear", "CG ahead of the main wheels"], corner: "e.g. Cessna 172",
@@ -30,7 +31,10 @@ const VIEW = {
   float: { tg: [-2.0, 2.3, 0], az: -68, el: 7, d: 54 },
   ski:   { tg: [-1.4, 1.5, 0], az: -68, el: 6, d: 50 }
 };
-const SWERVEV = { tg: [-2.5, 0, 0], az: 205, el: 62, d: 78 };
+// Swerve scene: the runway runs along +x (direction of travel). The camera sits above and behind the airplane, looking down the runway.
+const SWERVEV = { tg: [6, 0, 0], az: 180, el: 62, d: 92 };
+const DUR = 4.8;   // seconds for the whole swerve
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = (a, b, x) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
 const RET_UP = 2.6, RET_HOLD = 1.5, RET_REST = 1.3, RET_PERIOD = 2 * RET_UP + RET_HOLD + RET_REST;
 const ease = (u) => u * u * (3 - 2 * u);
 // retract cycle: gear down (rest) -> retracting -> up (hold) -> extending -> down; st names the phase for the caption
@@ -61,7 +65,7 @@ export function mount(host, opts = {}) {
   // cue lines live in the airplane's frame (they yaw with it); the travel arrow is counter-rotated so it stays put on the ground
   function cues() { const cx = CASE[cs].x, top = [cx, CASE[cs].y, 0];
     drop.set([top, [cx, 0.04, 0]]); ring.set(Array.from({ length: 33 }, (_, i) => { const a = (i / 32) * Math.PI * 2; return [cx + 0.55 * Math.cos(a), 0.04, 0.55 * Math.sin(a)]; }));
-    axle.set([[XM, 0.04, -5.4], [XM, 0.04, 5.4]]); path.set(rot(5.5, 0.03, 0), rot(13.5, 0.03, 0)); path.opacity = cgOn() && run ? 1 : 0;
+    axle.set([[XM, 0.04, -5.4], [XM, 0.04, 5.4]]); path.opacity = 0;   // the old fixed travel arrow is replaced by the runway and the heading arrow
     let mainR = [XM, 0.73, 4.1], mainL = [XM, 0.73, -4.1], nose = [XN, 0.58, 0], tail = null;
     if (gt === "tail") { mainR = arr(G.tail0.mainR()); mainL = arr(G.tail0.mainL()); tail = arr(G.tail0.tail()); }
     if (gt === "retr") { const c = G.rgCenters(); mainR = arr(c.mainR); mainL = arr(c.mainL); nose = arr(c.nose); const down = G.retract() < 0.12; atag.on = ntag.on = down; }
@@ -74,23 +78,50 @@ export function mount(host, opts = {}) {
     if (stag.on) items.push({ t: stag, q: S.project([XM, 0.08, 4.1]) });
     TG.place(items, 34);
     [tag, atag, ntag, ttag, ftag, stag].filter((t) => !items.some((i) => i.t === t)).forEach((t) => TG.place([{ t, q: null }])); }
-  S.animate((now) => { if (run) { const t = (performance.now() - t0) / 1000;
-      if (cs === "ahead") yaw = t < 0.6 ? 18 * Math.sin((t / 0.6) * Math.PI / 2) : 18 * Math.exp(-(t - 0.6) * 1.8) * Math.cos((t - 0.6) * 1.4);
-      else yaw = t < 0.6 ? 18 * Math.sin((t / 0.6) * Math.PI / 2) : Math.min(140, 18 * Math.exp((t - 0.6) * 1.35));
-      if (t > 3.2) { run = false; if (cs === "ahead") yaw = 0; done(); }
-      S.setAttitude({ yaw, pitch: 0, bank: 0 }); }
+  // ---- swerve scene: runway + heading arrow + physics of the yaw ----
+  const THREE = S.THREE, RW = buildRunway(THREE); S.scene.add(RW.group);
+  const head = S.cueArrow({ color: 0x3b82f6, width: 3, head: 2.2 });   // heading arrow, drawn on the ground ahead of the nose (model space, so it yaws with the airplane)
+  const P0 = S.pivot.position.clone();
+  // yaw dynamics (deg, deg/s): a short gust starts a small swerve. Tricycle (CG ahead of the mains): the CG pulls the nose back in line.
+  // Tailwheel (CG behind the mains): the CG keeps pushing the swerve wider until the airplane swaps ends and stops.
+  const sim = { t: 0, psi: 0, w: 0, x: 0, z: 0, v: 0 }; const trails = [[], []];
+  const XCG = { ahead: 0.4, behind: -3.0 };
+  function stepSim(dt) { const S_ = sim, behind = cs === "behind"; S_.t += dt;
+    const gust = (S_.t > 0.40 && S_.t < 0.80) ? 300 * Math.sin(Math.PI * (S_.t - 0.40) / 0.4) : 0;
+    let s = behind ? 0.8 : -3.0, c = behind ? 0.9 : 3.2;
+    if (behind) { const q = smooth(140, 174, S_.psi); c += 9 * q; s *= (1 - q); }
+    S_.w += (gust + s * S_.psi - c * S_.w) * dt; S_.psi += S_.w * dt;
+    let vt = 6.2 * Math.min(1, S_.t / 0.8); if (behind) vt *= 1.3 * (1 - smooth(60, 168, S_.psi));
+    S_.v += (vt - S_.v) * Math.min(1, 4 * dt);
+    S_.x += S_.v * dt;
+    // tricycle: the swerve carries it a little off the centerline and the pilot steers it back
+    if (!behind) { S_.z += -0.30 * S_.v * Math.sin(S_.psi * D) * dt; if (S_.t > 2.2) S_.z += -1.2 * S_.z * dt; }
+    yaw = S_.psi; }
+  const wheelPts = () => [1, -1].map((sd) => [XM, 0.05, sd * 4.1]);   // main-wheel contact points, model space
+  // model-space point -> world (pivot rotation and translation)
+  const toWorld = (p) => { const v = new THREE.Vector3(...p).sub(S.CG); v.applyEuler(S.pivot.rotation); v.add(S.pivot.position); return v; };
+  function placePlane() { S.pivot.position.set(P0.x + sim.x, P0.y, P0.z + sim.z); S.setAttitude({ yaw, pitch: 0, bank: 0 }); }
+  function sceneOn(on) { RW.group.visible = on; if (S.grid) S.grid.visible = !on; head.opacity = on ? 1 : 0; if (!on) { RW.clearTrails(); trails[0] = []; trails[1] = []; } }
+  function headingArrow() { const nx = 9.5; head.set([nx, 0.06, 0], [nx + 9, 0.06, 0]); }
+  function recordTrail() { if (cs !== "behind") return; const w = wheelPts().map((p) => toWorld(p));
+    w.forEach((p, i) => { const L = trails[i], q = L[L.length - 1]; if (!q || Math.hypot(p.x - q[0], p.z - q[2]) > 0.35) L.push([p.x, 0.05, p.z]); RW.setTrail(i, L); }); }
+  S.animate((now) => { if (run) { const t = (performance.now() - t0) / 1000; let dt = Math.min(6, Math.max(0, t - sim.t));   // catch up to the wall clock (reduced motion jumps to the end)
+      while (dt > 1e-4) { const h = Math.min(1 / 120, dt); stepSim(h); dt -= h; }
+      placePlane(); recordTrail();
+      if (t > DUR) { run = false; if (cs === "ahead") { yaw = 0; sim.psi = 0; placePlane(); } done(); if (!run) tagsFor(); } }
     if (gt === "retr" && !reduced()) {
       const { r, st } = pin == null ? retractAt(now, retrT0) : { r: pin, st: pin < 0.02 ? "down" : pin > 0.98 ? "up" : "in" }; G.setRetract(r);
       if (st !== retrCap) { retrCap = st; F.caption(...RET_CAP[st]); }
     }
     F.root.dataset.yaw = yaw.toFixed(2); cues(); return run || (gt === "retr" && !reduced()); }, { idle: true });
   const cgOn = () => gt === "tri" || gt === "tail";
-  const viewFor = () => { if (run) return SWERVEV; return VIEW[gt]; };
+  const viewFor = () => { if (run || go.dataset.done) return SWERVEV; return VIEW[gt]; };   // the end of a swerve stays on the runway until Reset
   const pick = TYPES ? chips(F.ctrl, [["tri", "Tricycle"], ["tail", "Tailwheel"], ["retr", "Retractable"], ["float", "Floats"], ["ski", "Skis"]], gt, (v) => { gt = v; if (cgOn()) cs = v === "tri" ? "ahead" : "behind"; reset(); }, { label: "Gear type" })
     : chips(F.ctrl, Object.entries(CASE).map(([k, c]) => [k, c.chip]), cs, (v) => { cs = v; gt = v === "ahead" ? "tri" : "tail"; reset(); }, { label: "Where is the CG?" });
   const go = h("button", { type: "button", class: "btn pri g3-go" }, "Start a swerve"); F.ctrl.append(h("div", { class: "g3-row" }, go));
   go.onclick = () => { if (!cgOn() || run) return; if (go.dataset.done) { reset(); return; } yaw = 0; t0 = performance.now(); run = true; go.textContent = "Swerving…"; F.caption("Swerving…", CASE[cs].cap[1]); F.root.dataset.swerve = "1";
-    S.setView(SWERVEV); tagsFor(); if (reduced()) { t0 -= 3300; } S.kick(); };
+    Object.assign(sim, { t: 0, psi: 0, w: 0, x: 0, z: 0, v: 0 }); sceneOn(true); headingArrow(); path.opacity = 0;
+    S.setView(SWERVEV, 1); tagsFor(); if (reduced()) { t0 -= (DUR - 0.2) * 1000; } S.kick(); };
   function done() { go.dataset.done = "1"; go.textContent = "Reset"; F.root.dataset.swerve = "done"; F.root.dataset.yaw = yaw.toFixed(2); F.caption(cs === "ahead" ? "Straightens out" : "Ground loop", CASE[cs].cap[0]); F.explain(`<b>${CASE[cs].end}</b> ${rich(CASE[cs].text)} <span class="src">PHAK 3, 7 · AFH 14</span>`); S.setView(viewFor()); tagsFor(); S.kick(); }
   const OTHER = { retr: ["Retractable gear", "Watch it cycle", "Retractable gear folds into the airplane in cruise to cut drag, then extends for takeoff and landing. Here the main wheels slide in under the belly and rise into wells, and the nose leg folds aft. It is more to check on preflight, and gear-up landings happen. Retractable gear also makes an airplane complex, which needs a logbook endorsement (14 CFR 61.31(e))."],
     float: ["Floats", "Land on water", "[[Floats]] replace the wheels so the airplane can take off and land on water. Seaplane flying needs its own rating and training."],
@@ -99,9 +130,9 @@ export function mount(host, opts = {}) {
   // the swerve button keeps its space when it does not apply (floats, skis, retractable), so the gear chips never shift
   function swerveBtn(on) { go.style.visibility = on ? "" : "hidden"; go.tabIndex = on ? 0 : -1; if (on) go.removeAttribute("aria-hidden"); else go.setAttribute("aria-hidden", "true"); }
   function tagsFor() { const on = cgOn();
-    tag.on = on; atag.on = on || gt === "retr"; ntag.on = (gt === "tri" || gt === "retr") && !run; ttag.on = gt === "tail" && !run; ftag.on = gt === "float"; stag.on = gt === "ski"; }
-  function reset() { run = false; yaw = 0; F.root.dataset.yaw = "0"; F.root.dataset.swerve = ""; S.setAttitude({ yaw: 0, pitch: 0, bank: 0 }); delete go.dataset.done; pick.set(TYPES ? gt : cs);
-    const on = cgOn(); [drop, ring, axle].forEach((l) => (l.opacity = on ? 0.9 : 0)); path.opacity = on && run ? 1 : 0;
+    tag.on = on; atag.on = (on || gt === "retr") && !RW.group.visible; const onScene = RW.group.visible; ntag.on = (gt === "tri" || gt === "retr") && !onScene; ttag.on = gt === "tail" && !onScene; ftag.on = gt === "float"; stag.on = gt === "ski"; }
+  function reset() { run = false; yaw = 0; Object.assign(sim, { t: 0, psi: 0, w: 0, x: 0, z: 0, v: 0 }); S.pivot.position.copy(P0); sceneOn(false); F.root.dataset.yaw = "0"; F.root.dataset.swerve = ""; S.setAttitude({ yaw: 0, pitch: 0, bank: 0 }); delete go.dataset.done; pick.set(TYPES ? gt : cs);
+    const on = cgOn(); [drop, ring, axle].forEach((l) => (l.opacity = on ? 0.9 : 0)); path.opacity = 0;
     G.mode(gt); G.setRetract(0); retrCap = ""; retrT0 = performance.now();
     S.highlight(HL[gt]);
     tagsFor(); S.setView(viewFor()); S.setFlow(gt === "retr" && !reduced());
