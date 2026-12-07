@@ -5,16 +5,18 @@ import { frame, chips, slider, svg, readout, loop, ACC, FAINT, FAINT2, INK, D2R 
 import { s, reduced } from "../core/util.js?v=5bad2ed09a";
 import { T, topPlane } from "./shapes.js?v=5bad2ed09a";
 const RX = 470, RY0 = 120, RY1 = 720, VX = 1160, VY = 430, SC = 13;
-export function mount(host, opts = {}) {
+import { responsive, vb } from "./phone.js?v=5bad2ed09a";
+export const mount = responsive(build);
+function build(host, opts, PH) {
   const wca = opts.mode === "wca";
-  const F = frame(host, { cls: "capin", corners: { tl: wca ? "Wind triangle · plan view" : "Wind components · plan view", tr: wca ? "PHAK 16" : "PHAK 16 · AFH 9" } });
-  const el = svg(F.stage, "0 0 1600 900");
+  const F = frame(host, { cls: "capin", corners: { tl: PH ? (wca ? "Wind triangle" : "Wind components") : wca ? "Wind triangle · plan view" : "Wind components · plan view", tr: wca ? "PHAK 16" : "PHAK 16 · AFH 9" } });
+  const el = svg(F.stage, vb(F, PH, [0, 0, 1600, 900], [300, -48, 1180, 830])), fs = PH ? 38 : 15;
   const dots = s("g", {}, el), g = s("g", {}, el);
   // runway or course line
   if (!wca) { s("rect", { x: RX - 40, y: RY0, width: 80, height: RY1 - RY0, fill: "none", stroke: FAINT2, "stroke-width": 2 }, g);
     for (let y = RY0 + 110; y < RY1 - 110; y += 60) s("line", { x1: RX, y1: y, x2: RX, y2: y + 30, stroke: FAINT2, "stroke-width": 3 }, g); }
   else { s("line", { x1: RX, y1: RY0 - 20, x2: RX, y2: RY1, stroke: FAINT2, "stroke-width": 2, "stroke-dasharray": "10 10" }, g); }
-  const num = T(g, RX, RY1 - 30, "", { anchor: "middle", size: 30, op: 0.85, sans: true, weight: 800 });
+  const num = T(g, RX, RY1 - 30, "", { anchor: "middle", size: PH ? 44 : 30, op: 0.85, sans: true, weight: 800 });
   const pl = s("g", {}, g); topPlane(pl, { stroke: INK, w: 26 });
   // vector diagram
   const vg = s("g", {}, el);
@@ -24,8 +26,8 @@ export function mount(host, opts = {}) {
   const wv = s("line", { stroke: ACC, "stroke-width": 5, "marker-end": "url(#ah)", filter: "url(#gw)" }, vg);
   const hv = s("line", { stroke: INK, "stroke-width": 3, "marker-end": "url(#ahw)" }, vg);
   const xv = s("line", { stroke: INK, "stroke-width": 3, "marker-end": "url(#ahw)" }, vg);
-  const hl = T(vg, 0, 0, "", { size: 15, op: 0.8 }), xl = T(vg, 0, 0, "", { size: 15, op: 0.8 }), wl = T(vg, 0, 0, "", { size: 15, op: 1, fill: ACC });
-  T(vg, VX, VY - 280, wca ? "course" : "runway heading", { anchor: "middle", size: 13, op: 0.5 });
+  const hl = T(vg, 0, 0, "", { size: fs, op: 0.85 }), xl = T(vg, 0, 0, "", { size: fs, op: 0.85 }), wl = T(vg, 0, 0, "", { size: fs, op: 1, fill: ACC });
+  T(vg, VX, VY - 280, wca ? "course" : "runway heading", { anchor: "middle", size: PH ? 38 : 13, op: PH ? 0.7 : 0.5 });
   const ro = readout(F.ctrl, wca ? [["wca", "wind correction"], ["hdg", "heading"], ["gs", "groundspeed"], ["xw", "crosswind"]] : [["ang", "angle off"], ["hw", "head/tailwind"], ["xw", "crosswind"], ["lim", "C172S demo, flaps full"]]);
   let rh = opts.rwy ?? 270, wd = opts.wind ?? 310, wk = opts.kt ?? 15, tas = 110;
   const N = window.innerWidth < 700 ? 36 : 70, P = Array.from({ length: N }, () => ({ x: Math.random() * 1600, y: Math.random() * 900 }));
@@ -39,9 +41,9 @@ export function mount(host, opts = {}) {
   function update() { const { th, hw, xw } = comps();
     // the wind vector points where the air goes (from θ to θ+180)
     const ux = Math.sin(th * D2R), uy = -Math.cos(th * D2R);
-    L(wv, VX + ux * wk * SC, VY + uy * wk * SC, VX, VY); at(wl, VX + ux * (wk * SC + 24), VY + uy * (wk * SC + 24) + 5); wl.setAttribute("text-anchor", ux >= 0 ? "start" : "end"); wl.textContent = `wind ${String(wd).padStart(3, "0")}° / ${wk} kt`;
-    L(hv, VX, VY - hw * SC, VX, VY); at(hl, VX - 14, VY - hw * SC / 2); hl.setAttribute("text-anchor", "end"); hl.textContent = hw >= 0 ? `headwind ${Math.round(hw)}` : `tailwind ${Math.round(-hw)}`;
-    L(xv, VX + xw * SC, VY - hw * SC, VX, VY - hw * SC); at(xl, VX + xw * SC / 2, VY - hw * SC + (hw >= 0 ? -14 : 30)); xl.setAttribute("text-anchor", "middle"); xl.textContent = `crosswind ${Math.abs(Math.round(xw))}`;
+    L(wv, VX + ux * wk * SC, VY + uy * wk * SC, VX, VY); if (PH) { at(wl, VX + 300, VY + 262); wl.setAttribute("text-anchor", "end"); } else { at(wl, VX + ux * (wk * SC + 24), VY + uy * (wk * SC + 24) + 5); wl.setAttribute("text-anchor", ux >= 0 ? "start" : "end"); } wl.textContent = PH ? `wind ${String(wd).padStart(3, "0")}° ${wk} kt` : `wind ${String(wd).padStart(3, "0")}° / ${wk} kt`;
+    L(hv, VX, VY - hw * SC, VX, VY); at(hl, VX - 14, VY - hw * SC / 2); hl.setAttribute("text-anchor", "end"); hl.textContent = hw >= 0 ? `${PH ? "head" : "headwind"} ${Math.round(hw)}` : `${PH ? "tail" : "tailwind"} ${Math.round(-hw)}`;
+    L(xv, VX + xw * SC, VY - hw * SC, VX, VY - hw * SC); at(xl, VX + xw * SC / 2, VY - hw * SC + (hw >= 0 ? -14 : 30)); xl.setAttribute("text-anchor", "middle"); xl.textContent = `${PH ? "cross" : "crosswind"} ${Math.abs(Math.round(xw))}`;
     const r = Math.round(rh / 10) || 36; num.textContent = wca ? `course ${String(rh).padStart(3, "0")}°` : String(r).padStart(2, "0");
     if (wca) { const ratio = Math.max(-1, Math.min(1, xw / tas)), w = Math.asin(ratio) / D2R, gs = tas * Math.cos(w * D2R) - hw;
       pl.setAttribute("transform", `translate(${RX} 420) rotate(${w}) scale(.12)`);
