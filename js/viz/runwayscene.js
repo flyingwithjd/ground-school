@@ -20,5 +20,7 @@ export function buildRunway(THREE, { x0 = -60, x1 = 120, halfW = 24 } = {}) {
     for (let j = 0; j < n - 1; j++) { const p = pts[j], q = pts[j + 1]; const dx = q[0] - p[0], dz = q[2] - p[2], L = Math.hypot(dx, dz) || 1, nx = -dz / L * 0.45, nz = dx / L * 0.45;
       a.set([p[0] + nx, 0.05, p[2] + nz, p[0] - nx, 0.05, p[2] - nz, q[0] + nx, 0.05, q[2] + nz, p[0] - nx, 0.05, p[2] - nz, q[0] - nx, 0.05, q[2] - nz, q[0] + nx, 0.05, q[2] + nz], k); k += 18; }
     t.geo.setDrawRange(0, k / 3); t.geo.attributes.position.needsUpdate = true; }
-  return { group: g, setTrail, clearTrails() { setTrail(0, []); setTrail(1, []); }, halfW };
+  const mats = []; g.traverse((o) => { if (o.material) { o.material.transparent = true; mats.push([o.material, o.material.opacity]); } });
+  function setOpacity(k) { mats.forEach(([m, o]) => { m.opacity = o * k; }); g.visible = k > 0.003; }
+  return { group: g, setOpacity, setTrail, clearTrails() { setTrail(0, []); setTrail(1, []); }, halfW };
 }
