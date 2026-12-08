@@ -9,6 +9,7 @@ import { mountViz, destroyAll } from "../viz/index.js?v=a8720e35de";
 import { practiceSet, allLabel, session } from "./quiz.js?v=a8720e35de";
 import { mergeSections } from "./merge-sections.js?v=a8720e35de";
 import { PAGE_ORDER } from "../../data/order.js?v=a8720e35de";
+import { progressMenu } from "./progmenu.js?v=a8720e35de";
 import { figLinks } from "./figview.js?v=a8720e35de";
 import { accLinks } from "./accidents.js?v=a8720e35de";
 export { mergeSections };
@@ -62,23 +63,21 @@ function build(p, L, id, secIdx) {
   terms(top.querySelector("p")); p.append(top);
   // Included units: a collapsed list on the first page and the wrap-up only, so it never pushes every page's content down.
   let inc = null; if (L.includes) { inc = h("details", { class: "mt units-inc" }); inc.innerHTML = `<summary class="list-head mt2"><span class="label">This lesson includes ${L.includes.length} units ▾</span><span class="label">Readiness</span></summary>${L.includes.map((u) => { const U = LESSONS[u]; const s = lessonStats(u); return `<a class="row" href="#/lesson/${u}"><span class="code">${U.code}</span><span><div class="t">${esc(U.title)}</div><div class="s">${esc(U.short || "")}</div></span><span><div class="meter"><i style="width:${Math.round(s.readiness * 100)}%"></i></div></span></a>`; }).join("")}`; p.append(inc); }
-  const stepBar = h("nav", { class: "steps", "aria-label": "Lesson steps" }); p.append(stepBar);
-  // Every page with its readiness, so the weak parts of a lesson are easy to spot and open.
-  const plist = h("details", { class: "pagelist" }); plist.innerHTML = `<summary><span class="label">Pages and readiness</span><span class="label pl-now"></span></summary><div class="btns pl-meta" style="gap:8px 22px;margin:4px 0 12px"><span class="pct" id="lready">${nItems} items · readiness ${pct(lessonStats(id).readiness)}</span>${L.refs ? `<span class="src" style="white-space:normal">${esc(L.refs.join(" · "))}</span>` : ""}</div><div class="plist"></div>`; p.append(plist);
+  // One progress header: thin bar, "12 / 28 | page title", and a list of every page, quick check and the wrap-up (with the readiness and references).
+  const prog = progressMenu({ label: "Lesson", listLabel: "All pages", onGo: (i) => go(i) }); p.append(prog.el);
   const body = h("div"); p.append(body);
-  steps.forEach((s, i) => { const b = h("button", { type: "button", "aria-label": s.label, title: s.label, class: s.kind === "cp" || s.kind === "wrap" ? "cp" : "" }); b.onclick = () => go(i); stepBar.append(b); });
   const stepDone = (s) => s.kind === "sec" ? ls.read.includes(sections[s.si].id) : s.kind === "cp" ? !!cpState(id, s.key) : s.kind === "wrap" ? !!ls.fin : false;
-  function mark() { [...stepBar.children].forEach((b, i) => { b.classList.toggle("on", i === cur); b.classList.toggle("done", stepDone(steps[i])); b.setAttribute("aria-current", i === cur ? "step" : "false"); });
-    p.querySelector("#lready").textContent = `${nItems} items · readiness ${pct(lessonStats(id).readiness)}`; drawList(); }
-  function drawList() { const nPages = sections.length; const s0 = steps[cur];
-    plist.querySelector(".pl-now").textContent = s0.kind === "sec" ? `Page ${s0.si + 1} of ${nPages}` : s0.label;
-    plist.querySelector(".plist").innerHTML = steps.map((s, i) => { const on = i === cur ? " on" : "";
-      if (s.kind === "sec") { const S0 = sections[s.si]; const n = pageIds(id, S0.id).length; const read = ls.read.includes(S0.id); const st = pageStats(id, S0.id); const bl = pageBlind(id, S0.id);
-        const r = !n ? `<span class="pr dim">no questions</span>` : !read ? `<span class="pr dim">not read</span>` : `${bl ? `<span class="tag acc">Blind spot</span>` : ""}<span class="meter"><i style="width:${Math.round(st.readiness * 100)}%"></i></span><span class="pr">${pct(st.readiness)}</span>`;
-        return `<button type="button" class="prow${on}" data-i="${i}"><span class="n">${String(s.si + 1).padStart(2, "0")}</span><span class="t">${esc(S0.title || S0.label)}</span><span class="r">${r}</span></button>`; }
-      const c = s.kind === "cp" ? cpState(id, s.key) : null; const state = s.kind === "cp" ? (c ? (c.skip ? "skipped" : `${c.ok} of ${c.n} right`) : `${s.size} questions`) : s.kind === "wrap" ? (ls.fin ? "finished" : "") : "";
-      return `<button type="button" class="prow chk${on}" data-i="${i}"><span class="n">${(s.kind === "cp" && c) || (s.kind === "wrap" && ls.fin) ? "✓" : "··"}</span><span class="t">${esc(s.label)}</span><span class="r"><span class="pr dim">${esc(state)}</span></span></button>`; }).join("");
-    plist.querySelectorAll(".prow").forEach((b) => (b.onclick = () => { plist.open = false; go(+b.dataset.i); })); }
+  function mark() { const nPages = sections.length; const s0 = steps[cur]; const nRead = sections.filter((x) => ls.read.includes(x.id)).length;
+    const pos = s0.kind === "sec" ? s0.si + 1 : s0.kind === "cp" ? s0.to + 1 : nPages;   // checks sit after their last page; the briefing card and wrap-up come after the last
+    const title = s0.kind === "sec" ? sections[s0.si].title || sections[s0.si].label : s0.label;
+    const rows = steps.map((s, i) => { const on = i === cur;
+      if (s.kind === "sec") { const S0 = sections[s.si]; const n = pageIds(id, S0.id).length; const read = ls.read.includes(S0.id); const bl = pageBlind(id, S0.id);
+        return { i, on, cls: read && !on ? "done" : "", ic: read && !on ? "✓" : String(s.si + 1).padStart(2, "0"), t: S0.title || S0.label, tag: bl ? "Blind spot" : "", st: on ? "Now" : n && read ? pct(pageStats(id, S0.id).readiness) : "" }; }
+      const c = s.kind === "cp" ? cpState(id, s.key) : null; const done = (s.kind === "cp" && !!c) || (s.kind === "wrap" && !!ls.fin);
+      const st = s.kind === "cp" ? (c ? (c.skip ? "Skipped" : `${c.ok} of ${c.n} right`) : `${s.size} questions`) : s.kind === "wrap" ? (ls.fin ? "Finished" : `${s.size} questions`) : "";
+      return { i, on, cls: "chk" + (done && !on ? " done" : ""), ic: done && !on ? "✓" : "•", t: s.label, st: on ? "Now" : st }; });
+    prog.update({ lab: `${pos} / ${nPages}`, width: String(nPages).length * 2 + 3, pct: pos / nPages, title, spoken: `Page ${pos} of ${nPages}`, rows, sum: `${nRead} of ${nPages} read`,
+      foot: `<span class="pct" id="lready">${nItems} items · readiness ${pct(lessonStats(id).readiness)}</span>${L.refs ? `<span class="src">${esc(L.refs.join(" · "))}</span>` : ""}` }); }
   const legacy = (s) => s.kind === "sec" ? s.si : s.kind === "cp" ? s.to : sections.length;
   function go(i, scroll = true) { cur = i; ls.sec = legacy(steps[i]); ls.at = steps[i].key; save(); history.replaceState(null, "", `#/lesson/${id}/${steps[i].key}`); render(); if (scroll) toTop(); }
   // a new section always opens at the very top: an instant jump (a smooth scroll from the bottom of a long section can be
@@ -149,5 +148,5 @@ function build(p, L, id, secIdx) {
     ${P.note ? `<div class="note cfi">${rich(P.note)}</div>` : ""}<h3 class="mt2">Your debrief notes</h3><p class="dim" style="font-size:16px">Saved only on this device. Write what went well, what to fix, and what your instructor said.</p>`;
     const ta = h("textarea", { "aria-label": "Debrief notes" }); ta.value = S().notes[id] || ""; ta.oninput = () => { S().notes[id] = ta.value; save(); }; sec.append(ta); }
   render();
-  return { destroy() { sess && sess.destroy && sess.destroy(); } };
+  return { destroy() { prog.destroy(); sess && sess.destroy && sess.destroy(); } };
 }

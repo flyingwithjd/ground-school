@@ -8,6 +8,7 @@ import { pagesOf } from "../core/flow.js?v=a8720e35de";
 import { destroyAll } from "../viz/index.js?v=a8720e35de";
 import { loadLesson, renderPage } from "./lesson.js?v=a8720e35de";
 import { session } from "./quiz.js?v=a8720e35de";
+import { progressMenu } from "./progmenu.js?v=a8720e35de";
 const MAXP = 6;
 const lpos = (lid) => { const k = ORDER.indexOf(lid); if (k >= 0) return k * 100; const P = ORDER.find((o) => (LESSONS[o].includes || []).includes(lid)); return P ? ORDER.indexOf(P) * 100 + 50 : 9e4; };
 // Pages behind open blind spots, Certain misses first (up to 6 pages a sitting), shown in course order.
@@ -22,12 +23,14 @@ export function blindLesson(host, at) {
   let cur = at === "quiz" ? steps.length - 1 : Math.max(0, Math.min(steps.length - 1, +at || 0)); let sess = null, dead = false;
   const top = h("section", { class: "hero", style: "margin-bottom:0" }); top.innerHTML = `<span class="label">Lesson · your blind spots</span><h1>Review blind spots</h1>`; p.append(top);
   if (!ids.length) { top.insertAdjacentHTML("beforeend", `<p>No blind spots right now. A question you miss lands here, with the page that teaches it, and comes back about 12 hours later.</p><div class="btns mt"><a class="btn pri arrow" href="#/">Back to what to work on now</a></div>`); return { destroy() {} }; }
-  const bar = h("nav", { class: "steps", "aria-label": "Blind spot steps" }); p.append(bar); const body = h("div"); p.append(body);
-  steps.forEach((s, i) => { const b = h("button", { type: "button", "aria-label": s.label, title: s.label, class: s.kind === "quiz" ? "cp" : "" }); b.onclick = () => go(i); bar.append(b); });
+  const prog = progressMenu({ label: "Blind spot steps", listLabel: "All steps", onGo: (i) => go(i) }); p.append(prog.el); const body = h("div"); p.append(body);
   const go = (i) => { cur = i; history.replaceState(null, "", `#/blindspots/${steps[i].kind === "quiz" ? "quiz" : i}`); render(); window.scrollTo({ top: 0, left: 0, behavior: "instant" }); requestAnimationFrame(() => window.scrollTo({ top: 0, left: 0, behavior: "instant" })); };
   const nextBack = () => Math.min(...ids.map((id) => (get(id) ? get(id).due : Infinity)));
   const quizNote = () => ready.length ? `${ready.length} question${ready.length > 1 ? "s" : ""} ready${ready.length < ids.length ? `; ${ids.length - ready.length} more are ready ${fmtDue(Math.min(...ids.filter((id) => !ready.includes(id)).map((id) => get(id).due)))}` : ""}.` : `None is ready yet: each one comes back about 12 hours after you miss it. The next is ready ${fmtDue(nextBack())}.`;
-  function render() { sess && sess.destroy && sess.destroy(); sess = null; destroyAll(); body.innerHTML = ""; [...bar.children].forEach((b, i) => { b.classList.toggle("on", i === cur); b.classList.toggle("done", i < cur); });
+  function mark() { const n = steps.length;
+    prog.update({ lab: `${cur + 1} / ${n}`, width: String(n).length * 2 + 3, pct: (cur + 1) / n, title: steps[cur].label, spoken: `Step ${cur + 1} of ${n}`, sum: `${pages.length} page${pages.length > 1 ? "s" : ""}`,
+      rows: steps.map((s, i) => ({ i, on: i === cur, cls: s.kind === "page" ? (i < cur ? "done" : "") : "chk" + (i < cur ? " done" : ""), ic: i === cur ? (s.kind === "page" ? String(i).padStart(2, "0") : "•") : i < cur ? "✓" : s.kind === "page" ? String(i).padStart(2, "0") : "•", t: s.label, st: i === cur ? "Now" : "" })) }); }
+  function render() { sess && sess.destroy && sess.destroy(); sess = null; destroyAll(); body.innerHTML = ""; mark();
     top.classList.toggle("compact", cur > 0); const sec = h("section", { class: "sec" }); body.append(sec); const s = steps[cur];
     if (s.kind === "intro") { sec.innerHTML = `<p class="dim" style="font-size:18px;max-width:46rem">You have ${ids.length} blind spot${ids.length > 1 ? "s" : ""} on ${pages.length === 1 ? "one page" : `${pages.length} pages`}${allPages > pages.length ? ` (the first ${pages.length} of ${allPages}; the rest come next time)` : ""}. Reread each page, then answer only those questions. ${esc(quizNote())}</p>
       <div class="plist mt">${pages.map((x, i) => `<button type="button" class="prow" data-i="${i + 1}"><span class="n">${esc(LESSONS[x.lid].code)}</span><span class="t">${esc(x.page.title || x.page.label)}</span><span class="r"><span class="tag acc">Blind spot</span><span class="pr">${x.ids.length}</span></span></button>`).join("")}</div>`;
@@ -47,5 +50,5 @@ export function blindLesson(host, at) {
     const prev = cur > 0 ? cell("prev", "← Previous", steps[cur - 1].label) : h("span", { class: "pg-gap", "aria-hidden": "true" }); if (cur > 0) prev.onclick = () => go(cur - 1);
     const last = cur === steps.length - 1; const nx = cell("next", last ? "Done →" : "Next →", last ? "What to work on now" : steps[cur + 1].label); nx.onclick = () => (last ? (location.hash = "#/") : go(cur + 1));
     nav.append(prev, nx); body.append(nav); }
-  render(); return { destroy() { dead = true; sess && sess.destroy && sess.destroy(); } };
+  render(); return { destroy() { dead = true; prog.destroy(); sess && sess.destroy && sess.destroy(); } };
 }
