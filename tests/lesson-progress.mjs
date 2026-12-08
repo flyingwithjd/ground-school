@@ -29,7 +29,27 @@ for (const [w, h, touch] of sizes) {
   // ---- open
   await pg.locator(".prog-trig").click(); await pg.waitForTimeout(600); const o = await info();
   ok(o.exp === "true" && !o.menuHidden, "button opens the menu (aria-expanded=true)");
-  ok(Math.abs(o.h2y - c.h2y) < 1, "menu floats: the page content does not move");
+  const inl = await pg.evaluate(() => { const m = document.querySelector(".prog-menu"), cs = getComputedStyle(m); const body = m.closest(".prog").nextElementSibling; return { pos: cs.position, mh: m.getBoundingClientRect().height, vh: innerHeight, mTop: m.getBoundingClientRect().top, trigB: document.querySelector(".prog-trig").getBoundingClientRect().bottom, bodyTop: body.getBoundingClientRect().top, mBot: m.getBoundingClientRect().bottom }; });
+  ok(o.h2y > c.h2y + 100, `list is inline: it pushes the lesson down (${Math.round(c.h2y)} -> ${Math.round(o.h2y)})`);
+  ok(inl.pos !== "absolute" && inl.pos !== "fixed", `list is in the page flow (position ${inl.pos})`);
+  ok(inl.mTop >= inl.trigB - 0.5 && inl.bodyTop >= inl.mBot - 0.5, "list starts under the header row and the lesson starts under the list");
+  ok(inl.mh <= inl.vh * 0.6 + 1, `list is capped at about 50-60vh (${Math.round(inl.mh)}px of ${inl.vh}px)`);
+  // no overlap: the list's box never intersects the lesson content that follows it, with or without page scroll
+  const overlapCheck = async (tag) => { const r = await pg.evaluate(() => { const m = document.querySelector(".prog-menu"); if (m.hidden) return { skip: 1 }; const M = m.getBoundingClientRect(); let worst = null;
+      for (const e of m.closest(".prog").parentElement.querySelectorAll("*")) { if (m.closest(".prog").contains(e)) continue; const cs = getComputedStyle(e); if (cs.position === "fixed" || cs.visibility === "hidden") continue; const R = e.getBoundingClientRect(); if (!R.width || !R.height) continue;
+        if (R.top < M.bottom - 0.5 && R.bottom > M.top + 0.5 && R.left < M.right - 0.5 && R.right > M.left + 0.5) { worst = e.tagName + "." + e.className; break; } }
+      return { worst }; }); if (!r.skip) ok(!r.worst, `${tag}: open list does not overlap the lesson content${r.worst ? " (" + r.worst + ")" : ""}`); };
+  await overlapCheck("open at top");
+  for (const y of [150, 400, 900]) { await pg.evaluate((y) => scrollTo(0, y), y); await pg.waitForTimeout(200); await overlapCheck(`open, scrolled ${y}`); }
+  await pg.evaluate(() => { const v = document.querySelector(".sec .viz"); if (v) scrollTo(0, v.getBoundingClientRect().top + scrollY - 70); }); await pg.waitForTimeout(400); await overlapCheck("open, scrolled to the visual");
+  await pg.evaluate(() => scrollTo(0, 0)); await pg.waitForTimeout(200);
+  // chevron: a drawn SVG, clearly sized, in a 32-36px circle, flips 180deg when open
+  const cv = async () => pg.evaluate(() => { const c = document.querySelector(".prog-chev"), sv = c.querySelector("svg"); const R = c.getBoundingClientRect(), S = sv ? sv.getBoundingClientRect() : null; const m = sv && getComputedStyle(sv).transform; return { w: R.width, h: R.height, svg: !!sv, sw: S ? S.width : 0, path: sv ? sv.querySelectorAll("path").length : 0, glyph: [...c.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()), m }; });
+  const cvO = await cv(); await pg.keyboard.press("Escape"); await pg.waitForTimeout(500); const cvC = await cv();
+  ok(cvC.svg && !cvC.glyph && cvC.path >= 1, "chevron is a drawn SVG stroke, not a text glyph");
+  ok(cvC.w >= 32 && cvC.w <= 36 && Math.abs(cvC.w - cvC.h) < 1 && cvC.sw >= 14 && cvC.sw <= 18, `chevron circle ${Math.round(cvC.w)}px, SVG ${Math.round(cvC.sw)}px`);
+  ok((cvC.m === "none" || cvC.m === "matrix(1, 0, 0, 1, 0, 0)") && /matrix\(-1, 0(\.\d+)?, -?0(\.\d+)?, -1/.test(cvO.m), `chevron points down when closed and rotates 180deg (up) when open`);
+  await pg.locator(".prog-trig").click(); await pg.waitForTimeout(300);
   ok(JSON.stringify(o.trig) === JSON.stringify(c.trig) && JSON.stringify(o.chev) === JSON.stringify(c.chev) && JSON.stringify(o.labR) === JSON.stringify(c.labR), "controls do not jump when the menu opens");
   const rows = await pg.evaluate(() => [...document.querySelectorAll(".prog-list > li > .prog-row")].map((r) => ({ cls: r.className, ic: r.querySelector(".ic").textContent, t: r.querySelector(".t").textContent, st: r.querySelector(".st").textContent.trim(), cur: r.getAttribute("aria-current") })));
   const nChecks = 9; ok(rows.length === N + nChecks + 1, `lists ${N} pages + ${nChecks} quick checks + wrap-up (${rows.length})`);
@@ -50,12 +70,21 @@ for (const [w, h, touch] of sizes) {
   // overlap: no row's title runs into its status
   const over = await pg.evaluate(() => [...document.querySelectorAll(".prog-row")].filter((r) => { const t = r.querySelector(".t").getBoundingClientRect(), s = r.querySelector(".st").getBoundingClientRect(); return t.right > s.left + 0.5 && t.width && s.width; }).length); ok(over === 0, "no row title overlaps its status");
   // ---- keyboard
+  await pg.locator(".prog-trig").focus(); await pg.keyboard.press("ArrowDown"); ok(await pg.evaluate(() => !!document.activeElement.closest(".prog-row") && !document.querySelector(".prog-menu").hidden), "ArrowDown on the button (list already open) moves focus into the list");
+  await pg.evaluate(() => document.querySelector(".prog-row[aria-current]").focus({ preventScroll: true }));
   await pg.keyboard.press("ArrowDown"); const f1 = await pg.evaluate(() => document.activeElement.closest(".prog-row") && document.activeElement.dataset.i); const curI = await pg.evaluate(() => +document.querySelector(".prog-row[aria-current]").dataset.i); ok(+f1 === curI + 1, "ArrowDown moves focus to the next row (" + f1 + " after " + curI + ")");
   await pg.keyboard.press("Escape"); await pg.waitForTimeout(150); let k = await info(); ok(k.menuHidden && k.exp === "false" && await pg.evaluate(() => document.activeElement.classList.contains("prog-trig")), "Escape closes and returns focus to the button");
   await pg.keyboard.press("Enter"); await pg.waitForTimeout(150); ok((await info()).exp === "true", "Enter on the button opens it"); await pg.keyboard.press("Escape");
-  // ---- outside tap
-  await pg.locator(".prog-trig").click(); await pg.waitForTimeout(150); await pg.mouse.click(8, Math.round(h * 0.75)); await pg.waitForTimeout(150); ok((await info()).menuHidden, "tap outside closes the menu");
-  await pg.locator(".prog-trig").click(); await pg.waitForTimeout(100); await pg.locator(".prog-trig").click(); ok((await info()).menuHidden, "the button toggles it closed");
+  // ---- stays open until the same button is pressed, a row is picked, or Escape
+  { const i = await info(); if (i.menuHidden) { await pg.locator(".prog-trig").click(); await pg.waitForTimeout(200); } }
+  await pg.mouse.click(8, Math.round(h * 0.75)); await pg.waitForTimeout(200); ok(!(await info()).menuHidden, "a tap outside the list leaves it open");
+  await pg.locator(".prog-trig").click(); await pg.waitForTimeout(200); let t1 = await info(); ok(t1.menuHidden && t1.exp === "false", "pressing the same button again closes the list (mouse)");
+  await pg.locator(".prog-trig").click(); await pg.waitForTimeout(200); ok(!(await info()).menuHidden, "pressing it again reopens the list");
+  if (touch) { await pg.locator(".prog-trig").tap(); await pg.waitForTimeout(300); t1 = await info(); ok(t1.menuHidden && t1.exp === "false", "a touch tap on the same button closes the list");
+    await pg.locator(".prog-trig").tap(); await pg.waitForTimeout(300); ok(!(await info()).menuHidden, "a touch tap reopens it"); }
+  await pg.locator(".prog-trig").focus(); await pg.keyboard.press("Enter"); await pg.waitForTimeout(200); t1 = await info(); ok(t1.menuHidden && t1.exp === "false", "Enter on the focused button closes the list");
+  await pg.keyboard.press("Space"); await pg.waitForTimeout(200); ok(!(await info()).menuHidden, "Space reopens it");
+  await pg.keyboard.press("Enter"); await pg.waitForTimeout(200); ok((await info()).menuHidden, "Enter closes it again");
   // ---- selection navigates with the existing route and closes
   await pg.locator(".prog-trig").click(); await pg.waitForTimeout(150); await pg.locator(".prog-row", { hasText: "Fuel you can't use" }).click(); await pg.waitForTimeout(700); k = await info();
   ok(k.url === "#/lesson/gl2/12" && k.menuHidden && k.lab === "13 / 28" && k.ttl === "Fuel you can't use", `picking a page opens ${k.url}, closes the menu, row reads ${k.lab} | ${k.ttl}`);

@@ -18,15 +18,15 @@ export function progressMenu({ label = "Lesson", listLabel = "All pages", onGo }
     $(".prog-sum").textContent = s.sum || "";
     list.innerHTML = s.rows.map((r) => `<li><button type="button" class="prog-row ${r.cls || ""}${r.on ? " on" : ""}" data-i="${r.i}"${r.on ? ' aria-current="step"' : ""}><span class="ic" aria-hidden="true">${esc(r.ic)}</span><span class="t">${esc(r.t)}</span><span class="st">${r.tag ? `<span class="prog-tag">${esc(r.tag)}</span>` : ""}${r.st ? esc(r.st) : ""}</span></button></li>`).join("");
     foot.innerHTML = s.foot || ""; foot.hidden = !s.foot; }
-  function open() { if (isOpen) return; isOpen = true;
+  function open(viaKey) { if (isOpen) return; isOpen = true;
     menu.hidden = false; el.classList.add("open"); trig.setAttribute("aria-expanded", "true");
     const cur = list.querySelector("[aria-current]"); if (cur) { const want = cur.offsetTop - list.clientHeight * 0.35; let snap = 0; for (const li of list.children) if (li.offsetTop <= want + 1) snap = li.offsetTop;   // snap to a row edge so no row is cut at the top
-    list.scrollTop = snap;
+    list.scrollTop = snap; if (viaKey) cur.focus({ preventScroll: true });   // keyboard: move into the list; pointer/touch: leave focus on the button so the same button closes it
       // bring the list (and the header above it) into view if it opened below the fold
       const mr = menu.getBoundingClientRect(); if (mr.bottom > innerHeight || el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start", behavior: "instant" }); } }
   function close(refocus) { if (!isOpen) return; isOpen = false; menu.hidden = true; el.classList.remove("open"); trig.setAttribute("aria-expanded", "false"); if (refocus) trig.focus({ preventScroll: true }); }
   trig.onclick = () => (isOpen ? close(false) : open());
-  trig.onkeydown = (e) => { if (e.key === "ArrowDown") { e.preventDefault(); open(); const c = list.querySelector("[aria-current]") || list.querySelector(".prog-row"); if (c) c.focus({ preventScroll: true }); } };
+  trig.onkeydown = (e) => { if (e.key === "ArrowDown") { e.preventDefault(); if (!isOpen) open(true); const c = list.querySelector("[aria-current]") || list.querySelector(".prog-row"); if (c) c.focus({ preventScroll: true }); } };
   list.onclick = (e) => { const b = e.target.closest(".prog-row"); if (!b) return; close(true); onGo(+b.dataset.i); };
   list.onkeydown = (e) => { const rows = [...list.querySelectorAll(".prog-row")]; const k = rows.indexOf(document.activeElement); let n = -1;
     if (e.key === "ArrowDown") n = Math.min(rows.length - 1, k + 1); else if (e.key === "ArrowUp") n = Math.max(0, k - 1); else if (e.key === "Home") n = 0; else if (e.key === "End") n = rows.length - 1;
