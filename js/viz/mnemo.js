@@ -1,7 +1,7 @@
 // Memory drills: Learn is a clean list (each item plus why). Practice is tap-the-items-in-order, with feedback.
 // Letter sets show the actual acronym; numbered or named lists do not pretend to be a mnemonic. HTML only; every set is cited.
-import { frame, chips } from "./base.js?v=23a9e634d5";
-import { h, esc, shuffle } from "../core/util.js?v=23a9e634d5";
+import { frame, chips } from "./base.js?v=e4a76b63b2";
+import { h, esc, shuffle } from "../core/util.js?v=e4a76b63b2";
 export const SETS = {
   handprop: { list: true, name: "Hand propping", what: "Steps and safeguards, in order", src: "AFH 2", items: [
     ["1", "Assume the ignition is on", "A faulty magneto switch can read OFF and still let the engine fire."],
