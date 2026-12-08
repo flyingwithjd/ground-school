@@ -1,0 +1,81 @@
+// Lesson progress header (thin bar + "12 / 28 | page title" + a list of every page): replaces the old dash/dot strip and the
+// "Pages and readiness" row. Usage: node tests/lesson-progress.mjs   (BASE=http://localhost:8765/index.html; phone, iPad, desktop)
+import { createRequire } from "module";
+const { chromium } = createRequire("/workspace/pgs-build/")("playwright-core");
+const BASE = process.env.BASE || "http://localhost:8765/index.html";
+const D = await import("../data/index.js"); const PI = (await import("../data/pageindex.js")).default;
+const gl2 = PI.lessons.gl2.map((x) => x[0]); const N = gl2.length;
+const bq = Object.values(D.QUESTIONS).find((q) => D.secKey(q) === `gl2/${gl2[0]}`);
+const seed = { v: 1, created: Date.now(), notes: {}, sims: [], settings: { newPerSession: 12 }, blindInit: 1, items: { [bq.id]: { n: 1, h: [{ t: Date.now() - 1e8, ok: false, c: "sure" }], due: Date.now() - 1 } }, blind: { [bq.id]: { t: Date.now() - 1e8, last: Date.now() - 1e8, conf: "sure", n: 1, k: 0, kd: 0, done: null } },
+  lessons: { gl2: { visited: Date.now(), sec: 11, read: gl2.slice(0, 11), cp: { check1: { done: 1, ok: 3, n: 3, t: 1 }, check2: { done: 1, ok: 2, n: 3, t: 1 }, check3: { skip: 1, t: 1 } } } } };
+const fails = []; const ok = (c, m) => { if (!c) { fails.push(m); console.log("  FAIL", m); } else console.log("  ok", m); };
+const b = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--disable-gpu", "--renderer-process-limit=1"] });
+const sizes = [[390, 844, true], [744, 1133, true], [1440, 900, false]];
+for (const [w, h, touch] of sizes) {
+  console.log(`# ${w}x${h}`);
+  const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch && w < 600 }); const pg = await ctx.newPage(); const errs = []; pg.on("pageerror", (e) => errs.push(e.message));
+  await pg.addInitScript((s) => { try { localStorage.setItem("sqs.access", "1"); if (!localStorage.getItem("ppg.v1")) localStorage.setItem("ppg.v1", JSON.stringify(s)); } catch (e) {} }, seed);
+  const go = async (r) => { await pg.goto(BASE + r); await pg.waitForTimeout(1100); };
+  const info = () => pg.evaluate(() => { const q = (s) => document.querySelector(s); const r = (e) => { const x = e.getBoundingClientRect(); return { x: Math.round(x.x * 10) / 10, y: Math.round(x.y * 10) / 10, w: Math.round(x.width * 10) / 10, h: Math.round(x.height * 10) / 10, r: x.right }; };
+    const t = q(".prog-trig"); return { lab: q(".prog-lab").textContent, ttl: q(".prog-ttl").textContent, exp: t.getAttribute("aria-expanded"), menuHidden: q(".prog-menu").hidden, trig: r(t), labR: r(q(".prog-lab")), chev: r(q(".prog-chev")), prog: r(q(".prog")), h2y: q(".sec h2") ? r(q(".sec h2")).y : 0, bar: q(".prog-bar > i").style.width, url: location.hash }; });
+  // ---- GL2 page 12, closed
+  await go("#/lesson/gl2/11"); let c = await info();
+  ok(!(await pg.locator(".steps, details.pagelist").count()), "the old dash strip and the Pages and readiness row are gone");
+  ok(await pg.locator(".prog").count() === 1 && await pg.locator(".prog-trig").count() === 1, "exactly one progress header, one menu button");
+  ok(c.lab === "12 / 28" && /\S/.test(c.ttl), `row reads "${c.lab} | ${c.ttl}"`);
+  ok(c.exp === "false" && c.menuHidden, "menu starts closed (aria-expanded=false)");
+  ok(Math.abs(parseFloat(c.bar) - (12 / 28) * 100) < 0.2, `bar is ${c.bar} (12 of 28)`);
+  ok(await pg.locator(".prog-bar[role=progressbar][aria-valuenow='43']").count() === 1, "bar exposes progressbar semantics");
+  // ---- open
+  await pg.locator(".prog-trig").click(); await pg.waitForTimeout(600); const o = await info();
+  ok(o.exp === "true" && !o.menuHidden, "button opens the menu (aria-expanded=true)");
+  ok(Math.abs(o.h2y - c.h2y) < 1, "menu floats: the page content does not move");
+  ok(JSON.stringify(o.trig) === JSON.stringify(c.trig) && JSON.stringify(o.chev) === JSON.stringify(c.chev) && JSON.stringify(o.labR) === JSON.stringify(c.labR), "controls do not jump when the menu opens");
+  const rows = await pg.evaluate(() => [...document.querySelectorAll(".prog-list > li > .prog-row")].map((r) => ({ cls: r.className, ic: r.querySelector(".ic").textContent, t: r.querySelector(".t").textContent, st: r.querySelector(".st").textContent.trim(), cur: r.getAttribute("aria-current") })));
+  const nChecks = 9; ok(rows.length === N + nChecks + 1, `lists ${N} pages + ${nChecks} quick checks + wrap-up (${rows.length})`);
+  ok(await pg.locator("ul.prog-list").count() === 1 && await pg.locator("ul.prog-list > li").count() === rows.length, "list semantics: ul > li > button");
+  ok(rows.filter((r) => r.cur === "step").length === 1 && rows.find((r) => r.cur === "step").t === c.ttl && /\bon\b/.test(rows.find((r) => r.cur).cls), "current page is highlighted and aria-current");
+  ok(rows.filter((r) => !/chk/.test(r.cls) && r.ic === "✓").length === 11, "the 11 pages read before this one carry a check; the current page is highlighted instead");
+  const chk = rows.filter((r) => /chk/.test(r.cls)); ok(chk[0].st === "3 of 3 right" && chk[1].st === "2 of 3 right" && chk[2].st === "Skipped" && /questions/.test(chk[3].st), `quick checks show score/status: ${chk.slice(0, 4).map((r) => r.st).join(" | ")}`);
+  ok(/Wrap-up/.test(chk[chk.length - 1].t) && /questions/.test(chk[chk.length - 1].st), "wrap-up row present with its status");
+  ok(rows[0].st.includes("%") && rows[0].st.includes("BLIND SPOT") === false && await pg.locator(".prog-row .prog-tag", { hasText: /Blind spot/i }).count() === 1, "page readiness and the Blind spot tag kept");
+  const foot = await pg.locator(".prog-foot").innerText(); ok(/\d+ items · readiness \d+%/.test(foot) && /PHAK/i.test(foot) && await pg.locator("#lready").count() === 1, `footer keeps readiness + FAA references (${foot.replace(/\n/g, " ").slice(0, 70)})`);
+  const geo = await pg.evaluate(() => { const m = document.querySelector(".prog-menu").getBoundingClientRect(), p = document.querySelector(".prog").getBoundingClientRect(); const nav = document.getElementById("nav").getBoundingClientRect();
+    return { l: m.left, r: m.right, b: m.bottom, pr: p.right, pl: p.left, w: m.width, navTop: innerWidth <= 760 ? nav.top : 1e9, vw: innerWidth, sw: document.documentElement.scrollWidth }; });
+  ok(geo.l >= 0 && geo.r <= geo.vw && geo.sw <= geo.vw, "menu inside the window, no horizontal overflow");
+  ok(geo.b <= geo.navTop + 1, `menu stays above the phone tab bar (${Math.round(geo.b)} <= ${Math.round(geo.navTop)})`);
+  if (w >= 601) ok(Math.abs(geo.r - geo.pr) < 1 && geo.w <= 520.5, `menu is right-aligned and ${Math.round(geo.w)}px wide`); else ok(Math.abs(geo.w - (geo.pr - geo.pl)) < 1, "on a phone the menu spans the content width");
+  const small = await pg.evaluate(() => { let min = 99, t = ""; document.querySelectorAll(".prog *").forEach((e) => { if (![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) return; const r = e.getBoundingClientRect(); if (!r.width) return; const f = parseFloat(getComputedStyle(e).fontSize); if (f < min) { min = f; t = e.textContent.trim().slice(0, 20); } }); return { min, t }; });
+  ok(small.min >= 11, `smallest text in the header and menu is ${small.min}px ("${small.t}")`);
+  // overlap: no row's title runs into its status
+  const over = await pg.evaluate(() => [...document.querySelectorAll(".prog-row")].filter((r) => { const t = r.querySelector(".t").getBoundingClientRect(), s = r.querySelector(".st").getBoundingClientRect(); return t.right > s.left + 0.5 && t.width && s.width; }).length); ok(over === 0, "no row title overlaps its status");
+  // ---- keyboard
+  await pg.keyboard.press("ArrowDown"); const f1 = await pg.evaluate(() => document.activeElement.closest(".prog-row") && document.activeElement.dataset.i); const curI = await pg.evaluate(() => +document.querySelector(".prog-row[aria-current]").dataset.i); ok(+f1 === curI + 1, "ArrowDown moves focus to the next row (" + f1 + " after " + curI + ")");
+  await pg.keyboard.press("Escape"); await pg.waitForTimeout(150); let k = await info(); ok(k.menuHidden && k.exp === "false" && await pg.evaluate(() => document.activeElement.classList.contains("prog-trig")), "Escape closes and returns focus to the button");
+  await pg.keyboard.press("Enter"); await pg.waitForTimeout(150); ok((await info()).exp === "true", "Enter on the button opens it"); await pg.keyboard.press("Escape");
+  // ---- outside tap
+  await pg.locator(".prog-trig").click(); await pg.waitForTimeout(150); await pg.mouse.click(8, Math.round(h * 0.75)); await pg.waitForTimeout(150); ok((await info()).menuHidden, "tap outside closes the menu");
+  await pg.locator(".prog-trig").click(); await pg.waitForTimeout(100); await pg.locator(".prog-trig").click(); ok((await info()).menuHidden, "the button toggles it closed");
+  // ---- selection navigates with the existing route and closes
+  await pg.locator(".prog-trig").click(); await pg.waitForTimeout(150); await pg.locator(".prog-row", { hasText: "Fuel you can't use" }).click(); await pg.waitForTimeout(700); k = await info();
+  ok(k.url === "#/lesson/gl2/12" && k.menuHidden && k.lab === "13 / 28" && k.ttl === "Fuel you can't use", `picking a page opens ${k.url}, closes the menu, row reads ${k.lab} | ${k.ttl}`);
+  ok(await pg.evaluate(() => scrollY) === 0, "a new page opens at the top");
+  await pg.locator(".prog-trig").click(); await pg.locator(".prog-row", { hasText: /^•?\s*Quick check 5/ }).click(); await pg.waitForTimeout(700); k = await info(); ok(/check5$/.test(k.url) && k.ttl === "Quick check 5", `picking a quick check opens ${k.url} (${k.lab} | ${k.ttl})`);
+  // ---- steady controls across steps
+  const sets = []; for (const r of ["#/lesson/gl2/0", "#/lesson/gl2/11", "#/lesson/gl2/27", "#/lesson/gl2/check1", "#/lesson/gl2/wrap"]) { await go(r); const i = await info(); sets.push([r, i.lab, i.ttl, i.trig.h, i.chev.x, i.chev.w, i.labR.w, i.trig.y - i.prog.y]); }
+  ok(new Set(sets.map((s) => `${s[3]}|${s[4]}|${s[5]}|${s[6]}|${s[7]}`)).size === 1, "button, label and chevron keep the same size and place on a page, a quick check and the wrap-up: " + sets.map((s) => `${s[1]} ${s[2]}`).join(" / "));
+  const wrap = sets[4]; ok(wrap[1] === "28 / 28" && wrap[2] === "Wrap-up", "wrap-up reads 28 / 28 | Wrap-up");
+  // ---- one other lesson (more pages, a briefing-card lesson) and the route stays the same
+  for (const r of ["#/lesson/gl3/4", "#/lesson/fl1/0", "#/lesson/gl11/priv"]) { await go(r); const i = await info(); ok(/^\d+ \/ \d+$/.test(i.lab) && i.ttl.length > 2 && await pg.locator(".prog").count() === 1, `${r}: ${i.lab} | ${i.ttl}`); }
+  await go("#/lesson/fl1/brief"); { const i = await info(); ok(i.ttl === "Briefing card", `flight lesson briefing step reads "${i.lab} | ${i.ttl}"`); }
+  // ---- touch / page scroll still works with the menu closed and open
+  await go("#/lesson/gl2/11"); await pg.evaluate(() => scrollBy(0, 300)); await pg.waitForTimeout(150); ok(await pg.evaluate(() => scrollY) > 200, "page scrolls");
+  await pg.evaluate(() => scrollTo(0, 0)); await pg.locator(".prog-trig").click(); await pg.waitForTimeout(150); await pg.evaluate(() => scrollBy(0, 200)); await pg.waitForTimeout(150); ok(await pg.evaluate(() => scrollY) > 100, "page still scrolls with the menu open"); await pg.keyboard.press("Escape");
+  // ---- blind spots lesson uses the same header
+  await go("#/blindspots"); { const n = await pg.locator(".prog").count(); ok(n === 1 && !(await pg.locator(".steps").count()), "Review blind spots uses the same header"); if (n) { const i = await info(); ok(/^1 \/ \d+$/.test(i.lab) && i.ttl === "Overview", `blind spots: ${i.lab} | ${i.ttl}`);
+    await pg.locator(".prog-trig").click(); await pg.locator(".prog-row").nth(1).click(); await pg.waitForTimeout(500); ok(/blindspots\/1$/.test(await pg.evaluate(() => location.hash)), "blind spots rows navigate"); } }
+  // ---- progress state semantics unchanged
+  const st = await pg.evaluate(() => JSON.parse(localStorage.getItem("ppg.v1"))); ok(st.v === 1 && Array.isArray(st.lessons.gl2.read) && st.lessons.gl2.read.length >= 11 && st.lessons.gl2.cp.check1.ok === 3, "ppg.v1 untouched: pages read and quick-check results intact");
+  ok(errs.length === 0, "no page errors" + (errs.length ? ": " + errs.join(" | ") : "")); await ctx.close();
+}
+await b.close(); console.log(fails.length ? `\n${fails.length} FAILED` : "\nall passed"); process.exit(fails.length ? 1 : 0);

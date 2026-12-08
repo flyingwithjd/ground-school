@@ -13,7 +13,7 @@ const y = () => pg.evaluate(() => Math.round(scrollY));
 const bottom = () => pg.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 for (const id of want) {
   await pg.goto("about:blank"); await pg.goto(BASE + "#/lesson/" + id + "/0"); await pg.waitForTimeout(1200);
-  const steps = await pg.evaluate(() => document.querySelectorAll(".steps button").length);
+  const steps = await pg.evaluate(() => document.querySelectorAll(".prog-row").length);
   for (let i = 0; i < Math.min(steps - 1, 8); i++) {
     await bottom(); await pg.waitForTimeout(250);
     const nx = pg.locator(".pg-next, [class*=next]").filter({ hasText: /Next/ }).first(); if (!(await nx.count())) { ok(false, `${id} ${i}: no Next button`); break; }
@@ -23,7 +23,7 @@ for (const id of want) {
   // Previous and a step dash
   await bottom(); await pg.waitForTimeout(250); const pv = pg.locator("[class*=prev]").filter({ hasText: /Previous/ }).first();
   if (await pv.count()) { await pv.click(); await pg.waitForTimeout(1200); const sy = await y(); ok(sy === 0, `${id}: after Previous, scrollY ${sy}`); }
-  await bottom(); await pg.waitForTimeout(250); await pg.evaluate(() => document.querySelectorAll(".steps button")[1].click()); await pg.waitForTimeout(1200); ok((await y()) === 0, `${id}: after a step dash, scrollY ${await y()}`);
+  await bottom(); await pg.waitForTimeout(250); await pg.evaluate(() => document.querySelectorAll(".prog-row")[1].click()); await pg.waitForTimeout(1200); ok((await y()) === 0, `${id}: after a progress-list row, scrollY ${await y()}`);
   // hash route change from the bottom of a page
   await bottom(); await pg.waitForTimeout(250); await pg.evaluate(() => { location.hash = "#/course"; }); await pg.waitForTimeout(1000); ok((await y()) === 0, `${id}: lesson -> course, scrollY ${await y()}`);
   await bottom(); await pg.waitForTimeout(250); await pg.evaluate((id) => { location.hash = "#/lesson/" + id + "/2"; }, id); await pg.waitForTimeout(1200); ok((await y()) === 0, `${id}: course -> lesson section 2, scrollY ${await y()}`);

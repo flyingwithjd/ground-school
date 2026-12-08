@@ -26,7 +26,7 @@ const pages = await pg.evaluate(async ({ v, L }) => {
 ok(pages.read.length === 1, `only the first page is recorded as read (${pages.read.join(",")})`);
 const page1 = `${L}/${pages.first}`; console.log(`  page 1 = ${page1}: ${pages.mine} questions of ${pages.all} in ${L}`);
 // lesson wrap-up (jump straight there with the last step dash: pages in between stay unread)
-await pg.locator(".steps button").last().click(); await pg.waitForTimeout(500);
+await pg.locator(".prog-trig").click(); await pg.locator(".prog-row").last().click(); await pg.waitForTimeout(500);
 const info = await pg.locator(".sec p.dim").first().innerText(); const m = info.match(/(\d+) of (\d+) questions so far/); ok(m && +m[1] === pages.mine, "the wrap-up counts only page-1 questions: " + (m ? m[0] : info.slice(0, 120)));
 await pg.locator(".cp-btns .btn.pri").click(); await pg.waitForSelector(".qtext");
 let r = await runAll(); ok(r.asked.length > 0 && r.asked.every((c) => c.page === page1), `wrap-up asked ${r.asked.length}, all from ${page1}: ${[...new Set(r.asked.map((c) => c.page))].join(",")}`);

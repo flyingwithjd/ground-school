@@ -30,7 +30,7 @@ ok(await pg.locator("#begin").count() === 1 && (await pg.locator("#begin").inner
 await shot("learnB-now-new");
 // ---------- quick check 1 sits after page 3 of 12 and asks only pages 1-3 ----------
 await pg.goto(BASE + `#/lesson/${L}/0`); await pg.waitForTimeout(1000);
-const dashes = await pg.evaluate(() => [...document.querySelectorAll(".steps button")].map((b) => (b.classList.contains("cp") ? "C" : "p")).join(""));
+const dashes = await pg.evaluate(() => [...document.querySelectorAll(".prog-row")].map((b) => (b.classList.contains("chk") ? "C" : "p")).join(""));
 ok(dashes === "pppCpppCpppppC" || /^(p{2,3}C)+p{2,3}C$/.test(dashes), `checks every 2-3 pages, wrap-up last (${dashes})`);
 for (let i = 0; i < 3; i++) await next();
 ok(/#\/lesson\/gl3\/check1$/.test(pg.url()), "after page 3 comes Quick check 1: " + pg.url());
@@ -51,10 +51,10 @@ await pg.locator(".cp-btns .btn.pri").click(); await pg.waitForSelector(".qtext"
 await pg.locator(".skip-now").click(); await pg.waitForTimeout(400); s = await st();
 ok(/#\/lesson\/gl3\/6$/.test(pg.url()) && s.lessons[L].cp.check2.skip, "Skip for now moves on to page 7 and remembers the skip");
 // ---------- per-page readiness ----------
-await pg.locator("details.pagelist summary").click(); await pg.waitForTimeout(200);
-const rows = await pg.evaluate(() => [...document.querySelectorAll(".pagelist .prow:not(.chk)")].map((r) => r.querySelector(".r").innerText.trim()));
-ok(rows.length >= 12 && /%/.test(rows[0]) && rows.some((r) => /not read/.test(r)), `page list shows readiness per page (${rows.length} rows: ${JSON.stringify(rows)})`);
-ok(await pg.locator(".pagelist .prow").first().locator(".tag", { hasText: /^Blind spot$/ }).count() === 1, "page 1 carries a plain Blind spot badge");
+await pg.locator(".prog-trig").click(); await pg.waitForTimeout(200);
+const rows = await pg.evaluate(() => [...document.querySelectorAll(".prog-row:not(.chk)")].map((r) => r.querySelector(".st").textContent.trim()));
+ok(rows.length >= 12 && /%/.test(rows[0]) && rows.some((r) => r === ""), `page list shows readiness per page (${rows.length} rows: ${JSON.stringify(rows)})`);
+ok(await pg.locator(".prog-row").first().locator(".prog-tag", { hasText: /^Blind spot$/ }).count() === 1, "page 1 carries a plain Blind spot badge"); await pg.keyboard.press("Escape");
 // ---------- wrap-up ----------
 // let the Certain miss's 12 hours pass, then the wrap-up leads with it
 // (the edit is written after the app's own save, and further writes from this page are blocked so the reload keeps it)
@@ -125,7 +125,7 @@ ok(asked.length + askedW.length >= 15, `AP1 one pass = ${asked.length + askedW.l
 // ---------- old links ----------
 await pg.goto(BASE + "#/lesson/gl3/3"); await pg.waitForTimeout(900); ok(/gl3\/3$/.test(pg.url()) && (await pg.locator(".sec .label").first().innerText()).length > 0 && !(await pg.locator(".cp-intro").count()), "old link #/lesson/gl3/3 still opens page 4");
 await pg.goto(BASE + `#/lesson/gl3/${pages.length}`); await pg.waitForTimeout(900); ok(await pg.locator("h2", { hasText: "Wrap-up" }).count() === 1, "old Check yourself link (one past the pages) opens the wrap-up");
-await pg.goto(BASE + "#/lesson/gl3/lift"); await pg.waitForTimeout(900); ok(/gl3\/2$/.test(pg.url()) || (await pg.locator(".steps button.on").count()) === 1, "a page-id link still opens its page");
+await pg.goto(BASE + "#/lesson/gl3/lift"); await pg.waitForTimeout(900); ok(/gl3\/2$/.test(pg.url()) || (await pg.locator(".prog-row.on").count()) === 1, "a page-id link still opens its page");
 ok(!errs.length, "no page errors " + errs.join(" | "));
 await b.close();
 if (fails.length) { console.log("FAIL\n  " + fails.join("\n  ")); process.exit(1); } console.log("learnflow: all good");
