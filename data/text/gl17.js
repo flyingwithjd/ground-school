@@ -38,7 +38,11 @@ export default {
       viz: { type: "hypoxia" },
       body2: `<p><strong>Symptoms vary from person to person</strong>, but common ones include cyanosis (blue fingernails and lips), headache, slower reactions, impaired judgment, euphoria, visual impairment, drowsiness, lightheadedness and tingling or numbness. The first symptoms can feel <em>pleasant</em>, which is why hypoxia is so dangerous. <span class="src">PHAK 17</span></p>
 <p><strong>Treatment</strong>: descend to a lower altitude and/or use supplemental oxygen. <span class="src">PHAK 17</span></p>
-<p><strong>The rule (91.211)</strong>: required crew must use oxygen after <strong>30 minutes</strong> above <strong>12,500 ft</strong> up to and including 14,000 ft cabin altitude, and at all times above <strong>14,000 ft</strong>. Above <strong>15,000 ft</strong>, every occupant must be provided with oxygen. The AIM recommends more: oxygen above <strong>10,000 ft by day</strong> and above <strong>5,000 ft at night</strong>. <span class="src">14 CFR 91.211 · AIM 8-1-2</span></p>
+<p><strong>The rule (91.211)</strong> uses <strong>cabin pressure altitude</strong>, which is the same as MSL altitude in an unpressurized airplane:</p>
+<ul><li><strong>Above 12,500 ft, up to and including 14,000 ft:</strong> the required flight crew must use oxygen for any time <strong>beyond 30 minutes</strong>.</li>
+<li><strong>Above 14,000 ft:</strong> the required flight crew must use oxygen <strong>at all times</strong>.</li>
+<li><strong>Above 15,000 ft:</strong> every occupant must be <strong>provided with</strong> oxygen. That means it is <em>made available</em>, not that passengers are legally required to use it.</li></ul>
+<p>The AIM recommends more: oxygen above <strong>10,000 ft by day</strong> and above <strong>5,000 ft at night</strong>. <span class="src">14 CFR 91.211 · AIM 8-1-2</span></p>
 <p class="note">An altitude-chamber or ground-based hypoxia course teaches you <em>your own</em> symptoms. The FAA offers aviation physiology training at its Civil Aerospace Medical Institute (CAMI). <span class="src">AIM 8-1-2 · PHAK 17</span></p>`,
       kdr: { k: "Hypoxia symptoms, TUC, 91.211, and AIM recommendations.", d: "Recognize and correct hypoxia; plan oxygen.", r: "Euphoria hides the problem; night flying above 5,000 ft.", codes: ["PA.I.H.K1a", "PA.I.H.R1", "PA.I.H.S1"] } },
 
