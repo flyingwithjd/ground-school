@@ -5,9 +5,9 @@
 // the CG, more prop clearance, better on rough fields, CG behind the mains makes ground control harder (ground loop) and
 // forward view is poorer, so specific training is required (14 CFR 61.31(i)); fixed gear is simple and low maintenance;
 // retractable gear streamlines the airplane in cruise.
-import { chips, row } from "./base.js?v=c01f20ec3a";
-import { pxScene, T, L, P, C, R, INK, GRAY, DIM, ACC } from "./kit.js?v=c01f20ec3a";
-import { COL } from "./dial.js?v=c01f20ec3a";
+import { chips, row } from "./base.js?v=1232e193f5";
+import { pxScene, T, L, P, C, R, INK, GRAY, DIM, ACC } from "./kit.js?v=1232e193f5";
+import { COL } from "./dial.js?v=1232e193f5";
 const TYPES = { tri: "Tricycle", tail: "Tailwheel", retr: "Retractable", float: "Floats", ski: "Skis" };
 const SAY = {
   tri: ["Tricycle gear", "The CG is ahead of the main wheels, so it tracks straight, brakes hard and gives a good view ahead."],
