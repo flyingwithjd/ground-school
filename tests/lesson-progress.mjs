@@ -52,12 +52,12 @@ for (const [w, h, touch] of sizes) {
   await pg.locator(".prog-trig").click(); await pg.waitForTimeout(300);
   ok(JSON.stringify(o.trig) === JSON.stringify(c.trig) && JSON.stringify(o.chev) === JSON.stringify(c.chev) && JSON.stringify(o.labR) === JSON.stringify(c.labR), "controls do not jump when the menu opens");
   const rows = await pg.evaluate(() => [...document.querySelectorAll(".prog-list > li > .prog-row")].map((r) => ({ cls: r.className, ic: r.querySelector(".ic").textContent, t: r.querySelector(".t").textContent, st: r.querySelector(".st").textContent.trim(), cur: r.getAttribute("aria-current") })));
-  const nChecks = 9; ok(rows.length === N + nChecks + 1, `lists ${N} pages + ${nChecks} quick checks + wrap-up (${rows.length})`);
+  const nChecks = 10;   // a Quick Check now follows the last page group too ok(rows.length === N + nChecks + 1, `lists ${N} pages + ${nChecks} quick checks + wrap-up (${rows.length})`);
   ok(await pg.locator("ul.prog-list").count() === 1 && await pg.locator("ul.prog-list > li").count() === rows.length, "list semantics: ul > li > button");
   ok(rows.filter((r) => r.cur === "step").length === 1 && rows.find((r) => r.cur === "step").t === c.ttl && /\bon\b/.test(rows.find((r) => r.cur).cls), "current page is highlighted and aria-current");
   ok(rows.filter((r) => !/chk/.test(r.cls) && r.ic === "✓").length === 11, "the 11 pages read before this one carry a check; the current page is highlighted instead");
   const chk = rows.filter((r) => /chk/.test(r.cls)); ok(chk[0].st === "3 of 3 right" && chk[1].st === "2 of 3 right" && chk[2].st === "Skipped" && /questions/.test(chk[3].st), `quick checks show score/status: ${chk.slice(0, 4).map((r) => r.st).join(" | ")}`);
-  ok(/Knowledge Check/.test(chk[chk.length - 1].t) && /questions/.test(chk[chk.length - 1].st), "wrap-up row present with its status");
+  ok(/Knowledge Check/.test(chk[chk.length - 1].t) && /answered/.test(chk[chk.length - 1].st), "wrap-up row present with its status");
   ok(rows[0].st.includes("%") && rows[0].st.includes("BLIND SPOT") === false && await pg.locator(".prog-row .prog-tag", { hasText: /Blind spot/i }).count() === 1, "page readiness and the Blind spot tag kept");
   const foot = await pg.locator(".prog-foot").innerText(); ok(/\d+ items · readiness \d+%/.test(foot) && /PHAK/i.test(foot) && await pg.locator("#lready").count() === 1, `footer keeps readiness + FAA references (${foot.replace(/\n/g, " ").slice(0, 70)})`);
   const geo = await pg.evaluate(() => { const m = document.querySelector(".prog-menu").getBoundingClientRect(), p = document.querySelector(".prog").getBoundingClientRect(); const nav = document.getElementById("nav").getBoundingClientRect();
