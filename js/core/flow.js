@@ -19,14 +19,15 @@ export function groups(n) { if (n === 3) return [[0, 1], [2]]; if (n < 3) return
 // One pass through a lesson asks about PASS questions (PASS_LONG when a lesson has 6+ quick checks, like GL2). Quick checks
 // get 3-6 each (2-3 when there are many), the wrap-up the rest (5-15), and nothing asks more than its pool holds.
 export const PASS = 20, PASS_LONG = 25;
-export function budget(checkPools, wrapPool) { const n = checkPools.length, B = Math.min(n >= 6 ? PASS_LONG : PASS, Math.max(wrapPool, 5)); let sizes = [];
-  if (n) { const forChecks = B - 5, base = Math.floor(forChecks / n), extra = forChecks % n;
-    sizes = checkPools.map((p, i) => Math.min(p, Math.min(6, Math.max(base >= 3 ? base : base + (i < extra ? 1 : 0), 2)))); }
-  const used = sizes.reduce((a, b) => a + b, 0); return { checks: sizes, wrap: Math.min(wrapPool, Math.max(5, Math.min(15, B - used))) }; }
+// Quick Checks are snappy: 4 questions each (3 when a lesson has 6+), never more than their pool. The Knowledge Check is a
+// continuous drill of 15 at a time with "Keep going" (lesson.js), so its size no longer depends on the Quick Checks.
+export const KC_SET = 15;
+export function budget(checkPools, wrapPool) { const n = checkPools.length; const per = n >= 6 ? 3 : 4;
+  return { checks: checkPools.map((p) => Math.min(p, per)), wrap: Math.min(wrapPool, KC_SET) }; }
 // Steps of a lesson: { kind: "sec" | "cp" | "prep" | "wrap", key, label }. Section keys stay their index so old links keep working.
 export function plan(lid, sections, hasPrep) { const steps = []; let n = 0; const g = groups(sections.length);
   g.forEach((grp, gi) => { grp.forEach((si) => steps.push({ kind: "sec", si, key: String(si), label: sections[si].label }));
-    if (gi < g.length - 1) { const pages = grp.map((si) => sections[si].id); const pool = pages.flatMap((sid) => pageIds(lid, sid));
+    { const pages = grp.map((si) => sections[si].id); const pool = pages.flatMap((sid) => pageIds(lid, sid));
       if (pool.length) { n++; steps.push({ kind: "cp", key: "check" + n, n, pages, from: grp[0], to: grp[grp.length - 1], pool: pool.length, label: `Quick Check ${n}` }); } } });
   if (hasPrep) steps.push({ kind: "prep", key: "brief", label: "Briefing card" });
   const L = LESSONS[lid]; const cps = steps.filter((s) => s.kind === "cp"); const b = budget(cps.map((s) => s.pool), wrapPool(lid, sections, !!L && !L.includes).length);
@@ -42,6 +43,11 @@ function askable(id, now) { const it = get(id); if (!it || !it.n) return true; c
 // Rank: quick checks prefer never-seen, then missed, then low confidence; the wrap-up prefers missed, then low confidence, then
 // never-seen. Within a rank the pages take turns, so a check covers each page it draws from.
 function score(id, wrap) { const it = get(id); if (!it || !it.n) return wrap ? 3 : 0; const e = last(id); if (e && !e.ok) return wrap ? 0 : 1; const c = e && e.c; return c === "guess" ? (wrap ? 1 : 2) : c === "sure" ? 4 : wrap ? 2 : 3; }
+// Knowledge Check drill: unanswered first, then missed, guessed, fairly sure, then Certain; no cooldown, so a student can
+// grind a whole lesson in one sitting. `exclude` = already asked this sitting.
+function drillScore(id) { const it = get(id); if (!it || !it.n) return 0; const e = last(id); if (e && !e.ok) return 1; const c = e && e.c; return c === "guess" ? 2 : c === "sure" ? 4 : 3; }
+export function pickDrill(pool, n, exclude = null) { const R = reachedSet(); const ids = [...new Set(pool)].filter((id) => QUESTIONS[id] && isReached(id, R) && !(exclude && exclude.has(id)));
+  return ids.map((id, b) => [id, drillScore(id), b]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map((x) => x[0]).slice(0, n); }
 export function pick(pool, n, { wrap = false, now = Date.now() } = {}) {
   const R = reachedSet(); const ids = [...new Set(pool)].filter((id) => QUESTIONS[id] && isReached(id, R));
   const per = {}; ids.forEach((id) => (per[secKey(QUESTIONS[id])] ||= []).push(id)); const pos = {}; const order = Object.keys(per);

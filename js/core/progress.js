@@ -77,3 +77,16 @@ export function nextChunk(pool, exclude, n = 10, now = Date.now()) {
   const rest = pool.filter((id) => get(id) && get(id).n && !isDue(get(id), now)).sort((a, b) => readyW(get(a)) - readyW(get(b)) || recall(get(a), now) - recall(get(b), now));
   return [...due, ...fresh, ...rest].slice(0, n); }
 export { item };
+// ---------- Stage progress (Now and Course) ----------
+// Every unit whose stage is n (module units take their parent's stage), so Stage 1 counts all 26 of its units.
+export function stageUnits(n) { return Object.keys(LESSONS).filter((id) => (LESSONS[id].stage || 1) === n); }
+export const stageQIds = (n) => [...new Set(stageUnits(n).flatMap((id) => lessonItems(id, { deep: false })))];
+const startedL = (id) => { const ls = (S().lessons || {})[id]; return !!(ls && (ls.read || []).length) || lessonItems(id, { deep: false }).some((q) => { const it = get(q); return it && it.n; }); };
+// Known = latest answer was correct and Certain (full readiness credit).
+export const isKnown = (id) => readyW(get(id)) >= 1;
+// lessonsDone/lessonsTotal, answered/mastered/total over the whole stage, and studiedReadiness: readiness only over the
+// questions of units you've started (null before any). Readiness itself is unchanged (stats()).
+export function stageProgress(n) { const units = stageUnits(n); const ids = stageQIds(n); const studied = [...new Set(units.filter(startedL).flatMap((id) => lessonItems(id, { deep: false })))];
+  let answered = 0, mastered = 0; for (const id of ids) { const it = get(id); if (it && it.n) answered++; if (isKnown(id)) mastered++; }
+  return { lessonsDone: units.filter((id) => lessonDone(id)).length, lessonsTotal: units.length, studiedReadiness: studied.length ? stats(studied).readiness : null, studiedTotal: studied.length,
+    answered, mastered, total: ids.length, readiness: stats(ids).readiness }; }
