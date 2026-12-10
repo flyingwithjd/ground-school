@@ -30,6 +30,7 @@ const routes = [
   [/^#\/practice\/([\w-]+)$/, (m) => pages.practice(main, m[1]), "review"],
   [/^#\/drill\/([\w.-]+)$/, (m) => pages.drill(main, m[1]), "map"],
   [/^#\/map$/, () => pages.map(main), "map"],
+  [/^#\/guide$/, () => pages.guide(main), "map"],
   [/^#\/tools$/, () => pages.tools(main), "tools"],
   [/^#\/procedures(?:\/([\w-]+))?$/, (m) => procedures(main, m[1]), "tools"],
   [/^#\/oral(?:\/([\w.-]+))?$/, (m) => oral(main, m[1]), "tools"],   // checkride oral by ACS task (the old say-it items were retired)

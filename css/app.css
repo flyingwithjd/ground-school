@@ -1507,3 +1507,22 @@ a.tool-row > span:first-child { min-width: 0; }
 .ns-kc { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-top: 16px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; text-decoration: none; color: var(--ink); font-weight: 600; font-size: 15px; }
 .ns-kc:hover { border-color: var(--acc); }
 .ns-kc-n { font: 500 12px/1.6 var(--mono); letter-spacing: .06em; color: var(--ink2); }
+/* Study guide (#/guide) and the lesson menu's Recommended reading */
+.sg-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+.sg-row { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 14px 20px; border-bottom: 1px solid var(--line); }
+.sg-row:last-child { border-bottom: 0; }
+.sg-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sg-ch { font: 500 12px/1.4 var(--mono); letter-spacing: .08em; color: var(--acc); text-transform: uppercase; }
+.sg-t { font-size: 17px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.sg-why { font-size: 14px; color: var(--ink2); line-height: 1.45; }
+.sg-act { display: flex; flex-wrap: wrap; gap: 8px 16px; flex: none; justify-content: flex-end; }
+.sg-open { font-size: 14px; font-weight: 600; color: var(--ink); text-decoration: none; border: 1px solid var(--line2); border-radius: 999px; padding: 8px 14px; white-space: nowrap; }
+.sg-open:hover { background: var(--ink4); }
+@media (max-width: 560px) { .sg-row { flex-direction: column; align-items: flex-start; } .sg-act { justify-content: flex-start; } }
+.prog-reading { display: flex; flex-direction: column; gap: 6px; }
+.prog-reading a { font-size: 13px; line-height: 1.45; color: var(--ink2); text-decoration: none; overflow-wrap: anywhere; }
+.prog-reading a:hover { color: var(--ink); }
+.prog-reading a b { font-weight: 600; color: var(--ink); }
+.prog-reading .pr-poh { font-size: 13px; color: var(--ink2); }
+.prog-reading .pr-all { font-size: 13px; font-weight: 600; color: var(--ink); }
+.go-sg { cursor: pointer; }

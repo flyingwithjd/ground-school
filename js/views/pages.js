@@ -11,6 +11,7 @@ import { G, rich } from "../core/rich.js?v=9c58382cdd";
 import { T5, dayKey } from "../core/today.js?v=9c58382cdd";
 import { ktHistory, ktDay } from "../core/kthist.js?v=9c58382cdd";
 import { reachedSet } from "../core/progress.js?v=9c58382cdd";
+import { recommendedReading, stageReading, BOOKS } from "../core/reading.js?v=9c58382cdd";
 import { mountViz } from "../viz/index.js?v=9c58382cdd";
 const page = (host) => { const p = h("div", { class: "page" }); host.append(p); return p; };
 const meter = (x, big) => `<div class="meter${big ? " big" : ""}"><i style="width:${Math.round(x * 100)}%"></i></div>`;
@@ -54,8 +55,9 @@ export function home(host) {
   const sr = sp.studiedReadiness;
   g.innerHTML = `<a class="cell" id="ready-card" href="#/map"><span class="label">${esc(CS.title)} · studied readiness</span><div class="num">${sr == null ? "–" : pct(sr)}</div>${meter(sr || 0, true)}<p>Questions you got right and were sure about, across the ${sp.studiedTotal} questions in the units you've started.${last ? ` Practice test: ${Math.round(last.score * 100)}% on ${ktDay(last.t)}.` : ""}</p>
     <div class="stage-prog"><span class="label">${esc(CS.title)} progress</span><p><b>${sp.lessonsDone} / ${sp.lessonsTotal}</b> units finished · <b>${sp.answered} / ${sp.total}</b> questions answered</p>${meter(sp.total ? sp.answered / sp.total : 0)}</div><span class="go btn ghost arrow" style="padding:0">By topic</span></a>`
-    + (open.length ? `<a class="cell" href="#/blindspots" id="blind-card"><span class="label">Blind spots</span><div class="num">${open.length}<small>${open.length === 1 ? "question" : "questions"}</small></div><p>Questions you missed. Reread the page, then try again.</p><span class="go btn arrow">Review blind spots</span></a>`
+    + (open.length ? `<a class="cell" href="#/blindspots" id="blind-card"><span class="label">Blind spots</span><div class="num">${open.length}<small>${open.length === 1 ? "question" : "questions"}</small></div><p>Questions you missed. Reread the page, then try again.</p><span class="go btn arrow">Review blind spots</span><span class="btn ghost arrow go-sg" role="link" tabindex="0" data-href="#/guide" style="padding:0;align-self:flex-start">Study guide</span></a>`
       : `<div class="cell" id="blind-none"><span class="label">Blind spots</span><div class="num">0</div><p>Nothing to revisit. A question you miss will show up here.</p></div>`);
+  g.querySelectorAll(".go-sg").forEach((e) => { const go = (ev) => { ev.preventDefault(); ev.stopPropagation(); location.hash = e.dataset.href; }; e.onclick = go; e.onkeydown = (ev) => { if (ev.key === "Enter" || ev.key === " ") go(ev); }; });
   p.append(g);
   p.insertAdjacentHTML("beforeend", foot());
 }
@@ -164,10 +166,24 @@ export function map(host) {
   const open = blindList(); const ns = nextStep(); const NL = ns.lid && LESSONS[ns.lid];
   const up = NL ? `<section class="card up-next" id="up-next"><span class="label">Up next</span><h3>${esc(NL.code)} · ${esc(NL.title)}</h3><div class="btns mt"><a class="btn ${rows.length ? "" : "pri "}arrow" href="${ns.href}">${ns.nRead ? "Continue" : "Begin"}</a></div></section>` : "";
   p.innerHTML = `<section class="hero"><span class="label">Blind spots</span><h1>${need.length || open.length ? "A few things to revisit" : "How it's going"}</h1><p>${rows.length ? "This page shows the topics you've studied. Anything you missed shows up here, so you can go back to it before it fades." : "As you answer questions, this page shows what's solid and what's worth another look."}</p></section>
-  ${open.length ? `<div class="card" id="blind-open"><div class="list-head" style="margin:0"><span class="label">Missed questions</span><span class="pct">${open.length}</span></div><p class="dim mt" style="font-size:16px">Each comes back about 12 hours after the miss. Reread the page, then try it again.</p><div class="btns mt"><a class="btn pri arrow" href="#/blindspots">Review blind spots</a></div></div>` : ""}
+  ${open.length ? `<div class="card" id="blind-open"><div class="list-head" style="margin:0"><span class="label">Missed questions</span><span class="pct">${open.length}</span></div><p class="dim mt" style="font-size:16px">Each comes back about 12 hours after the miss. Reread the page, then try it again.</p><div class="btns mt"><a class="btn pri arrow" href="#/blindspots">Review blind spots</a><a class="btn ghost arrow" id="bs-guide" href="#/guide">Study guide</a></div></div>` : ""}
   ${need.length ? `<section class="section-gap"><div class="list-head"><span class="label">Worth another look</span><span class="pct">${need.length}</span></div><div class="heat mt">${need.slice(0, 6).map(tile).join("")}</div>${need.length > 6 ? `<details class="more mt"><summary>${need.length - 6} more</summary><div class="heat mt">${need.slice(6).map(tile).join("")}</div></details>` : ""}</section>` : (rows.length ? `<div class="card"><h3>Nothing needs a second look.</h3><p class="dim mt">Everything you've studied is holding up. Keep going.</p></div>` : "")}
   ${good.length ? `<section class="section-gap"><details class="more"><summary>Going well · ${good.length} topic${good.length === 1 ? "" : "s"}</summary><div class="heat mt">${good.map(tile).join("")}</div></details></section>` : ""}
   ${up}${foot()}`;
+}
+// ---- Study guide (#/guide): what to read, from the FAA chapters behind the questions you missed, then a reading list for every stage ----
+const lidOf = (code) => (Object.values(LESSONS).find((L) => L.code === code) || {}).id;
+const ext = (r, txt) => (r.url ? `<a class="sg-open" href="${esc(r.url)}" target="_blank" rel="noopener">${txt || "Open"} ↗</a>` : "");
+export function guide(host) {
+  const p = page(host); const rec = recommendedReading().slice(0, 8);
+  const recRow = (r) => { const n = r.weakCount, lc = r.lessons.slice(0, 3); const l1 = lidOf(lc[0]);
+    return `<li class="sg-row"><div class="sg-main"><span class="sg-ch">${esc(r.chapter)}</span><span class="sg-t">${esc(r.title)}</span><span class="sg-why">${n} question${n === 1 ? "" : "s"} to review${lc.length ? " · from " + lc.map(esc).join(", ") : ""}</span></div><div class="sg-act">${ext(r, "Read")}${l1 ? `<a class="sg-open" href="#/lesson/${l1}">Open ${esc(lc[0])}</a>` : ""}</div></li>`; };
+  const listRow = (r) => `<li class="sg-row"><div class="sg-main"><span class="sg-ch">${esc(r.chapter)}</span><span class="sg-t">${esc(r.title)}</span><span class="sg-why">${r.lessons.slice(0, 6).map(esc).join(", ")}</span></div><div class="sg-act">${ext(r)}</div></li>`;
+  p.innerHTML = `<section class="hero"><span class="label">Study guide</span><h1>What to read</h1><p>Every question here comes from an FAA source. These are the chapters behind what you've missed, then a reading list for each stage. Your airplane's POH comes from your flight school or the manufacturer.</p></section>
+  <section class="section-gap" id="sg-rec"><div class="list-head"><span class="label">Recommended for you</span>${rec.length ? `<span class="pct">${rec.length}</span>` : ""}</div>
+  ${rec.length ? `<ul class="sg-list mt">${rec.map(recRow).join("")}</ul><div class="btns mt"><a class="btn arrow" href="#/blindspots">Practice your blind spots</a></div>` : `<p class="dim mt" id="sg-none">No weak spots yet. Answer some questions and your personalized reading list will appear here.</p>`}</section>
+  ${STAGES.map((s) => { const rs = stageReading(s); return rs.length ? `<section class="section-gap sg-stage" id="sg-${s.id}"><div class="list-head"><span class="label">${esc(s.title)} reading</span></div><p class="dim" style="font-size:16px;margin:6px 0 0">${esc(s.sub)}</p><ul class="sg-list mt">${rs.map(listRow).join("")}</ul></section>` : ""; }).join("")}
+  <p class="dim mt" style="font-size:14px">Books: ${["PHAK", "AFH", "AWH", "AIM", "CFR"].map((b) => `<b>${b}</b> ${esc(BOOKS[b])}`).join(" · ")}. Links open the official FAA or eCFR page in a new tab.</p>${foot()}`;
 }
 export function tools(host) {
   const p = page(host); const sims = S().sims || []; const kt = ktHistory(), last = kt[kt.length - 1];
@@ -199,6 +215,7 @@ export function tools(host) {
   <div class="tools-group" id="tools-lookup">
     <span class="label tools-head">Reference</span>
     <div class="tool-list">
+      ${row("#/guide", "Study guide", "Which FAA chapters to read, for you and for each stage")}
       ${row("#/glossary", "Glossary", `${Object.keys(G).length} terms`)}
       ${row("#/lesson/vs1", "V-speeds", "What V<sub>FE</sub>, V<sub>NO</sub> and V<sub>Y</sub> mean")}
       ${row("#/accidents", "Accidents", "How good flights go wrong")}
