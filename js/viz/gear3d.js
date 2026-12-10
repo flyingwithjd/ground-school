@@ -7,13 +7,13 @@
 // into a ground loop. The airplane yaws about its main wheels; the yellow CG mark and its drop line ride with it.
 // Sources: PHAK Ch 3 and Ch 7 (landing gear: tricycle, conventional/tailwheel, retractable; floats and skis); AFH Ch 14 (tailwheel airplanes:
 // CG behind the main wheels, ground loops). Geometry lives in gearparts.js and is checked by tests/gear-geom.mjs.
-import { frame, chips } from "./base.js?v=0f0a3ae3d8";
-import { planeStage } from "./planestage.js?v=0f0a3ae3d8";
-import { buildGearModel } from "./gearparts.js?v=0f0a3ae3d8";
-import { rich } from "../core/rich.js?v=0f0a3ae3d8";
-import { h, reduced } from "../core/util.js?v=0f0a3ae3d8";
-import { tags3d } from "./tags3d.js?v=0f0a3ae3d8";
-import { buildRunway } from "./runwayscene.js?v=0f0a3ae3d8";
+import { frame, chips } from "./base.js?v=93bdcc270b";
+import { planeStage } from "./planestage.js?v=93bdcc270b";
+import { buildGearModel } from "./gearparts.js?v=93bdcc270b";
+import { rich } from "../core/rich.js?v=93bdcc270b";
+import { h, reduced } from "../core/util.js?v=93bdcc270b";
+import { tags3d } from "./tags3d.js?v=93bdcc270b";
+import { buildRunway } from "./runwayscene.js?v=93bdcc270b";
 const XM = -1.22, XN = 4.2, YEL = 0xffd23f, D = Math.PI / 180;
 const XMC = 2.06;   // tailwheel main-wheel ground contact, stage frame (the tailwheel fuselage is no longer slid back onto XM, JD t102u)
 const CASE = {
