@@ -37,3 +37,9 @@ export function progressMenu({ label = "Lesson", listLabel = "All pages", onGo }
   document.addEventListener("keydown", onKey);
   return { el, update, close, destroy() { document.removeEventListener("keydown", onKey); } };
 }
+
+// "Recommended reading" block for the footer of the lesson menu: r = lessonReading(id) from core/reading.js.
+export function readingHtml(r) {
+  if (!r || (!r.main.length && !r.poh)) return "";
+  return `<div class="prog-reading"><span class="label">Recommended reading</span>${r.main.map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(x.chapter)}</b> · ${esc(x.title)} ↗</a>`).join("")}${r.poh ? `<span class="pr-poh">Your airplane's POH${r.poh.secs.length ? " · section" + (r.poh.secs.length > 1 ? "s " : " ") + r.poh.secs.join(", ") : ""}</span>` : ""}<a class="pr-all" href="#/guide">Full study guide →</a></div>`;
+}

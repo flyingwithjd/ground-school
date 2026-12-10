@@ -54,10 +54,11 @@ function tally(lids, { weak = false } = {}) { const map = new Map();
   return map; }
 const named = (r) => { const o = fin(r); if (o.book === "POH") o.title = pohTitle(r); return o; };
 // The 2-4 main FAA sources behind one lesson (handbook chapters first), plus the POH when it applies.
-export function lessonReading(lid) {
+const LR = {};
+export function lessonReading(lid) { if (LR[lid]) return LR[lid];
   const all = [...tally([lid]).values()].map(named); const poh = all.find((r) => r.book === "POH");
   const main = all.filter((r) => ["PHAK", "AFH", "AWH", "AIM", "CFR"].includes(r.book)).sort((a, b) => b.count - a.count || cmp(a, b)).slice(0, 4).sort(cmp);
-  return { main, poh: poh || null };
+  return (LR[lid] = { main, poh: poh || null });
 }
 // Reading list for a whole stage: every unit taught in it (including module units), most-used sources first, in book order.
 export function stageReading(stage) { const lids = [...stage.ground, ...stage.flight].flatMap((id) => [id, ...((LESSONS[id] && LESSONS[id].includes) || [])]);

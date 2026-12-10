@@ -9,7 +9,8 @@ import { mountViz, destroyAll } from "../viz/index.js?v=9c58382cdd";
 import { practiceSet, allLabel, session } from "./quiz.js?v=9c58382cdd";
 import { mergeSections } from "./merge-sections.js?v=9c58382cdd";
 import { PAGE_ORDER } from "../../data/order.js?v=9c58382cdd";
-import { progressMenu } from "./progmenu.js?v=9c58382cdd";
+import { progressMenu, readingHtml } from "./progmenu.js?v=9c58382cdd";
+import { lessonReading } from "../core/reading.js?v=9c58382cdd";
 import { figLinks } from "./figview.js?v=9c58382cdd";
 import { accLinks } from "./accidents.js?v=9c58382cdd";
 export { mergeSections };
@@ -77,7 +78,7 @@ function build(p, L, id, secIdx) {
       const st = s.kind === "cp" ? (c ? (c.skip ? "Skipped" : `${c.ok} of ${c.n} right`) : `${s.size} questions`) : s.kind === "wrap" ? kcLine() : "";
       return { i, on, cls: "chk" + (done && !on ? " done" : ""), ic: done && !on ? "✓" : "•", t: s.label, st: on ? "Now" : st }; });
     prog.update({ lab: `${pos} / ${nPages}`, width: String(nPages).length * 2 + 3, pct: pos / nPages, title, spoken: `Page ${pos} of ${nPages}`, rows, sum: `${nRead} of ${nPages} read`,
-      foot: `<span class="pct" id="lready">${nItems} items · readiness ${pct(lessonStats(id).readiness)}</span>${L.refs ? `<span class="src">${esc(L.refs.join(" · "))}</span>` : ""}` }); }
+      foot: `<span class="pct" id="lready">${nItems} items · readiness ${pct(lessonStats(id).readiness)}</span>${readingHtml(lessonReading(id))}` }); }
   const legacy = (s) => s.kind === "sec" ? s.si : s.kind === "cp" ? s.to : sections.length;
   function go(i, scroll = true) { cur = i; ls.sec = legacy(steps[i]); ls.at = steps[i].key; save(); history.replaceState(null, "", `#/lesson/${id}/${steps[i].key}`); render(); if (scroll) toTop(); }
   // a new section always opens at the very top: an instant jump (a smooth scroll from the bottom of a long section can be
