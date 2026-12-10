@@ -1,7 +1,7 @@
 // GL1 lesson text (lazy-loaded when the lesson opens)
 export default {
   sections: [
-    { id: "parts", label: "Five major components · PHAK 3", title: "Five parts make an airplane",
+    { id: "parts", label: "Five major components · PHAK 3", title: "The five major components",
       body: `<p>Airplanes are built for different jobs, but most share the same five major components: the <strong>[[fuselage]]</strong>, the <strong>wings</strong>, the <strong>[[empennage]]</strong>, the <strong>landing gear</strong>, and the <strong>[[powerplant]]</strong>. <span class="src">PHAK 3</span></p>
       <p><strong>[[Fuselage|Fuselage]].</strong> The central body. It carries the crew, passengers and cargo and is the structural link between the wings and the tail.</p>
       <p><strong>[[Wings|Wing]].</strong> The main lifting surfaces. On the [[trailing edge|Trailing edge]] of each wing are two movable surfaces: the [[ailerons|ailerons]], from about mid-span out toward the tip, and the [[flaps]], from the [[fuselage|Fuselage]] out to about mid-span. [[Ailerons|Ailerons]] move in opposite directions to [[roll|Roll]] the airplane; [[flaps|Flaps]] move down together to increase lift for takeoff and landing. On many high-wing airplanes, a [[lift strut]] under each wing runs from the [[fuselage|Fuselage]] to about mid-span to help carry the wing's loads. <span class="src">PHAK 3</span></p>
@@ -13,7 +13,7 @@ export default {
       <p>Tap any part of the airplane above, or pick one from the list.</p>`,
       viz: { type: "plane3d", before: true, opts: { mode: "explore" } },
       kdr: { k: "Name the five major components and the movable surfaces on each.", d: "Point to and name each part during a walkaround.", r: "A part you cannot name is a part you will not inspect properly.", codes: "PA.I.G.K1a, PA.II.A.K3a" } },
-    { id: "build", label: "Construction · PHAK 3", title: "Truss, shell, or both",
+    { id: "build", label: "Construction · PHAK 3", title: "Airframe construction: truss and monocoque",
       body: `<p>Older airplanes used an open <strong>[[truss structure]]</strong>: tubes of wood, steel or aluminum called <strong>[[longerons|longerons]]</strong>, welded or braced into a rigid framework. It is strong but hard to streamline, so fabric or skin is stretched over [[formers|Former]] to give shape. <span class="src">PHAK 3</span></p>
       <p>Most modern airplanes use <strong>[[stressed skin|Stressed skin]]</strong>, where the skin itself carries load. <strong>[[Monocoque]]</strong> (French for "single shell") relies on the skin almost entirely. It is strong, but it does not tolerate deformation of the surface. <strong>[[Semimonocoque]]</strong> adds a substructure of <strong>[[bulkheads|bulkheads]]</strong>, [[formers|Former]] and <strong>[[stringers|stringers]]</strong> to reinforce the skin. That is what you will find on almost every training airplane. <span class="src">PHAK 3</span></p>
       <p>The wing's principal structural parts are <strong>[[spars|spars]]</strong>, <strong>[[ribs|Rib]]</strong> and <strong>[[stringers|Stringers]]</strong>. The [[ribs|Rib]] give the wing its [[airfoil|Airfoil]] shape. Fuel tanks are usually built into the wing structure or are flexible bladders inside it. <span class="src">PHAK 3</span></p>
@@ -42,14 +42,14 @@ export default {
       <p>Later in this lesson you'll look inside the engine at what happens in each cylinder.</p>`,
       viz: { type: "plane3d", opts: { mode: "tour" } },
       kdr: { k: "State the engine, fuel, oil and flap facts for your trainer.", d: "Find each item on the airplane: oil dipstick, fuel caps and drains, flap lever and indicator.", r: "Wrong fuel grade or low oil are preflight catches, not in-flight discoveries.", codes: "PA.I.G.K1c, PA.I.G.K1e" } },
-    { id: "engine", label: "Inside the engine · PHAK 7", title: "Smooth burn, not a bang",
+    { id: "engine", label: "Inside the engine · PHAK 7", title: "How a reciprocating engine works",
       body: `<p>The 172's engine is a <strong>[[reciprocating engine]]</strong>: pistons slide back and forth in four cylinders and turn a crankshaft, which turns the propeller. Every cylinder repeats the same four strokes: <strong>intake</strong> (the piston moves down and draws in fuel and air), <strong>compression</strong> (it moves back up and squeezes the mixture), <strong>power</strong> (the spark plugs fire and the burning gas pushes the piston down) and <strong>exhaust</strong> (it moves up and pushes the burned gas out). <span class="src">PHAK 7</span></p>
       <p>Each cylinder has <strong>two spark plugs</strong>, fired by two separate [[magnetos]]. If one ignition system fails the engine keeps running, and two flames burn the mixture more completely. <span class="src">PHAK 7</span></p>
       <p>Below is a cutaway of one cylinder near the top of its stroke. In <strong>normal combustion</strong> the spark lights a flame front that sweeps smoothly across the cylinder, so pressure rises evenly and pushes the piston. Tap <strong>Detonation</strong> to see the last of the mixture explode at once, or <strong>Preignition</strong> to see a hot spot light it before the spark. Both damage engines; GL2 covers their causes, signs and what to do. <span class="src">PHAK 7</span></p>
       <div class="why"><span class="label">Why it matters</span><p>The right fuel grade, a correct mixture and enough cooling keep the burn smooth. The magneto check in the run-up tests each ignition system on its own.</p></div>`,
       viz: { type: "combustion", after: "p:nth-of-type(3)" },
       kdr: { k: "Name the four strokes and say why the engine has two magnetos.", d: "During the run-up magneto check, watch for a smooth, small RPM drop on each magneto.", r: "Detonation and preignition can wreck an engine. Use the right fuel and keep the engine cool.", codes: "PA.I.G.K1c" } },
-    { id: "axes", label: "Axes of flight · PHAK 3", title: "Three axes through one point",
+    { id: "axes", label: "Axes of flight · PHAK 3", title: "The three axes of flight",
       body: `<p>An airplane moves in three dimensions, and every movement is a rotation about one or more of three axes. All three pass through the <strong>[[center of gravity]]</strong> (CG). <span class="src">PHAK 3</span></p>
       <ul><li><strong>[[Longitudinal axis]]</strong>, nose to tail. Movement about it is <strong>[[roll|Roll]]</strong>, controlled by the [[ailerons|Ailerons]].</li>
       <li><strong>[[Lateral axis]]</strong>, wingtip to wingtip. Movement about it is <strong>[[pitch|Pitch]]</strong>, controlled by the [[elevator|Elevator]].</li>
@@ -57,7 +57,7 @@ export default {
       <p>A useful way to remember it: the control surface that moves about an axis is the one farthest from it. The [[ailerons|Ailerons]] at the wingtips [[roll|Roll]] about the axis running down the middle of the [[fuselage|Fuselage]].</p>`,
       viz: { type: "axes" },
       kdr: { k: "Name each axis, the motion about it and the control that produces it.", d: "Describe which way the airplane moves for each control input.", r: "Confusing roll and yaw leads to uncoordinated flight, the setup for a stall-spin.", codes: "PA.I.G.K1a" } },
-    { id: "cert", label: "The system · PHAK 1 · 14 CFR 61", title: "How you earn the certificate",
+    { id: "cert", label: "The system · PHAK 1 · 14 CFR 61", title: "How you earn a pilot certificate",
       body: `<p>Flight training happens under one of two rule sets. A <strong>[[Part 141]]</strong> school is certificated by the FAA and teaches an approved training course outline, with stage checks at the end of each stage. A <strong>[[Part 61|Part 61]]</strong> program follows the same knowledge and experience requirements but is not required to use an approved syllabus. The minimum flight time for a private pilot certificate is 35 hours in a [[Part 141|Part 141]] school and 40 hours under [[Part 61|Part 61]], though most pilots need considerably more. <span class="src">PHAK 1</span></p>
       <p>This course follows the [[Part 141|Part 141]] approach: ground lessons, flight lessons that build on them, and a stage check that proves you are ready to move on. Stage 1 covers the airplane and the basic maneuvers; Stage 2 ends with the pre-solo written and your first solo.</p>
       <h4>The milestones</h4>
@@ -69,7 +69,7 @@ export default {
       <p>The practical test is graded against the <strong>[[Airman Certification Standards]]</strong> (ACS), currently FAA-S-ACS-6C for private pilot airplane. Every task lists what you must <strong>know</strong> (knowledge), how you <strong>manage the risk</strong> (risk management), and what you must <strong>do</strong> (skills). This course tags each section with the matching ACS elements.</p>`,
       viz: { type: "pilotpath", after: "p:nth-of-type(2)" },
       kdr: { k: "Eligibility for student and private certificates, and what the ACS is.", d: "Get your student pilot certificate early, through IACRA with your instructor.", r: "Currency is not proficiency. Meeting minimums does not make you ready.", codes: "PA.I.A.K1, PA.I.A.R1" } },
-    { id: "scn", label: "Scenarios · ACS", title: "What would you do?",
+    { id: "scn", label: "Scenarios · ACS", title: "Scenarios: what would you do?",
       body: `<p>Two made-up situations, each with two decisions. Pick what you would do, then read why. There's often more than one safe answer; the card shows the best one and the reasons. <span class="src">FAA-S-ACS-6C · PHAK 2</span></p>`,
       viz: { type: "scenario", opts: { set: "gl1" } },
       body2: `<p>Talk each one through out loud, then ask your CFI to run a version at your own airport, with your airplane's POH numbers.</p>`,

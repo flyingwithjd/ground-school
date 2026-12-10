@@ -2,7 +2,7 @@
 const CFI = `<div class="note cfi">Procedures here are general. Confirm with your instructor and your airplane's POH.</div>`;
 export default {
   sections: [
-    { id: "primary", label: "Primary controls · PHAK 6", title: "Three controls, three axes",
+    { id: "primary", label: "Primary controls · PHAK 6", title: "Primary flight controls and the axes",
       body: `<p>The control wheel moves the [[ailerons]] and the [[elevator]]; the rudder pedals move the [[rudder]]. In the 172S they are connected by cables and pushrods, so what you feel is the air pushing back on the surfaces.</p>
 <p><strong>Ailerons</strong> move opposite each other. Turn the wheel right and the right aileron rises (less lift on that wing) while the left one drops (more lift), and the airplane rolls right. The wing that rises also carries more [[induced drag]], which pulls the nose the wrong way. That is [[adverse yaw]], and it gets worse at low airspeed when you need big aileron inputs. <span class="src">PHAK 6</span></p>
 <p><strong>Rudder</strong> in the direction of the turn cancels adverse yaw. Coordinated flight means the ball is centered: the airplane is pointed where it is going.</p>
@@ -16,7 +16,7 @@ export default {
 <p><strong>Flaps</strong> increase lift and drag. They let you fly slower and descend at a steeper angle without gaining speed. The 172S has electric single-slot flaps with stops at 10°, 20° and 30°. Do not exceed 110 KIAS with 10°, or 85 KIAS with more. <span class="src">POH 2, 7</span></p>`,
       viz: { type: "controls", opts: { mode: "secondary" } },
       kdr: { k: "Trim tab direction; flap effects; flap speeds.", d: "Set attitude, then trim; manage flap changes with pitch.", r: "Flap extension above VFE can overstress the structure.", codes: ["PA.I.G.K1b"] } },
-    { id: "engine", label: "Powerplant · PHAK 7", title: "Four strokes, two magnetos",
+    { id: "engine", label: "Powerplant · PHAK 7", title: "The engine: four strokes",
       body: `<p>The 172S uses a [[reciprocating engine]]: a Lycoming IO-360-L2A with four horizontally opposed, air-cooled cylinders, fuel injection and 180 hp at 2,700 RPM. It drives a two-blade, fixed-pitch propeller. <span class="src">POH 1, 7</span></p>
 <p>Each [[cylinder]] repeats the [[four-stroke cycle]]: <strong>intake</strong> (mixture drawn in), <strong>compression</strong>, <strong>power</strong> (spark fires, gas expands, piston pushed down) and <strong>exhaust</strong>. <span class="src">PHAK 7</span></p>
 <p>Ignition comes from two [[magnetos|magnetos]]. A magneto makes its own spark from a spinning magnet, so the engine keeps running with the master switch off. Each magneto fires one of two plugs per cylinder: redundancy, plus a more complete burn. The flip side: if a magneto's ground wire breaks, the propeller can start the engine when you move it. Treat every prop as live. The magneto check is in the next section.</p>
@@ -24,14 +24,14 @@ export default {
 <p><strong>[[Carburetor ice]]</strong> does not apply to the fuel-injected 172S, but many trainers have carburetors. Ice is most likely below 70 °F with humidity above 80%, and possible with temperatures as high as 100 °F and humidity as low as 50%. The first sign in a fixed-pitch airplane is a drop in RPM. Try it in the Induction section. <span class="src">PHAK 7</span></p>`,
       viz: { type: "engine4" },
       kdr: { k: "Four-stroke cycle; magnetos; mixture; detonation and preignition.", d: "Lean per the POH and watch for signs of detonation.", r: "A hot magneto can start the engine. Never stand in the prop arc.", codes: ["PA.I.G.K1c"] } },
-    { id: "fuel", label: "Fuel system · POH 7", title: "Gravity first, pumps second",
+    { id: "fuel", label: "Fuel system · POH 7", title: "Fuel system: gravity feed and pumps",
       body: `<p>Two vented tanks, one in each wing, hold 56 gallons total, 53 usable. Fuel flows by gravity to a three-position selector (BOTH, LEFT, RIGHT), then to a reservoir tank, through the [[auxiliary (electric) pump|auxiliary fuel pump]], a shutoff valve and a strainer, to the [[engine-driven pump|engine-driven fuel pump]] and the fuel/air control unit, and finally to a distribution valve and the injector nozzles. <span class="src">POH 7</span></p>
 <p>Tanks must be <strong>vented</strong> so air replaces fuel as it is used; a blocked vent can starve the engine. Sump every drain before each flight and after refueling. Water is heavier than fuel and sits at the bottom of the cup as clear beads. Drain until it is gone. <span class="src">PHAK 7 · POH 4, 7</span></p>
 <p>Approved fuel is 100LL (blue) or 100 (green). Jet fuel is clear or straw-colored and will destroy a piston engine.</p>
 <p><strong>If the engine-driven pump fails</strong>, fuel flow drops to zero and the engine loses power even with fuel in the tank. Turn the auxiliary fuel pump ON to restore it, and land as soon as practical. That is also why the aux pump goes back ON if fuel flow drops to zero when you switch it off after takeoff. <span class="src">POH 3, 4</span></p>`,
       viz: { type: "fuel3d" },
       kdr: { k: "Fuel flow path; selector positions; sumping; fuel grades.", d: "Sample all drains; check vents; confirm fuel quantity visually.", r: "Fuel starvation (selector or vent) and contamination are common causes of engine failure.", codes: ["PA.I.G.K1e"] } },
-    { id: "elec", label: "Electrical · POH 7", title: "Alternator runs, battery waits",
+    { id: "elec", label: "Electrical · POH 7", title: "Electrical system: alternator and battery",
       body: `<p>The 172S has a 28-volt [[DC|direct current]] system. A 60-amp belt-driven [[alternator]] powers everything once the engine runs and recharges the 24-volt battery. The battery starts the engine and is the backup if the alternator fails. The [[master switch]] is split: BAT and ALT halves. An [[avionics master]] feeds the radios separately so they are off during engine start. <span class="src">POH 7</span></p>
 <p>Power goes to a [[bus bar]] and out through [[circuit breakers|circuit breaker]] to each load. The [[ammeter]] shows charge or discharge. A discharge or the <strong>VOLTS</strong> light means the battery is carrying the load. The VOLTS light can come on during a low-RPM taxi with a lot of equipment on; it goes out at higher RPM, and that is normal. <span class="src">POH 3, 7</span></p>
 <p><strong>VOLTS on in flight</strong> (round-dial 172S): avionics master OFF, ALT FLD breaker check in, master switch OFF (both halves), master ON, check VOLTS out, avionics master ON. If it comes back: alternator OFF, nonessential equipment OFF, and land as soon as practical. The battery is now all you have, so save it for flaps and lights. An [[overvoltage]] sensor shuts the alternator down at about 31.5 volts; a too-high charge rate on the ammeter calls for the same alternator-off steps, and turning the alternator off can add up to 25° of compass deviation. <span class="src">POH 3, 7</span></p>
@@ -45,19 +45,19 @@ export default {
 <p>What is <em>not</em> electric: the engine's ignition (magnetos), the vacuum-driven attitude and heading indicators, and the pitot-static instruments. A total electrical failure leaves you flying, with fewer radios and lights.</p>` + CFI,
       viz: { type: "elecsys", after: "p:nth-of-type(4)" },
       kdr: { k: "Alternator vs battery; master switch; bus and breakers; ammeter and annunciator indications; the VOLTS checklist.", d: "Test the [[annunciators|annunciator]] before flight, check the ammeter after start, and run the VOLTS checklist from memory.", r: "Recognize an alternator failure early, while the battery still has charge.", codes: ["PA.I.G.K1f", "PA.I.G.K2", "PA.I.G.R1"] } },
-    { id: "pitot", label: "Pitot-static · PHAK 8", title: "Two pressures, three gauges",
+    { id: "pitot", label: "Pitot-static · PHAK 8", title: "Pitot-static system",
       body: `<p>The [[pitot tube]] under the left wing feels ram (total) pressure. The [[static port]] on the side of the fuselage feels still-air pressure. The [[airspeed indicator]] compares the two. The [[altimeter]] and [[vertical speed indicator]] use static pressure only. <span class="src">PHAK 8 · POH 7</span></p>
 <p>Blockages are classic oral-exam material because each one fails differently. Try them below, then climb and descend.</p>`,
       viz: { type: "pitotstatic" },
       body2: `<p><strong>Alternate static.</strong> The 172S valve is below the throttle and vents to the cabin. Cabin pressure is lower than outside, so expect airspeed and altitude to read a little high. Pitot heat protects the tube in visible moisture. <span class="src">PHAK 8 · POH 7</span></p>`,
       kdr: { k: "Which instruments use which pressure; blockage symptoms.", d: "Cross-check instruments; use alternate static if the static source is blocked.", r: "With the pitot inlet and drain both blocked, the airspeed indicator acts like an altimeter and can hide a stall.", codes: ["PA.I.G.K1h"] } },
-    { id: "gyro", label: "Gyroscopic instruments · PHAK 8", title: "Spinning wheels, steady reference",
+    { id: "gyro", label: "Gyroscopic instruments · PHAK 8", title: "Gyroscopic instruments",
       body: `<p>A gyro wheel spun fast resists being tilted: [[rigidity in space]]. A force applied to it shows up 90° later in the direction of rotation: [[precession]]. <span class="src">PHAK 8</span></p>
 <p>In the 172S the [[attitude indicator]] and [[heading indicator]] are vacuum-driven; the [[turn coordinator]] is electric, so one failure does not take out every gyro. The heading indicator drifts with precession, so realign it with the [[magnetic compass]] about every 15 minutes in straight-and-level flight.</p>
 <p>A suction gauge should read in its green range (4.5 to 5.5 in. Hg in the 172S) to trust the vacuum gyros. <span class="src">POH 2</span></p>`,
       viz: { type: "instpanel", opts: { power: true } },
       kdr: { k: "Gyro principles; power source for each instrument.", d: "Check vacuum and align the heading indicator before takeoff.", r: "A failing vacuum gyro gives slowly wrong information; cross-check.", codes: ["PA.I.G.K1h"] } },
-    { id: "limits", label: "Limitations · POH 2", title: "The numbers on the dial",
+    { id: "limits", label: "Limitations · POH 2", title: "Airplane limitations (POH Section 2)",
       body: `<p>Section 2 of the POH holds the limitations: the speeds, weights, loads and engine values the airplane was certificated to. They are not suggestions. Tap each arc. <span class="src">POH 2</span></p>`,
       viz: { type: "vspeeds", opts: {} },
       body2: `<p><strong>Maneuvering speed (VA)</strong> is not marked. At or below VA a full or abrupt control input stalls the wing before it can overload the structure. VA is 105 KIAS at 2,550 lb, 98 at 2,200 and 90 at 1,900: a lighter airplane reaches its load limit at a lower speed. <span class="src">POH 2 · PHAK 5</span></p>
@@ -65,7 +65,7 @@ export default {
 <p><strong>Engine:</strong> 2,700 RPM maximum; oil pressure 20 PSI minimum, 50–90 PSI normal, 115 PSI maximum; oil temperature 245 °F maximum. Try them on the gauges in the Oil and cooling section. <span class="src">POH 2</span></p>
 <div class="btns mt"><a class="btn arrow" href="#/lesson/vs1">V-speeds: what each one means, on the dial</a></div>`,
       kdr: { k: "V-speeds and markings; load limits; operating limitations.", d: "Recite the limitations from memory and find them in Section 2.", r: "Turbulence above VA or VNO can exceed load limits.", codes: ["PA.I.F.K1", "PA.I.F.R2"] } },
-    { id: "scn", label: "Scenarios · ACS", title: "What would you do?",
+    { id: "scn", label: "Scenarios · ACS", title: "Scenarios: what would you do?",
       body: `<p>Three made-up situations, each with two decisions. Pick what you would do, then read why. There's often more than one safe answer; the card shows the best one and the reasons. <span class="src">FAA-S-ACS-6C · PHAK 2</span></p>`,
       viz: { type: "scenario", opts: { set: "gl2" } },
       body2: `<p>Talk each one through out loud, then ask your CFI to run a version at your own airport, with your airplane's POH numbers.</p>`,

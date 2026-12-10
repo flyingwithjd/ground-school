@@ -11,12 +11,12 @@ export default {
       viz: { type: "wxgame" },
       body2: `<p>In a TAF, the category at a given time comes from the group in effect then: the most recent FM group before that time. Categories are a quick picture, not the legal VFR minimums: those depend on the airspace class and your altitude (14 CFR 91.155). An MVFR report is a reason to look closer, not a go. <span class="src">AIM 7-1 · 14 CFR 91.155</span></p>`,
       kdr: { k: "Flight categories and how ceiling and visibility set them.", d: "Name the category of each METAR and TAF period on your route.", r: "Counting a FEW or SCT layer as a ceiling, or ignoring low visibility under a high ceiling.", codes: ["PA.I.C.K2a", "PA.I.C.K2b"] } },
-    { id: "fbcalc", at: "fb", label: "Winds aloft to groundspeed · PHAK 13 · AWH", title: "Which altitude pays",
+    { id: "fbcalc", at: "fb", label: "Winds aloft to groundspeed · PHAK 13 · AWH", title: "Choosing an altitude with winds aloft",
       body: `<p>Once you can decode the [[winds aloft]] forecast, use it. For each level, compare the wind with your <strong>true course</strong>: a wind from ahead costs groundspeed, one from behind adds it, and a crosswind mostly costs a little heading. <span class="src">PHAK 13</span></p>`,
       viz: { type: "fbcalc" },
       body2: `<p>The best wind is only part of the choice. A climb to 12,000 ft takes time and fuel, and you need the cloud clearances, terrain, the hemispheric VFR cruising altitudes and the freezing level to work too. Temperature also tells you something: compare it with the standard (15 °C at sea level, about 2 °C cooler per 1,000 ft) to see how warm the air is, which affects true airspeed and performance. <span class="src">PHAK 13 · 14 CFR 91.159</span></p>`,
       kdr: { k: "Turn the FB forecast into headwind, tailwind and groundspeed for a course.", d: "Choose a cruise altitude using wind, climb cost, clouds and the freezing level.", r: "Climbing for a tailwind that saves less time than the climb costs.", codes: ["PA.I.C.K2e", "PA.I.D.K3c"] } },
-    { id: "obs", at: "pirep", label: "Radar, satellite, balloons · AWH 24", title: "Observations beyond the METAR",
+    { id: "obs", at: "pirep", label: "Radar, satellite, balloons · AWH 24", title: "Radar, satellite and balloon observations",
       body: `<p><strong>Weather radar (WSR-88D, "NEXRAD")</strong> detects precipitation, not clouds. The network has about 160 radars. One complete scan takes 4–11 minutes, and the product time is the <em>end</em> of the scan. <span class="src">AWH 24.6</span></p>
 <p><strong>Satellite imagery</strong> shows clouds where radar can't: <span class="src">AWH 24.7</span></p>
 <ul><li><strong>Visible</strong>: reflected sunlight, like a black-and-white photo. Daylight only.</li>
@@ -29,7 +29,7 @@ export default {
 <li><strong>IFR</strong>: ceiling 500 to below 1,000 ft and/or visibility 1 to below 3 SM.</li>
 <li><strong>LIFR</strong>: ceiling below 500 ft and/or visibility below 1 SM.</li></ul>`,
       kdr: { k: "Explain what radar, satellite and radiosonde observations show, and the flight categories.", d: "Use IR satellite at night and radar for precipitation; treat MVFR as a caution for a new pilot.", r: "Reading a clear radar picture as clear skies.", codes: ["PA.I.C.K2", "PA.I.C.K2a", "PA.I.C.R2b"] } },
-    { id: "charts", at: "obs", label: "Charts · AWH 25, 27 · ACS", title: "The big picture on a chart",
+    { id: "charts", at: "obs", label: "Charts · AWH 25, 27 · ACS", title: "Weather charts: surface analysis and more",
       body: `<p>The <strong>surface analysis chart</strong> is the classic weather map: isobars (every 4 mb), highs and lows, ridges, troughs, and fronts. Pressure is reduced to sea level; everything else is plotted as observed at the station. It's issued for North America eight times a day, every 3 hours from 00 UTC. <span class="src">AWH 25.2</span></p>`,
       viz: { type: "wxchart" },
       body2: `

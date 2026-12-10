@@ -66,7 +66,7 @@ export default {
 <li>${V("LE")} and ${V("LO")}: maximum speeds with the landing gear extended, and for raising or lowering it.</li></ul>
 <p class="src">14 CFR 1.2 · PHAK Ch 8 · AFH Ch 13</p>${NOTE}`,
       kdr: { k: "Approach speeds come from the POH; not more than 1.3 V<sub>S0</sub> is the fallback.", d: "Fly 60–70 KIAS with full flaps; 61 for a short-field approach.", r: "An unstable, fast approach; ignoring gusts.", codes: ["PA.IV.B.S7", "PA.IV.D.S7"] } },
-    { id: "table", label: "Reference · C172S POH", title: "All of them on one page",
+    { id: "table", label: "Reference · C172S POH", title: "V-speed reference table",
       body: `<p>Every 172S V-speed in KIAS, with where it lives and where it comes from. Weight, altitude and flap setting change some of them, as noted.</p>${TABLE}`,
       body2: `${NOTE}`,
       kdr: { k: "The full V-speed list for the 172S.", d: "Cover the value column and recite.", r: "Using numbers from a different 172 model or POH.", codes: ["PA.I.F.K1"] } },

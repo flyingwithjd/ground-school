@@ -1,7 +1,7 @@
 // GL5 supplement text: climb performance and V-speeds, cruise/range/endurance, stall speed chart, runway factors (PHAK 11; C172S POH Sec 4, 5).
 export default {
   sections: [
-    { id: "wbgraph", at: "calc", label: "Loading graph and envelope · PHAK 10 · FAA-H-8083-1B", title: "Read it off the graphs",
+    { id: "wbgraph", at: "calc", label: "Loading graph and envelope · PHAK 10 · FAA-H-8083-1B", title: "Loading graph and CG envelope",
       body: `<p>Many POHs, and the FAA knowledge test, skip the arithmetic and use two graphs instead. <span class="src">PHAK 10 · FAA-H-8083-1B</span></p>
 <ul><li><strong>Loading graph</strong>: one line per station (front seats, rear seats, fuel, baggage). Find the load on the left, go across to that station's line, then straight down to read its <strong>moment ÷ 1000</strong>. A station farther aft has a longer arm, so its line leans further toward the moment axis.</li>
 <li><strong>Add it up</strong>: the empty airplane's weight and moment come from its weight and balance record. Add every load's weight and moment to them. Fuel goes in as pounds, 6 per gallon.</li>
@@ -9,7 +9,7 @@ export default {
       viz: { type: "loadgraph" },
       body2: `<p>Check landing too: burn off the trip fuel and plot the point again. The graphs are only as good as your pencil, so read carefully and cross-check with the formula: CG = total moment ÷ total weight. Use your airplane's own POH and its actual empty weight, never a sample's. <span class="src">PHAK 10</span></p>`,
       kdr: { k: "Loading graph; CG moment envelope; moment index (moment ÷ 1000).", d: "Determine weight and CG with the loading graph and envelope.", r: "Misreading a graph line or forgetting to convert fuel to pounds.", codes: ["PA.I.F.K2f", "PA.I.F.R5"] } },
-    { id: "tochart", at: "runway", label: "Graphical takeoff chart · PHAK 11", title: "Follow the line through the chart",
+    { id: "tochart", at: "runway", label: "Graphical takeoff chart · PHAK 11", title: "Graphical takeoff and landing chart",
       body: `<p>Some POHs give takeoff and landing distance as a <strong>graph</strong> instead of a table, and the FAA knowledge test uses this style too. Each panel corrects for one thing, and the line you draw carries the answer from panel to panel. <span class="src">PHAK 11</span></p>
 <ul><li><strong>Temperature and pressure altitude</strong>: start at the outside air temperature, go up to your pressure altitude line, then across to the first <strong>reference line</strong>. Hotter or higher means thinner air, so the line starts higher.</li>
 <li><strong>Weight</strong>: from the reference line, follow the <strong>guide lines</strong> (stay parallel to the nearest one) to your weight, then go across to the next reference line.</li>
@@ -24,7 +24,7 @@ export default {
 <p>The <strong>service ceiling</strong> is where the airplane can no longer climb faster than <strong>100 fpm</strong>. At the <strong>absolute ceiling</strong> the rate of climb is zero: V<sub>X</sub> and V<sub>Y</sub> converge, and only one speed holds level flight. <span class="src">PHAK 11</span></p>
 <p><strong>Time, fuel and distance to climb.</strong> From sea level to 6,000 ft at 2,550 lb on a standard day the 172S table gives 10 minutes, 2.2 gallons and 13 NM. Add 1.4 gallons for start, taxi and takeoff, and 10% to time, fuel and distance for each 10 °C above standard. <span class="src">POH 5</span></p>`,
       kdr: { k: "Define Vx, Vy, service ceiling and absolute ceiling, and read the climb charts.", d: "Use Vx to clear an obstacle and Vy to reach altitude quickly.", r: "A hot, heavy, high climb may be far weaker than you expect.", codes: ["PA.I.F.K1", "PA.I.F.K2c", "PA.I.F.R1"] } },
-    { id: "cruise", at: "speeds", label: "Cruise, range, endurance · PHAK 11 · POH 5", title: "Farthest or longest",
+    { id: "cruise", at: "speeds", label: "Cruise, range, endurance · PHAK 11 · POH 5", title: "Cruise, range and endurance",
       body: `<p><strong>Range</strong> is distance: maximum range is flown near <strong>L/D<sub>MAX</sub></strong>, the best ratio of speed to fuel flow. <strong>Endurance</strong> is time aloft: maximum endurance is flown at the speed for <strong>minimum power required</strong>, the lowest fuel flow, which is slower than best-range speed. <span class="src">PHAK 11</span></p>
 <p>The 172S <strong>cruise performance table</strong> is entered with pressure altitude, RPM and temperature (20 °C below standard, standard, 20 °C above). It gives percent power, KTAS and fuel flow at 2,550 lb with the recommended lean mixture. Example: 6,000 ft, standard temperature, 2,400 RPM gives 57% power, 108 KTAS and 8.2 GPH. <span class="src">POH 5</span></p>
 <ul><li>Maximum cruise power with the recommended lean mixture is <strong>75%</strong>; above that, use full rich.</li>
@@ -41,7 +41,7 @@ export default {
 <p>Weight matters too: the published speeds are at maximum weight, and a lighter airplane stalls at a lower indicated airspeed. <span class="src">PHAK 5</span></p>`,
       viz: { type: "loadfactor" },
       kdr: { k: "Read the stall speed chart and explain the effect of flaps, bank, CG and weight.", d: "Add margin in turns near the ground, especially base to final.", r: "A steep, slow turn to final can stall at a much higher speed than the 1G number.", codes: ["PA.I.F.K1", "PA.I.F.K3"] } },
-    { id: "runway", at: "perf", label: "Runway and takeoff factors · PHAK 11", title: "What the chart assumes",
+    { id: "runway", at: "perf", label: "Runway and takeoff factors · PHAK 11", title: "Runway surface and slope effects",
       body: `<p>Charts assume a <strong>paved, level, smooth and dry</strong> runway. Grass, gravel, mud, snow or standing water lengthen the takeoff roll. The Chart Supplement lists each runway's surface and slope. <span class="src">PHAK 11</span></p>
 <ul><li><strong>Upslope</strong> lengthens the takeoff run but shortens the landing roll; <strong>downslope</strong> does the reverse. A 3% gradient means 3 ft of rise per 100 ft.</li>
 <li><strong>Weight</strong>: a 10% increase raises takeoff speed about 5% and takeoff distance at least 21%.</li>

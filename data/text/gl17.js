@@ -16,7 +16,7 @@ export default {
 <p class="note">The PHAK summarizes durations as "5 years / 2 years". Teach yourself the regulation's wording: calendar months, ending on the last day of the month.</p>`,
       kdr: { k: "Third-class medical, its duration, 61.53 and BasicMed.", d: "Work out when a given medical expires and whether BasicMed is available.", r: "Flying with a known condition; assuming BasicMed applies when it doesn't.", codes: ["PA.I.A.K3", "PA.I.A.K5", "PA.I.A.K1"] } },
 
-    { id: "alc", label: "Alcohol and drugs · 14 CFR 91.17 · AIM 8-1-1", title: "Bottle to throttle, and what's in your medicine cabinet",
+    { id: "alc", label: "Alcohol and drugs · 14 CFR 91.17 · AIM 8-1-1", title: "Alcohol and drugs",
       body: `<p>No one may act as a crewmember: <span class="src">14 CFR 91.17(a)</span></p>
 <ul><li>within <strong>8 hours</strong> after drinking any alcoholic beverage</li>
 <li>while under the influence of alcohol</li>
@@ -42,13 +42,13 @@ export default {
 <p class="note">An altitude-chamber or ground-based hypoxia course teaches you <em>your own</em> symptoms. The FAA offers aviation physiology training at its Civil Aerospace Medical Institute (CAMI). <span class="src">AIM 8-1-2 · PHAK 17</span></p>`,
       kdr: { k: "Hypoxia symptoms, TUC, 91.211, and AIM recommendations.", d: "Recognize and correct hypoxia; plan oxygen.", r: "Euphoria hides the problem; night flying above 5,000 ft.", codes: ["PA.I.H.K1a", "PA.I.H.R1", "PA.I.H.S1"] } },
 
-    { id: "types", label: "Four kinds of hypoxia · PHAK 17", title: "Same symptom, four causes",
+    { id: "types", label: "Four kinds of hypoxia · PHAK 17", title: "Four kinds of hypoxia",
       body: `<p>The PHAK sorts hypoxia by where the oxygen supply breaks down. Read each type and what causes it. <span class="src">PHAK 17</span></p>`,
       viz: { type: "mnemo", opts: { set: "hypoxia" } },
       body2: `<p>The same pilot can stack them: a smoker (hypemic, from CO) who had a drink last night (histotoxic) and flies at 10,000 ft (hypoxic) reaches a high physiological altitude well below the 12,500 ft rule. Smoking at sea level can produce effects similar to flying at <strong>8,000 ft</strong>. <span class="src">PHAK 17</span></p>`,
       kdr: { k: "Hypoxic, hypemic, stagnant and histotoxic hypoxia.", d: "Identify the type from a cause.", r: "Underestimating how factors add up.", codes: ["PA.I.H.K1a"] } },
 
-    { id: "hv", label: "Hyperventilation · PHAK 17", title: "Breathing too much",
+    { id: "hv", label: "Hyperventilation · PHAK 17", title: "Hyperventilation",
       body: `<p><strong>Hyperventilation</strong> is an excessive rate and depth of breathing that blows off too much carbon dioxide. It happens to pilots more often than people think, usually from stress or anxiety, and it can even lead to unconsciousness. <span class="src">PHAK 17</span></p>
 <p>Its symptoms (lightheadedness, tingling, visual impairment) look a lot like hypoxia. So if you're using oxygen, <strong>first check the oxygen equipment and flow rate</strong>. <span class="src">PHAK 17</span></p>
 <p><strong>Treatment</strong>: slow the breathing rate, for example by talking aloud, or by breathing into a paper bag. Recovery is usually rapid once breathing returns to normal. <span class="src">PHAK 17</span></p>`,
@@ -65,7 +65,7 @@ export default {
 <p>A cold, ear infection, sore throat or allergy can make equalizing impossible. The safe answer is not to fly with one. Nose drops or sprays may help with minor congestion, but ask an AME before using any medication. <span class="src">PHAK 17 · AIM 8-1-2</span></p>`,
       kdr: { k: "Middle ear and sinus problems.", d: "Prevent and clear an ear block.", r: "Flying with a cold.", codes: ["PA.I.H.K1c"] } },
 
-    { id: "sd", label: "Spatial disorientation · PHAK 17", title: "When your inner ear lies",
+    { id: "sd", label: "Spatial disorientation · PHAK 17", title: "Spatial disorientation",
       body: `<p>Your <strong>semicircular canals</strong> sense rotation and your <strong>otolith organs</strong> sense acceleration and tilt. Without a visible horizon they can give strong, wrong answers. <span class="src">PHAK 17</span></p>
 <ul><li><strong>The leans</strong>, the most common illusion: a slow turn below about <strong>2°/s</strong> goes unnoticed, so when you level the wings you feel banked the other way and lean to "correct".</li>
 <li><strong>Coriolis</strong>: after a prolonged turn, a head movement in a different plane (looking at something elsewhere in the cockpit) sets the fluid moving again and creates the illusion of turning or accelerating on an entirely different axis. Retrieve dropped items with minimal head movement.</li>
@@ -78,7 +78,7 @@ export default {
       body2: `<p><strong>Coping</strong> (PHAK's list, shortened): understand the illusions and try them in a device; get and understand weather briefings; get instrument training before flying in marginal visibility (less than 3 miles) or without a horizon; don't fly into bad weather, dusk or darkness unless proficient on instruments; use only reliable, fixed outside references; avoid sudden head movements in takeoffs, turns and approaches; be rested and fed, since illness, medication, alcohol, fatigue and mild hypoxia all increase susceptibility; and above all, <strong>trust the instruments</strong>. <span class="src">PHAK 17</span></p>`,
       kdr: { k: "Vestibular illusions and how to cope.", d: "Name the illusion and the correct response.", r: "Continued VFR into IMC; head movements in turns.", codes: ["PA.I.H.K1d", "PA.I.H.R3"] } },
 
-    { id: "opt", label: "Optical illusions · PHAK 17", title: "Illusions that change your approach",
+    { id: "opt", label: "Optical illusions · PHAK 17", title: "Optical illusions on approach and landing",
       body: `<p>Most optical illusions matter on <strong>approach and landing</strong>. Try them below: each one changes what the "normal" picture looks like. <span class="src">PHAK 17</span></p>
 <ul><li><strong>Narrow runway</strong>: you feel higher than you are, so you fly a <em>low</em> approach. A <strong>wide runway</strong> does the opposite (high approach).</li>
 <li><strong>Upsloping</strong> runway or terrain: feels high, so you go low. <strong>Downsloping</strong>: the opposite.</li>
@@ -90,7 +90,7 @@ export default {
       body2: `<p><strong>Prevention</strong>: anticipate illusions at unfamiliar airports, especially at night or in bad weather; check airport information for slope, terrain and lighting; refer to the altimeter often; use VASI, PAPI or an electronic glideslope when available; recognize that emergencies and distractions raise the risk; and stay proficient at landings. <span class="src">PHAK 17</span></p>`,
       kdr: { k: "Visual illusions on approach and landing.", d: "Predict whether an illusion makes you high or low.", r: "Night and unfamiliar airports.", codes: ["PA.I.H.K1k"] } },
 
-    { id: "mot", label: "Motion sickness and carbon monoxide · PHAK 17", title: "Queasy or poisoned?",
+    { id: "mot", label: "Motion sickness and carbon monoxide · PHAK 17", title: "Motion sickness and carbon monoxide",
       body: `<p><strong>Motion sickness</strong> comes from conflicting messages between the inner ear, eyes and body. Symptoms: general discomfort, nausea, dizziness, paleness, sweating and vomiting. Open the fresh-air vents, look outside at a fixed point, and avoid unnecessary head movement. It usually goes away within the first few lessons, so tell your instructor if you're prone to it. Medications like Dramamine help passengers but are <strong>not recommended for pilots</strong> because they cause drowsiness. <span class="src">PHAK 17</span></p>`,
       viz: { type: "factcard", opts: { set: "mot" } },
       body2: `<p><strong>Carbon monoxide</strong> is colorless and odorless. It attaches to hemoglobin about <strong>200 times</strong> more easily than oxygen (hypemic hypoxia), and the body needs up to <strong>48 hours</strong> to get rid of it. Heater and defrost vents can carry it into the cabin from a leaking exhaust (as with a muffler-shroud heater). Symptoms: headache, blurred vision, dizziness, drowsiness, loss of muscle power. <span class="src">PHAK 17</span></p>
@@ -107,7 +107,7 @@ export default {
       viz: { type: "stresscurve" },
       kdr: { k: "Acute and chronic stress and fatigue.", d: "Recognize fatigue in yourself and ground yourself.", r: "Late-day flights; get-there-itis.", codes: ["PA.I.H.K1g", "PA.I.H.K1h"] } },
 
-    { id: "dehyd", label: "Dehydration, heat, cold and nutrition · PHAK 17 · FAA Aeromedical Advisory", title: "Water, food and temperature",
+    { id: "dehyd", label: "Dehydration, heat, cold and nutrition · PHAK 17 · FAA Aeromedical Advisory", title: "Dehydration, heat, cold and nutrition",
       body: `<p><strong>Dehydration</strong> is a critical loss of water, from hot cockpits, wind, humidity and diuretics (coffee, tea, alcohol, caffeinated soda). Signs: headache, <strong>fatigue</strong> (the first noticeable effect), cramps, sleepiness, dizziness. <span class="src">PHAK 17</span></p>
 <ul><li>Drink about <strong>2 to 4 quarts</strong> of water every 24 hours, as a guide.</li>
 <li>Most people only feel thirst at about a <strong>1.5-quart deficit</strong> (2% of body weight), which is already too late.</li>
@@ -130,7 +130,7 @@ export default {
 <p><strong>Glare</strong>: sunglasses should pass about 15% of light (absorb at least 85%), with neutral color. <span class="src">AIM 8-1-6</span></p>`,
       kdr: { k: "Vision in flight, blind spot, empty-field myopia, scanning.", d: "Scan effectively and recognize a collision course.", r: "Heads-down time; haze; window posts.", codes: ["PA.I.H.K1k", "PA.I.H.R3"] } },
 
-    { id: "dcs", label: "Scuba diving and DCS · PHAK 17 · AIM 8-1-2", title: "Diving, then flying",
+    { id: "dcs", label: "Scuba diving and DCS · PHAK 17 · AIM 8-1-2", title: "Scuba diving and decompression sickness",
       body: `<p>Diving pushes extra <strong>nitrogen</strong> into your tissues. Fly too soon and lower cabin pressure can let it come out as bubbles: <strong>decompression sickness</strong> (the bends: deep joint pain, tingling, and in serious cases neurological symptoms). <span class="src">PHAK 17</span></p>
 <p>Wait before flying: <span class="src">PHAK 17 · AIM 8-1-2</span></p>
 <ul><li>up to <strong>8,000 ft</strong> MSL: at least <strong>12 hours</strong> after a dive that didn't need a controlled ascent (non-decompression-stop), and at least <strong>24 hours</strong> after one that did</li>
@@ -138,7 +138,7 @@ export default {
 <p>These are actual flight altitudes, not cabin altitudes. Symptoms can appear even after you land. If DCS occurs in flight: 100% oxygen if available, emergency descent and land as soon as possible, and get medical evaluation even if the symptoms go away. <span class="src">PHAK 17</span></p>`,
       viz: { type: "divewait" },
       kdr: { k: "Dissolved nitrogen after scuba diving.", d: "Plan a flight after a dive.", r: "Flying home the same day as a dive trip.", codes: ["PA.I.H.K1l"] } },
-    { id: "scn", label: "Scenarios · ACS", title: "What would you do?",
+    { id: "scn", label: "Scenarios · ACS", title: "Scenarios: what would you do?",
       body: `<p>Three made-up situations, each with two decisions. Pick what you would do, then read why. There's often more than one safe answer; the card shows the best one and the reasons. <span class="src">FAA-S-ACS-6C · PHAK 2</span></p>`,
       viz: { type: "scenario", opts: { set: "gl17" } },
       body2: `<p>Talk each one through out loud, then ask your CFI to run a version at your own airport, with your airplane's POH numbers.</p>`,

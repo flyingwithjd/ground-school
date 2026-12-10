@@ -86,8 +86,8 @@ for (const [w, h, touch] of sizes) {
   await pg.keyboard.press("Space"); await pg.waitForTimeout(200); ok(!(await info()).menuHidden, "Space reopens it");
   await pg.keyboard.press("Enter"); await pg.waitForTimeout(200); ok((await info()).menuHidden, "Enter closes it again");
   // ---- selection navigates with the existing route and closes
-  await pg.locator(".prog-trig").click(); await pg.waitForTimeout(150); await pg.locator(".prog-row", { hasText: "Fuel you can't use" }).click(); await pg.waitForTimeout(700); k = await info();
-  ok(k.url === "#/lesson/gl2/12" && k.menuHidden && k.lab === "13 / 28" && k.ttl === "Fuel you can't use", `picking a page opens ${k.url}, closes the menu, row reads ${k.lab} | ${k.ttl}`);
+  await pg.locator(".prog-trig").click(); await pg.waitForTimeout(150); await pg.locator(".prog-row", { hasText: "Unusable fuel" }).click(); await pg.waitForTimeout(700); k = await info();
+  ok(k.url === "#/lesson/gl2/12" && k.menuHidden && k.lab === "13 / 28" && k.ttl === "Unusable fuel", `picking a page opens ${k.url}, closes the menu, row reads ${k.lab} | ${k.ttl}`);
   ok(await pg.evaluate(() => scrollY) === 0, "a new page opens at the top");
   await pg.locator(".prog-trig").click(); await pg.locator(".prog-row", { hasText: /^•?\s*Quick check 5/ }).click(); await pg.waitForTimeout(700); k = await info(); ok(/check5$/.test(k.url) && k.ttl === "Quick check 5", `picking a quick check opens ${k.url} (${k.lab} | ${k.ttl})`);
   // ---- steady controls across steps
