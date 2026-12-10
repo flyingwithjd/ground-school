@@ -1483,3 +1483,7 @@ a.tool-row > span:first-child { min-width: 0; }
 .quiz-in-lesson { margin-top: 22px; }
 .quiz .qhead.in-lesson { margin-bottom: 14px; }
 @media (max-width: 760px) { .quiz-in-lesson { margin-top: 16px; } .quiz .qhead.in-lesson { margin-bottom: 12px; } }
+/* Knowledge Check stats line */
+.kc-stat { font: 500 13px/1.5 var(--mono); letter-spacing: .06em; color: var(--ink2); margin-bottom: 0; }
+.kc-stat b { color: var(--ink); font-weight: 600; }
+.kc-dot { margin: 0 8px; color: var(--ink3); }
