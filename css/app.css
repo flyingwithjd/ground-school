@@ -1526,3 +1526,7 @@ a.tool-row > span:first-child { min-width: 0; }
 .prog-reading .pr-poh { font-size: 13px; color: var(--ink2); }
 .prog-reading .pr-all { font-size: 13px; font-weight: 600; color: var(--ink); }
 .go-sg { cursor: pointer; }
+.ns-kcs { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
+.ns-kcs .ns-kc { margin-top: 0; }
+.ns-more { align-self: flex-start; font-size: 14px; font-weight: 600; color: var(--ink2); text-decoration: none; padding: 4px 0; }
+.ns-more:hover { color: var(--ink); }

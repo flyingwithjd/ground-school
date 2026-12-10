@@ -65,8 +65,9 @@ import { LESSONS, ORDER } from "../../data/index.js?v=c01f20ec3a";
 import { lessonDone, nextLesson } from "./progress.js?v=c01f20ec3a";
 export const pagesOf = (lid) => (PI.lessons[lid] || []).map(([id, label, title]) => ({ id, label, title }));
 export const pageIndex = () => PI;
+// The recommendation follows syllabus order: the earliest unfinished unit. A one-click peek at a later lesson never moves it.
 export function nextStep() { const ls = S().lessons || {};
-  const going = Object.entries(ls).filter(([lid, x]) => LESSONS[lid] && x && (x.read || []).length && !lessonDone(lid)).sort((a, b) => (b[1].visited || 0) - (a[1].visited || 0));
+  const first = nextLesson(); const going = first && ls[first] && (ls[first].read || []).length ? [[first, ls[first]]] : [];
   if (going.length) { const [lid, x] = going[0]; const secs = pagesOf(lid); const steps = plan(lid, secs, !!LESSONS[lid].prep); const read = new Set(x.read);
     let left = 0; const cp = steps.find((s) => s.kind === "cp" && s.pages.every((p) => read.has(p)) && !cpState(lid, s.key) && (left = pick(s.pages.flatMap((p) => pageIds(lid, p)), s.size).length));
     const nRead = secs.filter((s) => read.has(s.id)).length;

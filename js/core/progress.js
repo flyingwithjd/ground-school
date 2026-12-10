@@ -82,7 +82,8 @@ export { item };
 // Every unit whose stage is n (module units take their parent's stage), so Stage 1 counts all 26 of its units.
 export function stageUnits(n) { return Object.keys(LESSONS).filter((id) => (LESSONS[id].stage || 1) === n); }
 export const stageQIds = (n) => [...new Set(stageUnits(n).flatMap((id) => lessonItems(id, { deep: false })))];
-const startedL = (id) => { const ls = (S().lessons || {})[id]; return !!(ls && (ls.read || []).length) || lessonItems(id, { deep: false }).some((q) => { const it = get(q); return it && it.n; }); };
+// "Practiced": at least one question answered, or every page read. Opening a page of a later unit does not count.
+const startedL = (id) => { const ls = (S().lessons || {})[id]; return lessonItems(id, { deep: false }).some((q) => { const it = get(q); return it && it.n; }) || !!(ls && ls.total && (ls.read || []).length >= ls.total); };
 // Known = latest answer was correct and Certain (full readiness credit).
 export const isKnown = (id) => readyW(get(id)) >= 1;
 // lessonsDone/lessonsTotal, answered/mastered/total over the whole stage, and studiedReadiness: readiness only over the
