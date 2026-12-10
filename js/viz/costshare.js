@@ -1,7 +1,7 @@
 // Cost sharing for a private pilot (14 CFR 61.113(c); FAA legal interpretations on common purpose and holding out):
 // set who's on board and the shareable cost; see the least you may pay. Static scene: redraws on input or resize.
-import { slider, chips } from "./base.js?v=9c58382cdd";
-import { pxScene, T, R, C, L, P, wrapT, ACC, INK, GRAY, DIM, ACCF } from "./kit.js?v=9c58382cdd";
+import { slider, chips } from "./base.js?v=c01f20ec3a";
+import { pxScene, T, R, C, L, P, wrapT, ACC, INK, GRAY, DIM, ACCF } from "./kit.js?v=c01f20ec3a";
 export function mount(host) {
   let n = 3, cost = 270, why = "trip";
   const S = pxScene(host, { corners: { tl: "Splitting a flight's cost", tr: "14 CFR 61.113(c)" } }, draw);

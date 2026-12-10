@@ -3,10 +3,10 @@
 // lessons up to 25): see budget() below. Checks are never a gate: "Skip for now" moves on, and a lesson counts as finished
 // once its pages are read or its wrap-up is done or skipped.
 // Progress lives in lessons[id] inside ppg.v1 (additive): cp[key] = { done, ok, n } or { skip }, fin = time finished.
-import { get, isDue, isBlind } from "./srs.js?v=9c58382cdd";
-import { QUESTIONS, secKey, lessonItems } from "../../data/index.js?v=9c58382cdd";
-import { reachedSet, isReached, stats } from "./progress.js?v=9c58382cdd";
-import { S, save } from "./store.js?v=9c58382cdd";
+import { get, isDue, isBlind } from "./srs.js?v=c01f20ec3a";
+import { QUESTIONS, secKey, lessonItems } from "../../data/index.js?v=c01f20ec3a";
+import { reachedSet, isReached, stats } from "./progress.js?v=c01f20ec3a";
+import { S, save } from "./store.js?v=c01f20ec3a";
 const HOUR = 36e5;
 // Question ids by page key "lesson/sec", in bank order.
 let BY = null; export function byPage() { if (BY) return BY; BY = {}; for (const q of Object.values(QUESTIONS)) { const k = secKey(q); if (k) (BY[k] ||= []).push(q.id); } return BY; }
@@ -60,9 +60,9 @@ export function cpMark(lid, key, v) { const ls = (S().lessons[lid] ||= { visited
 export function finish(lid) { const ls = (S().lessons[lid] ||= { visited: 0, sec: 0, read: [] }); if (!ls.fin) { ls.fin = Date.now(); save(); } }
 // The one next step for the Now page: a quick check whose pages are read but which was neither done nor skipped, else the
 // lesson in progress (most recently opened, not finished), else the next lesson in course order.
-import PI from "../../data/pageindex.js?v=9c58382cdd";
-import { LESSONS, ORDER } from "../../data/index.js?v=9c58382cdd";
-import { lessonDone, nextLesson } from "./progress.js?v=9c58382cdd";
+import PI from "../../data/pageindex.js?v=c01f20ec3a";
+import { LESSONS, ORDER } from "../../data/index.js?v=c01f20ec3a";
+import { lessonDone, nextLesson } from "./progress.js?v=c01f20ec3a";
 export const pagesOf = (lid) => (PI.lessons[lid] || []).map(([id, label, title]) => ({ id, label, title }));
 export const pageIndex = () => PI;
 export function nextStep() { const ls = S().lessons || {};
