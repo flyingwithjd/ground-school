@@ -3,9 +3,9 @@ import { S, save, exportJSON, importJSON, reset } from "../core/store.js?v=0f0a3
 import { get } from "../core/srs.js?v=0f0a3ae3d8";
 import { STAGES, MODULES, STAGE_CHECK, SUBJECTS } from "../../data/course.js?v=0f0a3ae3d8";
 import { LESSONS, QUESTIONS, TOPICS, ORDER, lessonItems } from "../../data/index.js?v=0f0a3ae3d8";
-import { stats, lessonStats, classify, topicList, dueIds, nextDue, nextLesson, weakest, buildQueue, lessonDone, blindList, onlyReached } from "../core/progress.js?v=0f0a3ae3d8";
+import { stageProgress, stats, lessonStats, classify, topicList, dueIds, nextDue, nextLesson, weakest, buildQueue, lessonDone, blindList, onlyReached } from "../core/progress.js?v=0f0a3ae3d8";
 import { session, practiceSet } from "./quiz.js?v=0f0a3ae3d8";
-import { nextStep, pagesOf, pageIndex, pageIds, pageStats } from "../core/flow.js?v=0f0a3ae3d8";
+import { nextStep, pagesOf, pageIndex, pageIds, pageStats, wrapPool } from "../core/flow.js?v=0f0a3ae3d8";
 import { blindPages, blindLesson } from "./blindlesson.js?v=0f0a3ae3d8";
 import { G, rich } from "../core/rich.js?v=0f0a3ae3d8";
 import { T5, dayKey } from "../core/today.js?v=0f0a3ae3d8";
@@ -34,7 +34,7 @@ export function home(host) {
     p.insertAdjacentHTML("beforeend", foot()); return;
   }
   // With progress, three things and nothing else: where to continue, how ready you are, and what to revisit.
-  const CS = curStage(); const st = stats(stageIds(CS));
+  const CS = curStage(); const sp = stageProgress(CS.n);
   p.innerHTML = `<section class="hero now-hero"><span class="label">${esc(CS.title)}</span><h1>Welcome back</h1></section>`;
   // 1. One clear next step: the quick check you reached, the lesson you are in, or the next lesson.
   const ns = nextStep(); const NL = ns.lid && LESSONS[ns.lid];
@@ -44,11 +44,16 @@ export function home(host) {
     const sub = ns.kind === "cp" ? `${ns.left} question${ns.left === 1 ? "" : "s"} on the pages you just read.` : NL.short || "";
     const btn = ns.kind === "cp" ? "Start the Quick Check" : ns.kind === "continue" ? "Continue" : ns.nRead ? "Continue" : "Begin";
     nx.innerHTML = `<span class="label">${esc(lab)}</span><h2>${esc(NL.title)}</h2><p>${esc(sub)}</p>${ns.nPages && ns.nRead ? `<div class="ns-prog"><span class="label">${ns.nRead} of ${ns.nPages} pages</span>${meter(ns.nRead / ns.nPages)}</div>` : ""}<div class="btns mt"><a class="btn pri arrow" id="next-go" href="${ns.href}">${btn}</a>${ns.kind === "cp" ? `<a class="btn ghost" href="#/lesson/${NL.id}">Keep reading</a>` : ""}</div>`; }
+  // A lesson whose pages are read but whose questions are mostly unanswered: one quiet link back to its Knowledge Check.
+  const kcl = Object.entries(S().lessons || {}).filter(([lid, x]) => LESSONS[lid] && x && lessonDone(lid)).sort((a, b) => (b[1].visited || 0) - (a[1].visited || 0)).map(([lid]) => ({ lid, g: lprog(lid) })).find((x) => x.g.q && x.g.ans / x.g.q < 0.5);
+  if (kcl) nx.insertAdjacentHTML("beforeend", `<a class="ns-kc" id="ns-kc" href="#/lesson/${kcl.lid}/wrap"><span>Practice ${esc(LESSONS[kcl.lid].code)} Knowledge Check</span><span class="ns-kc-n">${kcl.g.ans} / ${kcl.g.q} answered →</span></a>`);
   p.append(nx);
   // 2. Readiness (the current stage) and 3. blind spots: the questions you missed, nothing about what you have not studied yet.
   const open = blindList(); const kt = ktHistory(), last = kt[kt.length - 1];
   const g = h("div", { class: "grid g2 now-cards" });
-  g.innerHTML = `<a class="cell" id="ready-card" href="#/map"><span class="label">${esc(CS.title)} readiness</span><div class="num">${pct(st.readiness)}</div>${meter(st.readiness, true)}<p>How much of what you've studied you would recall today.${last ? ` Practice test: ${Math.round(last.score * 100)}% on ${ktDay(last.t)}.` : ""}</p><span class="go btn ghost arrow" style="padding:0">By topic</span></a>`
+  const sr = sp.studiedReadiness;
+  g.innerHTML = `<a class="cell" id="ready-card" href="#/map"><span class="label">${esc(CS.title)} · studied readiness</span><div class="num">${sr == null ? "–" : pct(sr)}</div>${meter(sr || 0, true)}<p>Questions you got right and were sure about, across the ${sp.studiedTotal} questions in the units you've started.${last ? ` Practice test: ${Math.round(last.score * 100)}% on ${ktDay(last.t)}.` : ""}</p>
+    <div class="stage-prog"><span class="label">${esc(CS.title)} progress</span><p><b>${sp.lessonsDone} / ${sp.lessonsTotal}</b> units finished · <b>${sp.answered} / ${sp.total}</b> questions answered</p>${meter(sp.total ? sp.answered / sp.total : 0)}</div><span class="go btn ghost arrow" style="padding:0">By topic</span></a>`
     + (open.length ? `<a class="cell" href="#/blindspots" id="blind-card"><span class="label">Blind spots</span><div class="num">${open.length}<small>${open.length === 1 ? "question" : "questions"}</small></div><p>Questions you missed. Reread the page, then try again.</p><span class="go btn arrow">Review blind spots</span></a>`
       : `<div class="cell" id="blind-none"><span class="label">Blind spots</span><div class="num">0</div><p>Nothing to revisit. A question you miss will show up here.</p></div>`);
   p.append(g);
@@ -75,8 +80,14 @@ export function today(host) { const q = todayQueue();
   if (!q.length) { const p = page(host); p.innerHTML = `<section class="hero"><span class="label">Today's 5</span><h1>Nothing to ask yet</h1><p>Read a lesson page first. Today's 5 only asks about pages you've opened.</p><div class="btns mt"><a class="btn pri arrow" href="#/">Back to Now</a></div></section>`; return; }
   return runSession(host, { queue: q, mode: "learn", title: "Today's 5", label: "Today's 5", onAnswer: () => T5.answered(), onExit: () => (location.hash = "#/") }); }
 const lessonStarted = (id) => ((S().lessons[id] || {}).read || []).length > 0;
-function row(L) { const st = lessonStats(L.id); const done = lessonDone(L.id); const started = lessonStarted(L.id);
-  return `<a class="row" href="#/lesson/${L.id}"><span class="code">${esc(L.code)}</span><span><div class="t">${esc(L.title)}${L.kind === "module" ? ' <span class="tag">Unit</span>' : ""}</div><div class="s">${esc(L.short || "")}${done ? ' · <span class="fin">Finished</span>' : ""}</div></span><span class="rd"><div class="meter"><i style="width:${Math.round(st.readiness * 100)}%"></i></div><span class="pr">${started || st.seen ? pct(st.readiness) : "–"}</span></span></a>`; }
+// Pages read and questions answered for a lesson (the Knowledge Check pool), shared by Course and Now.
+function lprog(id) { const L = LESSONS[id]; const pg = pagesOf(id); const rd = new Set(((S().lessons[id] || {}).read) || []); const pool = wrapPool(id, pg, !L.includes);
+  return { pages: pg.length, read: pg.filter((x) => rd.has(x.id)).length, q: pool.length, ans: pool.filter((q) => { const it = get(q); return it && it.n; }).length }; }
+const SC_OF = Object.fromEntries(Object.entries(STAGE_CHECK).map(([k, c]) => [c.id, k]));
+function row(L) { const st = lessonStats(L.id); const done = lessonDone(L.id); const started = lessonStarted(L.id); const g = lprog(L.id); const sc = SC_OF[L.id];
+  const line = `${g.read} / ${g.pages} pages${g.q ? ` · ${g.ans} / ${g.q} answered` : ""}`;
+  const pills = (g.q ? `<a class="kc-pill" href="#/lesson/${L.id}/wrap">Knowledge Check</a>` : "") + (sc ? `<a class="kc-pill sc" href="#/check/${sc}/written">${sc === "s4" ? "Final exam" : "Timed written"}</a>` : "");
+  return `<div class="lrow${sc ? " stagecheck" : ""}"><a class="row" href="#/lesson/${L.id}"><span class="code">${esc(L.code)}</span><span><div class="t">${esc(L.title)}${L.kind === "module" ? ' <span class="tag">Unit</span>' : ""}${sc ? ' <span class="tag acc">Stage Check</span>' : ""}</div><div class="s">${esc(L.short || "")}${done ? ' · <span class="fin">Finished</span>' : ""}</div><div class="lp">${line}</div></span><span class="rd"><div class="meter"><i style="width:${Math.round(st.readiness * 100)}%"></i></div><span class="pr">${started || st.seen ? pct(st.readiness) : "–"}</span></span></a>${pills ? `<div class="lpills">${pills}</div>` : ""}</div>`; }
 // Course: search (lessons, pages, glossary terms; a hit opens the page itself) and filter chips (stage, subject, weak or
 // not started). With nothing typed or picked it is the full course in stage order.
 const CF_KEY = "sqs.cf"; const cfLoad = () => { try { return JSON.parse(sessionStorage.getItem(CF_KEY)) || {}; } catch (e) { return {}; } };

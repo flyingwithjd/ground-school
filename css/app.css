@@ -1487,3 +1487,23 @@ a.tool-row > span:first-child { min-width: 0; }
 .kc-stat { font: 500 13px/1.5 var(--mono); letter-spacing: .06em; color: var(--ink2); margin-bottom: 0; }
 .kc-stat b { color: var(--ink); font-weight: 600; }
 .kc-dot { margin: 0 8px; color: var(--ink3); }
+/* Course rows: pages + questions line, Knowledge Check and Stage Check pills */
+.lrow { border-bottom: 1px solid var(--line); }
+.lrow > .row { border-bottom: 0; padding-bottom: 12px; }
+.row .lp { font: 500 12px/1.4 var(--mono); letter-spacing: .06em; color: var(--ink2); margin-top: 6px; }
+.lpills { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 6px 18px calc(92px + 26px); }
+.kc-pill { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; font: 500 12px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink); text-decoration: none; }
+.kc-pill::after { content: "→"; margin-left: 8px; color: var(--acc); }
+.kc-pill:hover { border-color: var(--acc); }
+.kc-pill.sc { border-color: var(--acc); color: var(--acc); }
+.lrow.stagecheck { box-shadow: inset 3px 0 0 var(--acc); }
+@media (max-width: 620px) { .lpills { padding-left: calc(58px + 26px); } }
+.subrows .lpills { padding-left: calc(92px + 54px); }
+@media (max-width: 620px) { .subrows .lpills { padding-left: calc(58px + 40px); } }
+/* Now: stage progress inside the readiness card, and the quiet link back to a Knowledge Check */
+.stage-prog { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.stage-prog p { margin: 6px 0 8px; font-size: 15px; color: var(--ink2); }
+.stage-prog b { color: var(--ink); font-weight: 600; }
+.ns-kc { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-top: 16px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; text-decoration: none; color: var(--ink); font-weight: 600; font-size: 15px; }
+.ns-kc:hover { border-color: var(--acc); }
+.ns-kc-n { font: 500 12px/1.6 var(--mono); letter-spacing: .06em; color: var(--ink2); }
