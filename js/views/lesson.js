@@ -1,23 +1,23 @@
-import { h, esc, pct } from "../core/util.js?v=954fdce24d";
-import { S, save, lessonState } from "../core/store.js?v=954fdce24d";
-import { LESSONS, lessonItems } from "../../data/index.js?v=954fdce24d";
-import { lessonStats, onlyReached, nextLesson } from "../core/progress.js?v=954fdce24d";
-import { plan, pick, wrapPool, pageIds, pageStats, pageBlind, cpState, cpMark, finish } from "../core/flow.js?v=954fdce24d";
-import { get } from "../core/srs.js?v=954fdce24d";
-import { rich, autoTerms } from "../core/rich.js?v=954fdce24d";
-import { mountViz, destroyAll } from "../viz/index.js?v=954fdce24d";
-import { practiceSet, allLabel, session } from "./quiz.js?v=954fdce24d";
-import { mergeSections } from "./merge-sections.js?v=954fdce24d";
-import { PAGE_ORDER } from "../../data/order.js?v=954fdce24d";
-import { progressMenu } from "./progmenu.js?v=954fdce24d";
-import { figLinks } from "./figview.js?v=954fdce24d";
-import { accLinks } from "./accidents.js?v=954fdce24d";
+import { h, esc, pct } from "../core/util.js?v=0f0a3ae3d8";
+import { S, save, lessonState } from "../core/store.js?v=0f0a3ae3d8";
+import { LESSONS, lessonItems } from "../../data/index.js?v=0f0a3ae3d8";
+import { lessonStats, onlyReached, nextLesson } from "../core/progress.js?v=0f0a3ae3d8";
+import { plan, pick, wrapPool, pageIds, pageStats, pageBlind, cpState, cpMark, finish } from "../core/flow.js?v=0f0a3ae3d8";
+import { get } from "../core/srs.js?v=0f0a3ae3d8";
+import { rich, autoTerms } from "../core/rich.js?v=0f0a3ae3d8";
+import { mountViz, destroyAll } from "../viz/index.js?v=0f0a3ae3d8";
+import { practiceSet, allLabel, session } from "./quiz.js?v=0f0a3ae3d8";
+import { mergeSections } from "./merge-sections.js?v=0f0a3ae3d8";
+import { PAGE_ORDER } from "../../data/order.js?v=0f0a3ae3d8";
+import { progressMenu } from "./progmenu.js?v=0f0a3ae3d8";
+import { figLinks } from "./figview.js?v=0f0a3ae3d8";
+import { accLinks } from "./accidents.js?v=0f0a3ae3d8";
 export { mergeSections };
 const KIND = { ground: "Ground lesson", flight: "Flight lesson briefing", module: "Module unit" };
 // Lesson text is code-split: question banks load up front (the review engine needs them); prose loads when the lesson opens.
 // Supplement sections (data/text/x/<id>.js) slot in after the section named by `at` ("^" = first), else at the end.
 export function loadLesson(id) { const L0 = LESSONS[id]; if (!L0) return Promise.reject(new Error("Lesson not found."));
-  return Promise.all([import(`../../data/text/${id}.js?v=954fdce24d`), L0.textx ? import(`../../data/text/x/${id}.js?v=954fdce24d`) : null])
+  return Promise.all([import(`../../data/text/${id}.js?v=0f0a3ae3d8`), L0.textx ? import(`../../data/text/x/${id}.js?v=0f0a3ae3d8`) : null])
     .then(([m, x]) => ({ ...L0, ...m.default, sections: mergeSections(m.default.sections || [], x ? x.default.sections || [] : [], PAGE_ORDER[id]) })); }
 // One page of lesson prose with its visuals, Know/Do/Risk card and ACS codes (also used by the Review blind spots lesson).
 export function renderPage(sec, S0, terms = autoTerms, lesson = null) {
@@ -101,7 +101,7 @@ function build(p, L, id, secIdx) {
     if (!body.querySelector(".quiz")) body.append(nav), nav.append(prev, nx);
   }
   // Hide the pager while questions are on screen; the session's own buttons lead on.
-  // Once a quiz session starts, the step's own eyebrow and big heading ("Wrap-up · GL2" / "Wrap-up", "Quick check N · pages" /
+  // Once a quiz session starts, the step's own eyebrow and big heading ("Knowledge Check · GL2" / "Knowledge Check", "Quick check N · pages" /
   // "Quick check") go too: the progress header above already says it, so the question moves up and nothing is repeated.
   const startSession = (sec) => { sec.querySelectorAll(".cp-intro").forEach((n) => n.remove()); [...sec.children].forEach((n) => { if (n.matches("h2, span.label")) n.remove(); }); body.querySelectorAll(".secnav").forEach((n) => n.remove()); const box = h("div", { class: "quiz-in-lesson" }); sec.append(box); return box; };
   const skipBtn = (onclick) => h("button", { class: "btn ghost skip-now", type: "button", onclick }, "Skip for now");
@@ -109,14 +109,14 @@ function build(p, L, id, secIdx) {
   function checkpoint(sec, s) { const pool = s.pages.flatMap((sid) => pageIds(id, sid)); const ids = pick(pool, s.size); const unread = s.pages.filter((sid) => !ls.read.includes(sid));
     const titles = s.pages.map((sid) => sections.find((x) => x.id === sid)).map((x) => x.title || x.label);
     const st = cpState(id, s.key); const range = s.from === s.to ? `page ${s.from + 1}` : `pages ${s.from + 1}–${s.to + 1}`;
-    sec.innerHTML = `<span class="label">Quick check ${s.n} · ${range}</span><h2>Quick check</h2>`;
+    sec.innerHTML = `<span class="label">Quick Check ${s.n} · ${range}</span><h2>Quick Check</h2>`;
     const intro = h("div", { class: "cp-intro" }); sec.append(intro);
     const msg = ids.length ? `${ids.length} question${ids.length > 1 ? "s" : ""} on ${esc(titles.join(", "))}. After each answer, tap how sure you are.${st && st.done ? ` Last time: ${st.ok} of ${st.n} right.` : ""}`
       : unread.length ? `Read ${unread.length > 1 ? "these pages" : "this page"} first: only pages you've opened are asked.` : "You answered these a moment ago. They'll come back later. Carry on reading.";
     intro.innerHTML = `<p class="dim mt cp-msg">${msg}</p>`;
     const startB = h("button", { class: "btn pri arrow", type: "button", "data-primary": "" }, "Start");
     startB.onclick = () => { const box = startSession(sec);
-      sess = session(box, { queue: ids, mode: "learn", title: `${L.code} · Quick check ${s.n}`, label: `${L.code} · Quick check ${s.n}`, inLesson: true, doneLabel: "Quick check done", onExit: () => go(cur + 1),
+      sess = session(box, { queue: ids, mode: "learn", title: `${L.code} · Quick Check ${s.n}`, label: `${L.code} · Quick Check ${s.n}`, inLesson: true, doneLabel: "Quick Check done", onExit: () => go(cur + 1),
         endButtons: ({ correct, total }) => { if (total) cpMark(id, s.key, { done: 1, ok: correct, n: total }); mark(); const nx = steps[cur + 1]; const b = h("div", { class: "btns mt2 next-btns" });
           const c = h("button", { class: "btn pri arrow", type: "button", "data-primary": "" }, `Continue · ${nx.label}`); c.onclick = () => go(cur + 1); b.append(c); return b; } }); };
     const bt = h("div", { class: "btns mt cp-btns" }); if (ids.length) bt.append(startB); bt.append(skipBtn(() => { if (ids.length) cpMark(id, s.key, { skip: 1 }); go(cur + 1); })); intro.append(bt); }
@@ -132,14 +132,14 @@ function build(p, L, id, secIdx) {
   const meter = (x) => `<div class="meter big mt"><i style="width:${Math.round(x * 100)}%"></i></div>`;
   // The wrap-up: the rest of the pass budget (5-15 questions) across the whole lesson, weighted toward misses and low confidence. Only pages opened are asked.
   function wrapUp(sec) { const all = wrapPool(id, sections, !L.includes); const reached = onlyReached(all); const n = (steps.find((x) => x.kind === "wrap") || {}).size || 6; const ids = pick(all, n, { wrap: true });
-    sec.innerHTML = `<span class="label">Wrap-up · ${esc(L.code)}</span><h2>Wrap-up</h2>`;
+    sec.innerHTML = `<span class="label">Knowledge Check · ${esc(L.code)}</span><h2>Knowledge Check</h2>`;
     const intro = h("div", { class: "cp-intro" }); sec.append(intro);
     const scope = reached.length < all.length ? `${reached.length} of ${all.length} questions so far: only pages you've opened are asked` : `${all.length} questions in this lesson`;
     intro.innerHTML = `<p class="dim mt cp-msg" style="max-width:48rem">${!reached.length ? "Open the pages of this lesson first; their questions show up here." : ids.length ? `${ids.length} questions mixed across the lesson, weighted toward the ones you missed or weren't sure about. After each answer, tap how sure you are.` : "Nothing to ask right now: you answered these recently. They'll come back later."} ${reached.length ? `${scope} · readiness ${pct(lessonStats(id).readiness)}. Finishing the lesson never depends on the score.` : ""}</p>`;
     const bt = h("div", { class: "btns mt cp-btns" });
     const done = () => { finish(id); mark(); };
     if (ids.length) { const sb = h("button", { class: "btn pri arrow", type: "button", "data-primary": "" }, "Start"); bt.append(sb);
-      sb.onclick = () => { const box = startSession(sec); sess = session(box, { queue: ids, mode: "learn", title: `${L.code} · Wrap-up`, label: `${L.code} · Wrap-up`, inLesson: true, doneLabel: "Wrap-up done", onExit: backTo,
+      sb.onclick = () => { const box = startSession(sec); sess = session(box, { queue: ids, mode: "learn", title: `${L.code} · Knowledge Check`, label: `${L.code} · Knowledge Check`, inLesson: true, doneLabel: "Knowledge Check done", onExit: backTo,
         endButtons: () => { done(); const w = h("div"); w.append(finishedCard()); return w; } }); }; }
     if (reached.length) { const allB = h("button", { class: "btn", type: "button" }, allLabel(id, reached.length)); allB.onclick = () => { const box = startSession(sec); sess = practiceSet(box, { ids: all, key: id, all: true, title: L.code, label: L.code, onExit: backTo, inLesson: true }); }; bt.append(allB); }
     bt.append(skipBtn(() => { done(); intro.innerHTML = ""; intro.append(finishedCard()); }));

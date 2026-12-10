@@ -25,7 +25,7 @@ const state = () => pg.evaluate(() => JSON.parse(localStorage.getItem("ppg.v1") 
 
 // Only pages the learner has opened are asked: read a lesson through to its Wrap-up first.
 const readAll = async (lid) => { await pg.goto(BASE + "#/lesson/" + lid + "/0"); await pg.waitForTimeout(700);
-  for (let i = 0; i < 60 && !(await pg.locator("h2", { hasText: "Wrap-up" }).count()); i++) { await pg.locator(".secnav .pg.next").click(); await pg.waitForTimeout(120); } };
+  for (let i = 0; i < 60 && !(await pg.locator("h2", { hasText: "Knowledge Check" }).count()); i++) { await pg.locator(".secnav .pg.next").click(); await pg.waitForTimeout(120); } };
 await readAll("gl2");
 // ---- 1. a GL2 session: miss the first 3 (Certain), answer the rest right
 await pg.goto(BASE + "#/practice/gl2"); await pg.waitForSelector(".qtext"); await pg.waitForTimeout(400);
@@ -57,7 +57,7 @@ s = await state(); ok(more.every((id) => s.items[id].rw === 0.5), "Fairly sure a
 
 // ---- 3. All N questions path remembers its place
 await pg.goto(BASE + "#/lesson/gl2"); await pg.waitForTimeout(900);
-for (let i = 0; i < 40 && !(await pg.locator("h2", { hasText: "Wrap-up" }).count()); i++) { await pg.locator(".secnav .pg.next").click(); await pg.waitForTimeout(150); }
+for (let i = 0; i < 40 && !(await pg.locator("h2", { hasText: "Knowledge Check" }).count()); i++) { await pg.locator(".secnav .pg.next").click(); await pg.waitForTimeout(150); }
 const allBtn = pg.locator("button", { hasText: /^All \d+ questions$/ }); ok(await allBtn.count() === 1, "lesson Wrap-up offers All N questions");
 const N = +(await allBtn.textContent()).match(/\d+/)[0]; await allBtn.click(); await pg.waitForSelector(".qtext");
 let c2 = await cur(); ok(c2.counter === `Answered 0 / ${N}`, "All path counter: " + c2.counter);
@@ -65,7 +65,7 @@ for (let i = 0; i < 4; i++) { await answer(false); await nextQ(); }
 c2 = await cur(); ok(c2.counter === `Answered 4 / ${N}`, "All path advances: " + c2.counter);
 if (shot) { await pg.waitForTimeout(500); await pg.screenshot({ path: shot + "/qf_03_all_path.png" }); }
 await pg.goto(BASE + "#/lesson/gl2"); await pg.waitForTimeout(900);
-for (let i = 0; i < 40 && !(await pg.locator("h2", { hasText: "Wrap-up" }).count()); i++) { await pg.locator(".secnav .pg.next").click(); await pg.waitForTimeout(150); }
+for (let i = 0; i < 40 && !(await pg.locator("h2", { hasText: "Knowledge Check" }).count()); i++) { await pg.locator(".secnav .pg.next").click(); await pg.waitForTimeout(150); }
 const resume = pg.locator("button", { hasText: /^All questions · 4 \/ \d+$/ }); ok(await resume.count() === 1, "All path remembers its place (All questions · 4 / N)");
 await resume.click(); await pg.waitForSelector(".qtext"); c2 = await cur(); ok(c2.counter === `Answered 4 / ${N}`, "resumes at 4: " + c2.counter);
 ok(!(await pg.locator(".secnav").count()), "no lesson pager under a running session");

@@ -1,7 +1,7 @@
 // GL18 lesson text · Stage 3 check. Structure: 14 CFR Part 141 App. B; ACS FAA-S-ACS-6C.
 export default {
   sections: [
-    { id: "what", label: "Stage check · 14 CFR 141", title: "What a stage check is",
+    { id: "what", label: "Stage Check · 14 CFR 141", title: "What a stage check is",
       body: `<p>Stage 3 covers flight instruments, navigation and cross-country planning, night operations, aeronautical decision making and aeromedical factors. This check confirms you can plan and fly a cross-country safely in your head before you do it in the airplane. <span class="src">14 CFR Part 141 App. B</span></p>`,
       kdr: { k: "Everything in GL13–GL17 and the Stage 3 units.", d: "Explain it in your own words and apply it to a scenario.", r: "Knowing answers without knowing why.", codes: ["PA.I.D.K1", "PA.VI.A.K1", "PA.I.H.K4"] } },
     { id: "how", label: "How to use this", title: "Practice test: timed written",

@@ -3,10 +3,10 @@
 // lessons up to 25): see budget() below. Checks are never a gate: "Skip for now" moves on, and a lesson counts as finished
 // once its pages are read or its wrap-up is done or skipped.
 // Progress lives in lessons[id] inside ppg.v1 (additive): cp[key] = { done, ok, n } or { skip }, fin = time finished.
-import { get, isDue, isBlind } from "./srs.js?v=954fdce24d";
-import { QUESTIONS, secKey, lessonItems } from "../../data/index.js?v=954fdce24d";
-import { reachedSet, isReached, stats } from "./progress.js?v=954fdce24d";
-import { S, save } from "./store.js?v=954fdce24d";
+import { get, isDue, isBlind } from "./srs.js?v=0f0a3ae3d8";
+import { QUESTIONS, secKey, lessonItems } from "../../data/index.js?v=0f0a3ae3d8";
+import { reachedSet, isReached, stats } from "./progress.js?v=0f0a3ae3d8";
+import { S, save } from "./store.js?v=0f0a3ae3d8";
 const HOUR = 36e5;
 // Question ids by page key "lesson/sec", in bank order.
 let BY = null; export function byPage() { if (BY) return BY; BY = {}; for (const q of Object.values(QUESTIONS)) { const k = secKey(q); if (k) (BY[k] ||= []).push(q.id); } return BY; }
@@ -27,11 +27,11 @@ export function budget(checkPools, wrapPool) { const n = checkPools.length, B = 
 export function plan(lid, sections, hasPrep) { const steps = []; let n = 0; const g = groups(sections.length);
   g.forEach((grp, gi) => { grp.forEach((si) => steps.push({ kind: "sec", si, key: String(si), label: sections[si].label }));
     if (gi < g.length - 1) { const pages = grp.map((si) => sections[si].id); const pool = pages.flatMap((sid) => pageIds(lid, sid));
-      if (pool.length) { n++; steps.push({ kind: "cp", key: "check" + n, n, pages, from: grp[0], to: grp[grp.length - 1], pool: pool.length, label: `Quick check ${n}` }); } } });
+      if (pool.length) { n++; steps.push({ kind: "cp", key: "check" + n, n, pages, from: grp[0], to: grp[grp.length - 1], pool: pool.length, label: `Quick Check ${n}` }); } } });
   if (hasPrep) steps.push({ kind: "prep", key: "brief", label: "Briefing card" });
   const L = LESSONS[lid]; const cps = steps.filter((s) => s.kind === "cp"); const b = budget(cps.map((s) => s.pool), wrapPool(lid, sections, !!L && !L.includes).length);
   cps.forEach((s, i) => (s.size = b.checks[i]));
-  steps.push({ kind: "wrap", key: "wrap", label: "Wrap-up", size: b.wrap }); return steps; }
+  steps.push({ kind: "wrap", key: "wrap", label: "Knowledge Check", size: b.wrap }); return steps; }
 // Every question a lesson's wrap-up can draw from: questions tagged with its pages plus its own bank (stage reviews point at earlier pages).
 export function wrapPool(lid, sections, deep = false) { return [...new Set([...sections.flatMap((s) => pageIds(lid, s.id)), ...lessonItems(lid, { deep })])]; }
 const last = (id) => { const it = get(id); const h = it && it.h; return h && h.length ? h[h.length - 1] : null; };
@@ -54,9 +54,9 @@ export function cpMark(lid, key, v) { const ls = (S().lessons[lid] ||= { visited
 export function finish(lid) { const ls = (S().lessons[lid] ||= { visited: 0, sec: 0, read: [] }); if (!ls.fin) { ls.fin = Date.now(); save(); } }
 // The one next step for the Now page: a quick check whose pages are read but which was neither done nor skipped, else the
 // lesson in progress (most recently opened, not finished), else the next lesson in course order.
-import PI from "../../data/pageindex.js?v=954fdce24d";
-import { LESSONS, ORDER } from "../../data/index.js?v=954fdce24d";
-import { lessonDone, nextLesson } from "./progress.js?v=954fdce24d";
+import PI from "../../data/pageindex.js?v=0f0a3ae3d8";
+import { LESSONS, ORDER } from "../../data/index.js?v=0f0a3ae3d8";
+import { lessonDone, nextLesson } from "./progress.js?v=0f0a3ae3d8";
 export const pagesOf = (lid) => (PI.lessons[lid] || []).map(([id, label, title]) => ({ id, label, title }));
 export const pageIndex = () => PI;
 export function nextStep() { const ls = S().lessons || {};

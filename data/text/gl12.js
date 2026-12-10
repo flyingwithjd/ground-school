@@ -1,7 +1,7 @@
 // GL12 lesson text · Stage 2 check. Structure: 14 CFR Part 141 App. B; ACS FAA-S-ACS-6C.
 export default {
   sections: [
-    { id: "what", label: "Stage check · 14 CFR 141", title: "What a stage check is",
+    { id: "what", label: "Stage Check · 14 CFR 141", title: "What a stage check is",
       body: `<p>Stage 2 covers weather theory and weather services, emergency procedures, airspace, and the regulations, airworthiness and inspections you need before solo. The Stage 2 check confirms you can use that knowledge together: for example, reading a forecast and deciding whether your planned airspace and VFR minimums work. <span class="src">14 CFR Part 141 App. B</span></p>\n<p>The <a href="#/presolo">pre-solo written</a> (14 CFR 61.87(b)) is separate: your instructor gives and grades it, and reviews every incorrect answer with you.</p>`,
       kdr: { k: "Everything in GL7–GL11 and the Stage 2 units.", d: "Explain it in your own words and apply it to a scenario.", r: "Knowing answers without knowing why.", codes: ["PA.I.C.K1", "PA.I.E.K1", "PA.IX.A.K1"] } },
     { id: "how", label: "How to use this", title: "Practice test: timed written",

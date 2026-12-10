@@ -1,12 +1,12 @@
 // The practice engine UI: multiple choice and ordered sequences, each followed by a one-tap confidence rating; learn/review/exam modes.
-import { h, esc, shuffle, fmtDue, toast } from "../core/util.js?v=954fdce24d";
-import { review, get, CONF, isBlind, MISS_DELAY } from "../core/srs.js?v=954fdce24d";
-import { nextDue, buildQueue, nextChunk, onlyReached } from "../core/progress.js?v=954fdce24d";
-import { S, save } from "../core/store.js?v=954fdce24d";
-import { item } from "../../data/index.js?v=954fdce24d";
-import { TOPICS, LESSONS } from "../../data/index.js?v=954fdce24d";
-import { rich, autoTerms } from "../core/rich.js?v=954fdce24d";
-import { figViewer } from "./figview.js?v=954fdce24d";
+import { h, esc, shuffle, fmtDue, toast } from "../core/util.js?v=0f0a3ae3d8";
+import { review, get, CONF, isBlind, MISS_DELAY } from "../core/srs.js?v=0f0a3ae3d8";
+import { nextDue, buildQueue, nextChunk, onlyReached } from "../core/progress.js?v=0f0a3ae3d8";
+import { S, save } from "../core/store.js?v=0f0a3ae3d8";
+import { item } from "../../data/index.js?v=0f0a3ae3d8";
+import { TOPICS, LESSONS } from "../../data/index.js?v=0f0a3ae3d8";
+import { rich, autoTerms } from "../core/rich.js?v=0f0a3ae3d8";
+import { figViewer } from "./figview.js?v=0f0a3ae3d8";
 const KEYS = "ABCDEFG";
 // Keep the next action in view. After a choice is picked, the "How sure are you?" chips; after the confidence tap, the
 // feedback and its Next / Finish button. On phones and iPad (up to 760 px) the bottom nav is fixed over the page, so the
@@ -48,8 +48,8 @@ export function session(host, opts) {
   // "End session" lives in the top corner, far from Next, and asks for a second tap, so it can't end a session by accident.
   const endBtn = h("button", { class: "qend", type: "button" }, exam ? "Stop and grade" : "End session"); let endT = 0;
   endBtn.onclick = () => { if (endBtn.dataset.sure) { clearTimeout(endT); finish(); return; } endBtn.dataset.sure = "1"; endBtn.textContent = "Tap again"; endT = setTimeout(() => { delete endBtn.dataset.sure; endBtn.textContent = exam ? "Stop and grade" : "End session"; }, 3000); };
-  // Inside a lesson the progress header above already names the step ("28 / 28 | Wrap-up"), so the session bar drops its
-  // repeated "GL2" / "GL2 · Wrap-up" label: "Answered x / N" moves to the left, "End session" stays on the right.
+  // Inside a lesson the progress header above already names the step ("28 / 28 | Knowledge Check"), so the session bar drops its
+  // repeated "GL2" / "GL2 · Knowledge Check" label: "Answered x / N" moves to the left, "End session" stays on the right.
   if (inLesson && !exam) { lab.remove(); top.classList.add("in-lesson"); top.append(right, h("span", { class: "qright" }, endBtn)); } else top.append(lab, h("span", { class: "qright" }, right, endBtn));
   const bar = h("div", { class: "progress-line" }, h("i", { style: "width:0" })); const body = h("div"); wrap.append(top, bar, body);
   if (exam && minutes) { timerI = setInterval(() => { const left = minutes * 60e3 - (Date.now() - t0); if (left <= 0) { clearInterval(timerI); toast("Time. Grading what you finished."); finish(); return; } const m = Math.floor(left / 6e4), s = Math.floor((left % 6e4) / 1e3); right.textContent = `${m}:${String(s).padStart(2, "0")} left`; }, 500); }

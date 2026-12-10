@@ -18,7 +18,7 @@ const geo = (pg) => pg.evaluate(() => { const R = (e) => { if (!e) return null; 
     conf: R(document.querySelector(".conf:not([hidden])")), nb: R(nb), nbText: nb ? nb.textContent.trim() : null, verdict: R(document.querySelector(".verdict")),
     qhead: R(document.querySelector(".quiz .qhead")), qtext: R(document.querySelector(".qtext")), maxSy: Math.round(document.documentElement.scrollHeight - innerHeight) }; });
 const settle = (pg, ms = 1400) => pg.waitForTimeout(ms);
-// Layout while a session runs inside a lesson: no repeated "Wrap-up"/"Quick check" heading or eyebrow, the session bar
+// Layout while a session runs inside a lesson: no repeated "Knowledge Check"/"Quick Check" heading or eyebrow, the session bar
 // shows "Answered x / N" on the left and "End session" on the right, and the topic eyebrow has no trailing "· GL2".
 const layout = (pg) => pg.evaluate(() => { const sec = document.querySelector("section.sec") || document.querySelector("main");
   const vis = (e) => e && e.getBoundingClientRect().height > 0 && getComputedStyle(e).display !== "none";
@@ -42,7 +42,7 @@ async function openPage(w, h, opts = {}) {
 }
 // Mark every GL2 page read (only opened pages are asked), as if the lesson had been read through.
 async function readGL2(pg) { await pg.goto(BASE + "#/lesson/gl2/0"); await pg.waitForTimeout(900);
-  for (let i = 0; i < 60 && !(await pg.locator("h2", { hasText: "Wrap-up" }).count()); i++) { await pg.evaluate(() => document.querySelector(".secnav .pg.next").click()); await pg.waitForTimeout(120); } }
+  for (let i = 0; i < 60 && !(await pg.locator("h2", { hasText: "Knowledge Check" }).count()); i++) { await pg.evaluate(() => document.querySelector(".secnav .pg.next").click()); await pg.waitForTimeout(120); } }
 const clickText = (pg, sel, re) => pg.evaluate(([sel, src]) => { const re = new RegExp(src); const x = [...document.querySelectorAll(sel)].find((e) => re.test(e.textContent.trim())); if (x) x.click(); return !!x; }, [sel, re.source]);
 async function startWrap(pg) { await pg.goto(BASE + "#/lesson/gl2/wrap"); await pg.waitForTimeout(900);
   if (!(await clickText(pg, ".cp-btns button", /^All /))) await clickText(pg, ".cp-btns button", /^Start/); await pg.waitForSelector(".qtext", { timeout: 8000 }); await pg.waitForTimeout(500); }
@@ -70,13 +70,13 @@ for (const [w, h] of VPS) {
   await readGL2(pg);
   // wrap-up (All questions path), 3 questions in a row
   await startWrap(pg);
-  await checkLessonLayout(pg, `${tag} wrap-up`, "Wrap-up");
+  await checkLessonLayout(pg, `${tag} wrap-up`, "Knowledge Check");
   if (shot && w < 1000) await pg.screenshot({ path: `${shot}/after-wrap-session-${tag}.png` });
   for (let k = 0; k < 3; k++) { await answerOne(pg, `${tag} wrap-up Q${k + 1}`, { shotName: k === 0 ? `after-wrap-answered-${tag}.png` : null }); await tapNext(pg, `${tag} wrap-up Q${k + 1}`); }
   // quick check
   await pg.goto(BASE + "#/lesson/gl2/check4"); await pg.waitForTimeout(900);
   const started = await clickText(pg, ".cp-btns button", /^Start/); await pg.waitForTimeout(600);
-  if (started && (await pg.locator(".qtext").count())) { await checkLessonLayout(pg, `${tag} quick check`, "Quick check"); for (let k = 0; k < 2; k++) { await answerOne(pg, `${tag} quick check Q${k + 1}`, { shotName: k === 0 ? `after-quickcheck-answered-${tag}.png` : null }); if (await pg.locator(".verdict").count()) await tapNext(pg, `${tag} quick check Q${k + 1}`); } }
+  if (started && (await pg.locator(".qtext").count())) { await checkLessonLayout(pg, `${tag} quick check`, "Quick Check"); for (let k = 0; k < 2; k++) { await answerOne(pg, `${tag} quick check Q${k + 1}`, { shotName: k === 0 ? `after-quickcheck-answered-${tag}.png` : null }); if (await pg.locator(".verdict").count()) await tapNext(pg, `${tag} quick check Q${k + 1}`); } }
   else console.log("  (quick check 4 had no Start / questions)");
   // practice and review
   for (const [name, route] of [["practice", "#/practice/gl2"], ["review", "#/review"]]) {
@@ -121,7 +121,7 @@ for (const [w, h] of [[390, 844], [744, 1133]]) {
 for (const [w, h] of [[390, 844], [744, 1133]]) {
   const tag = `${w}x${h} ordering`; const { ctx, pg } = await openPage(w, h);
   await pg.goto(BASE + "#/lesson/fl1/0"); await pg.waitForTimeout(900);
-  for (let i = 0; i < 60 && !(await pg.locator("h2", { hasText: "Wrap-up" }).count()); i++) { await pg.evaluate(() => document.querySelector(".secnav .pg.next").click()); await pg.waitForTimeout(120); }
+  for (let i = 0; i < 60 && !(await pg.locator("h2", { hasText: "Knowledge Check" }).count()); i++) { await pg.evaluate(() => document.querySelector(".secnav .pg.next").click()); await pg.waitForTimeout(120); }
   await pg.goto(BASE + "#/drill/fl1.run"); await pg.waitForTimeout(1200);   // the runup topic holds the ordering question fl1-16
   let found = false;
   for (let k = 0; k < 40; k++) {

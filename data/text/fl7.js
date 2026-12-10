@@ -1,6 +1,6 @@
 export default {
   sections: [
-    { id: "what", label: "Stage check · 14 CFR 141", title: "What to expect on the stage check flight",
+    { id: "what", label: "Stage Check · 14 CFR 141", title: "What to expect on the stage check flight",
       body: `<p>The Stage 1 check flight confirms you can fly the maneuvers from FL1 to FL6 safely and explain them. A check instructor, not your regular one, flies with you. Expect a short oral first, then the flight: preflight and taxi, the four fundamentals, slow flight and stalls, ground reference maneuvers, a go-around, slips and a simulated engine failure. <span class="src">14 CFR Part 141 App. B</span></p>
 <p>Your school's syllabus sets the exact items and standards. The ACS tolerances in these lessons show what "good" looks like at the end of training. <span class="src">FAA-S-ACS-6C</span></p>`,
       kdr: { k: "Each FL1–FL6 maneuver: purpose, procedure, errors.", d: "Fly them safely with your instructor's standards.", r: "Rushing the preflight on check day.", codes: ["PA.II.A.K3", "PA.VII.A.K1"] } },

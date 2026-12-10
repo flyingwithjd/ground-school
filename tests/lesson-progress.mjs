@@ -57,7 +57,7 @@ for (const [w, h, touch] of sizes) {
   ok(rows.filter((r) => r.cur === "step").length === 1 && rows.find((r) => r.cur === "step").t === c.ttl && /\bon\b/.test(rows.find((r) => r.cur).cls), "current page is highlighted and aria-current");
   ok(rows.filter((r) => !/chk/.test(r.cls) && r.ic === "✓").length === 11, "the 11 pages read before this one carry a check; the current page is highlighted instead");
   const chk = rows.filter((r) => /chk/.test(r.cls)); ok(chk[0].st === "3 of 3 right" && chk[1].st === "2 of 3 right" && chk[2].st === "Skipped" && /questions/.test(chk[3].st), `quick checks show score/status: ${chk.slice(0, 4).map((r) => r.st).join(" | ")}`);
-  ok(/Wrap-up/.test(chk[chk.length - 1].t) && /questions/.test(chk[chk.length - 1].st), "wrap-up row present with its status");
+  ok(/Knowledge Check/.test(chk[chk.length - 1].t) && /questions/.test(chk[chk.length - 1].st), "wrap-up row present with its status");
   ok(rows[0].st.includes("%") && rows[0].st.includes("BLIND SPOT") === false && await pg.locator(".prog-row .prog-tag", { hasText: /Blind spot/i }).count() === 1, "page readiness and the Blind spot tag kept");
   const foot = await pg.locator(".prog-foot").innerText(); ok(/\d+ items · readiness \d+%/.test(foot) && /PHAK/i.test(foot) && await pg.locator("#lready").count() === 1, `footer keeps readiness + FAA references (${foot.replace(/\n/g, " ").slice(0, 70)})`);
   const geo = await pg.evaluate(() => { const m = document.querySelector(".prog-menu").getBoundingClientRect(), p = document.querySelector(".prog").getBoundingClientRect(); const nav = document.getElementById("nav").getBoundingClientRect();
@@ -89,11 +89,11 @@ for (const [w, h, touch] of sizes) {
   await pg.locator(".prog-trig").click(); await pg.waitForTimeout(150); await pg.locator(".prog-row", { hasText: "Unusable fuel" }).click(); await pg.waitForTimeout(700); k = await info();
   ok(k.url === "#/lesson/gl2/12" && k.menuHidden && k.lab === "13 / 28" && k.ttl === "Unusable fuel", `picking a page opens ${k.url}, closes the menu, row reads ${k.lab} | ${k.ttl}`);
   ok(await pg.evaluate(() => scrollY) === 0, "a new page opens at the top");
-  await pg.locator(".prog-trig").click(); await pg.locator(".prog-row", { hasText: /^•?\s*Quick check 5/ }).click(); await pg.waitForTimeout(700); k = await info(); ok(/check5$/.test(k.url) && k.ttl === "Quick check 5", `picking a quick check opens ${k.url} (${k.lab} | ${k.ttl})`);
+  await pg.locator(".prog-trig").click(); await pg.locator(".prog-row", { hasText: /^•?\s*Quick Check 5/ }).click(); await pg.waitForTimeout(700); k = await info(); ok(/check5$/.test(k.url) && k.ttl === "Quick Check 5", `picking a quick check opens ${k.url} (${k.lab} | ${k.ttl})`);
   // ---- steady controls across steps
   const sets = []; for (const r of ["#/lesson/gl2/0", "#/lesson/gl2/11", "#/lesson/gl2/27", "#/lesson/gl2/check1", "#/lesson/gl2/wrap"]) { await go(r); const i = await info(); sets.push([r, i.lab, i.ttl, i.trig.h, i.chev.x, i.chev.w, i.labR.w, i.trig.y - i.prog.y]); }
   ok(new Set(sets.map((s) => `${s[3]}|${s[4]}|${s[5]}|${s[6]}|${s[7]}`)).size === 1, "button, label and chevron keep the same size and place on a page, a quick check and the wrap-up: " + sets.map((s) => `${s[1]} ${s[2]}`).join(" / "));
-  const wrap = sets[4]; ok(wrap[1] === "28 / 28" && wrap[2] === "Wrap-up", "wrap-up reads 28 / 28 | Wrap-up");
+  const wrap = sets[4]; ok(wrap[1] === "28 / 28" && wrap[2] === "Knowledge Check", "knowledge check reads 28 / 28 | Knowledge Check");
   // ---- one other lesson (more pages, a briefing-card lesson) and the route stays the same
   for (const r of ["#/lesson/gl3/4", "#/lesson/fl1/0", "#/lesson/gl11/priv"]) { await go(r); const i = await info(); ok(/^\d+ \/ \d+$/.test(i.lab) && i.ttl.length > 2 && await pg.locator(".prog").count() === 1, `${r}: ${i.lab} | ${i.ttl}`); }
   await go("#/lesson/fl1/brief"); { const i = await info(); ok(i.ttl === "Briefing card", `flight lesson briefing step reads "${i.lab} | ${i.ttl}"`); }

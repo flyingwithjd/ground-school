@@ -1,9 +1,9 @@
 // Load factor and stall speed in a level turn. n = 1/cos(bank); Vs = Vs1g × √n (PHAK 5).
 // Base stall speeds and the tabulated checks are from the C172S POH Sec 5 (2,550 lb, most rearward CG, power off).
-import { frame, slider, chips, readout, svg, ACC, FAINT, FAINT2, D2R } from "./base.js?v=954fdce24d";
-import { s } from "../core/util.js?v=954fdce24d";
-import { responsive, vb } from "./phone.js?v=954fdce24d";
-import { rearPlane, T, arrow, setArrow } from "./shapes.js?v=954fdce24d";
+import { frame, slider, chips, readout, svg, ACC, FAINT, FAINT2, D2R } from "./base.js?v=0f0a3ae3d8";
+import { s } from "../core/util.js?v=0f0a3ae3d8";
+import { responsive, vb } from "./phone.js?v=0f0a3ae3d8";
+import { rearPlane, T, arrow, setArrow } from "./shapes.js?v=0f0a3ae3d8";
 const POH = { up: { 0: 48, 30: 52, 45: 57, 60: 68 }, 10: { 0: 42, 30: 45, 45: 50, 60: 59 }, 30: { 0: 40, 30: 43, 45: 48, 60: 57 } };
 const LIMIT = 3.8, LIMF = 3.0;
 export const mount = responsive(build);

@@ -3,16 +3,16 @@
 // areas of operation whose tasks its page teaches (data/acspages.js), and each area gets a share of the 60 from our estimate of
 // the real test's emphasis (W below; JD approved weighting toward Area I, Dec 2026). About 11 FAA figure questions per test.
 // Open at any time: the bank is the full course, not only pages already read. Misses become a short study list.
-import { h, esc, shuffle, goHash } from "../core/util.js?v=954fdce24d";
-import { S, save } from "../core/store.js?v=954fdce24d";
-import { QUESTIONS, LESSONS, secKey } from "../../data/index.js?v=954fdce24d";
-import { ACS_AREAS } from "../../data/acs.js?v=954fdce24d";
-import { TP } from "../../data/acspages.js?v=954fdce24d";
-import { reachedSet, isReached } from "../core/progress.js?v=954fdce24d";
-import { pagesOf } from "../core/flow.js?v=954fdce24d";
-import { session } from "./quiz.js?v=954fdce24d";
-import { ktHistory, ktRecord, ktDay } from "../core/kthist.js?v=954fdce24d";
-import { autoTerms } from "../core/rich.js?v=954fdce24d";
+import { h, esc, shuffle, goHash } from "../core/util.js?v=0f0a3ae3d8";
+import { S, save } from "../core/store.js?v=0f0a3ae3d8";
+import { QUESTIONS, LESSONS, secKey } from "../../data/index.js?v=0f0a3ae3d8";
+import { ACS_AREAS } from "../../data/acs.js?v=0f0a3ae3d8";
+import { TP } from "../../data/acspages.js?v=0f0a3ae3d8";
+import { reachedSet, isReached } from "../core/progress.js?v=0f0a3ae3d8";
+import { pagesOf } from "../core/flow.js?v=0f0a3ae3d8";
+import { session } from "./quiz.js?v=0f0a3ae3d8";
+import { ktHistory, ktRecord, ktDay } from "../core/kthist.js?v=0f0a3ae3d8";
+import { autoTerms } from "../core/rich.js?v=0f0a3ae3d8";
 export const KT = { n: 60, minutes: 120, pass: 0.7, title: "FAA-style knowledge test" };
 // Target questions per area out of 60: our estimate, not an FAA number. The written test leans heavily on Area I (regulations,
 // weather, airspace, performance and W&B, aeromedical, ADM) and navigation, and much less on flight maneuvers. Page -> its areas.
@@ -85,7 +85,7 @@ export function ktest(host) { const p = page(host); const P = pools(true), out =
   <div class="kt-sum"><div><span class="label">Questions</span><b>${n}</b><small>drawn fresh each attempt</small></div><div><span class="label">Time</span><b>${minutes} min</b><small>same as the FAA test</small></div><div><span class="label">To pass</span><b>70%</b><small>${Math.ceil(KT.n * KT.pass)} of ${KT.n} correct</small></div></div>
   <h3 class="mt2">Questions by ACS area</h3><p class="dim" style="font-size:15px">The FAA doesn't publish how many test questions come from each area. The mix below is our estimate: like the real test, it leans heavily on Preflight Preparation (regulations, weather, airspace, performance, aeromedical factors and decision making) and on navigation, and much less on flight maneuvers, which your CFI and the checkride cover. About 11 questions use the FAA test figures.</p>
   <div class="kt-areas">${Object.keys(ACS_AREAS).filter((a) => W[a] && (full[a] || []).length).map((a) => `<div class="kt-row"><span class="code">${esc(a)}</span><span class="kt-name">${esc(ACS_AREAS[a])}</span><b>${out[a] || 0}</b></div>`).join("")}</div>`;
-  const b = h("button", { class: "btn pri arrow", type: "button" }, "Begin the test"); p.append(h("div", { class: "btns mt2" }, b, h("a", { class: "btn ghost", href: "#/sim" }, "Stage checks")));
+  const b = h("button", { class: "btn pri arrow", type: "button" }, "Begin the test"); p.append(h("div", { class: "btns mt2" }, b, h("a", { class: "btn ghost", href: "#/sim" }, "Stage Checks")));
   p.insertAdjacentHTML("beforeend", `<p class="src mt2" style="white-space:normal">Format: FAA Airman Knowledge Testing Matrix, Private Pilot Airplane (PAR): 60 questions, 2.0 hours, 70% minimum passing score. The real test has three answer choices; these questions have four. Areas: FAA-S-ACS-6C. Figures: FAA-CT-8080-2H.</p>`);
   autoTerms(p);
   b.onclick = () => { const { queue, byArea } = draw(P, out), got = {}; p.innerHTML = ""; window.scrollTo(0, 0);

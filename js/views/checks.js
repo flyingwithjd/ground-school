@@ -1,11 +1,11 @@
 // Stage checks (timed written), the pre-solo written practice exam, and the syllabus coverage checklist.
-import { h, esc, shuffle, goHash } from "../core/util.js?v=954fdce24d";
-import { S, save } from "../core/store.js?v=954fdce24d";
-import { STAGES, STAGE_CHECK } from "../../data/course.js?v=954fdce24d";
-import { LESSONS, QUESTIONS, TOPICS, lessonItems } from "../../data/index.js?v=954fdce24d";
-import { stats, reachedSet, isReached } from "../core/progress.js?v=954fdce24d";
-import { session } from "./quiz.js?v=954fdce24d";
-import { rich } from "../core/rich.js?v=954fdce24d";
+import { h, esc, shuffle, goHash } from "../core/util.js?v=0f0a3ae3d8";
+import { S, save } from "../core/store.js?v=0f0a3ae3d8";
+import { STAGES, STAGE_CHECK } from "../../data/course.js?v=0f0a3ae3d8";
+import { LESSONS, QUESTIONS, TOPICS, lessonItems } from "../../data/index.js?v=0f0a3ae3d8";
+import { stats, reachedSet, isReached } from "../core/progress.js?v=0f0a3ae3d8";
+import { session } from "./quiz.js?v=0f0a3ae3d8";
+import { rich } from "../core/rich.js?v=0f0a3ae3d8";
 const page = (host) => { const p = h("div", { class: "page" }); host.append(p); return p; };
 const foot = `<div class="footer">Squawk School is a study aid. Your school's syllabus, your instructor and the FAA sources decide what a stage check covers and how it is graded.</div>`;
 const sid = (k) => STAGES.find((s) => s.id === k);
@@ -20,11 +20,11 @@ function draw(pool, n, filter = () => true) {
   const reached = pick(true); return reached.length >= n ? reached : pick(false);
 }
 export function sim(host) { const p = page(host); const hist = (S().sims || []).slice(-6).reverse();
-  p.innerHTML = `<section class="hero"><span class="label">Stage checks</span><h1>Prove it, then move on</h1><p>Each stage ends with a check by a different instructor. Practice the written here: a timed test with no hints, 80% to pass. Questions come from the pages you've read in that stage, or from the whole stage if you haven't started it yet. Every miss is reviewed.</p></section>
+  p.innerHTML = `<section class="hero"><span class="label">Stage Checks</span><h1>Prove it, then move on</h1><p>Each stage ends with a check by a different instructor. Practice the written here: a timed test with no hints, 80% to pass. Questions come from the pages you've read in that stage, or from the whole stage if you haven't started it yet. Every miss is reviewed.</p></section>
   <div class="grid g2">${Object.entries(STAGE_CHECK).map(([k, c]) => { const L = LESSONS[c.id]; const R = reachedSet(); const all = c.pool.flatMap((id) => (LESSONS[id]?.questions || [])); const n = all.filter((q) => isReached(q.id, R)).length;
     return `<div class="cell"><span class="label">${esc(L ? L.code : "")} · covers ${esc(c.covers)}</span><h3>${esc(c.title)}</h3><p>${c.n} questions in ${c.minutes} minutes. ${n >= c.n ? `${n} of ${all.length} questions come from pages you have read.` : `Questions come from the ${all.length}-question ${esc(c.covers)} bank.`}</p><div class="btns"><a class="btn pri arrow" href="#/check/${k}/written">Written</a></div></div>`; }).join("")}</div>
   <a class="cell kt-cell mt" href="#/ktest"><span class="label">FAA-style knowledge test · 70% to pass</span><h3>60 questions, 2 hours, 70%</h3><p>A full-length practice of the FAA knowledge test, with FAA figures and a question mix drawn from the ACS areas. Take it near the end of the course.</p><span class="go btn arrow">Open</span></a>
-  ${hist.length ? `<div class="list-head section-gap"><span class="label">Recent attempts</span><span class="label">Score</span></div>${hist.map((x) => `<div class="row"><span class="code">${new Date(x.t).toLocaleDateString()}</span><span><div class="t">${esc(x.title || "Stage 1 check")} · ${x.ok} of ${x.n}</div></span><span class="pct">${Math.round(x.score * 100)}%</span></div>`).join("")}` : ""}${foot}`; }
+  ${hist.length ? `<div class="list-head section-gap"><span class="label">Recent attempts</span><span class="label">Score</span></div>${hist.map((x) => `<div class="row"><span class="code">${new Date(x.t).toLocaleDateString()}</span><span><div class="t">${esc(x.title || "Stage 1 Check")} · ${x.ok} of ${x.n}</div></span><span class="pct">${Math.round(x.score * 100)}%</span></div>`).join("")}` : ""}${foot}`; }
 export function check(host, k, mode) { const c = STAGE_CHECK[k]; if (!c) { const p = page(host); p.innerHTML = "<h2>Not found.</h2>"; return; }
   if (!mode) { location.hash = "#/sim"; return; }
   const p = page(host); const queue = draw(c.pool, c.n);

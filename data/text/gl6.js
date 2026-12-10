@@ -1,7 +1,7 @@
 // GL6 lesson text · Stage 1 check. Structure: 14 CFR Part 141 App. B; ACS FAA-S-ACS-6C.
 export default {
   sections: [
-    { id: "what", label: "Stage check · 14 CFR 141", title: "What a stage check is",
+    { id: "what", label: "Stage Check · 14 CFR 141", title: "What a stage check is",
       body: `<p>A Part 141 course is split into stages. At the end of each, a different instructor (often the chief instructor or a check instructor) confirms you met the stage objectives before you move on. <span class="src">14 CFR Part 141 App. B</span></p>\n<p>Stage 1 covers the airplane, its systems and limits, aerodynamics, airport operations, weight and balance and performance, plus basic rules for student pilots. The check usually has a knowledge test and an oral discussion.</p>`,
       kdr: { k: "Everything in GL1–GL5 and the Stage 1 units.", d: "Explain it in your own words and apply it to a scenario.", r: "Knowing answers without knowing why.", codes: ["PA.I.F.K1", "PA.I.G.K1"] } },
     { id: "how", label: "How to use this", title: "Practice test: timed written",

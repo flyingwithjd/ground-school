@@ -61,7 +61,7 @@ ok(await pg.locator(".prog-row").first().locator(".prog-tag", { hasText: /^Blind
 const patch = async (fn, arg) => { await pg.waitForTimeout(300); await pg.evaluate(([src, arg]) => { const s = JSON.parse(localStorage.getItem("ppg.v1")); new Function("s", "arg", src)(s, arg); localStorage.setItem("ppg.v1", JSON.stringify(s)); Storage.prototype.setItem = function () {}; }, [fn, arg]); };
 await patch("const it = s.items[arg]; it.due = Date.now() - 1000; it.h[it.h.length - 1].t = Date.now() - 13 * 36e5;", miss);
 await pg.goto(BASE + `#/lesson/${L}/wrap`); await pg.reload(); await pg.waitForTimeout(900);
-ok(await pg.locator("h2", { hasText: "Wrap-up" }).count() === 1, "the last step is the Wrap-up");
+ok(await pg.locator("h2", { hasText: "Knowledge Check" }).count() === 1, "the last step is the Wrap-up");
 await pg.locator(".cp-btns .btn.pri").click(); await pg.waitForSelector(".qtext");
 const first = await cur(); ok(first.id === miss, `the wrap-up starts with the missed question (${first.id} vs ${miss})`);
 const reached = new Set((await st()).lessons[L].read.map((x) => `${L}/${x}`));
@@ -124,7 +124,7 @@ ok(askedW.length === PA.wrap && askedW.every((c) => reachedA.has(c.page)), `AP1 
 ok(asked.length + askedW.length >= 15, `AP1 one pass = ${asked.length + askedW.length} questions`);
 // ---------- old links ----------
 await pg.goto(BASE + "#/lesson/gl3/3"); await pg.waitForTimeout(900); ok(/gl3\/3$/.test(pg.url()) && (await pg.locator(".sec .label").first().innerText()).length > 0 && !(await pg.locator(".cp-intro").count()), "old link #/lesson/gl3/3 still opens page 4");
-await pg.goto(BASE + `#/lesson/gl3/${pages.length}`); await pg.waitForTimeout(900); ok(await pg.locator("h2", { hasText: "Wrap-up" }).count() === 1, "old Check yourself link (one past the pages) opens the wrap-up");
+await pg.goto(BASE + `#/lesson/gl3/${pages.length}`); await pg.waitForTimeout(900); ok(await pg.locator("h2", { hasText: "Knowledge Check" }).count() === 1, "old Check yourself link (one past the pages) opens the wrap-up");
 await pg.goto(BASE + "#/lesson/gl3/lift"); await pg.waitForTimeout(900); ok(/gl3\/2$/.test(pg.url()) || (await pg.locator(".prog-row.on").count()) === 1, "a page-id link still opens its page");
 ok(!errs.length, "no page errors " + errs.join(" | "));
 await b.close();
