@@ -95,10 +95,13 @@ function row(L) { const st = lessonStats(L.id); const done = lessonDone(L.id); c
 const CF_KEY = "sqs.cf"; const cfLoad = () => { try { return JSON.parse(sessionStorage.getItem(CF_KEY)) || {}; } catch (e) { return {}; } };
 export function course(host) {
   const p = page(host); const f = { q: "", subj: "", ...cfLoad() }; delete f.stage; delete f.status; const keep = () => { try { sessionStorage.setItem(CF_KEY, JSON.stringify(f)); } catch (e) {} };
-  const inc = (L) => (L.includes || []).map((u) => LESSONS[u]).filter(Boolean);
+  // Units taught inside a lesson: its own includes, plus module units (V-Speeds, Wind, Radio, Flows...) whose parent it is.
+  const inc = (L) => [...(L.includes || []), ...MODULES.filter((m) => m.partOf === L.id).flatMap((m) => m.units)].map((u) => LESSONS[u]).filter(Boolean);
+  const loose = (S0) => MODULES.filter((m) => !m.partOf).flatMap((m) => m.units).map((u) => LESSONS[u]).filter((L) => L && (L.stage || 1) === S0.n);
   const stageBlock = (S0) => `<section class="section-gap"><div class="list-head"><span class="label">${esc(S0.title)} · ground</span><span class="label">Readiness</span></div>
     <p class="dim" style="font-size:15.5px;margin:10px 6px 6px">${esc(S0.sub)}</p>
     ${S0.ground.map((id) => { const L = LESSONS[id]; const kids = inc(L); return row(L) + (kids.length ? `<div class="subrows">${kids.map((U) => row(U)).join("")}</div>` : ""); }).join("")}
+    ${loose(S0).map((U) => row(U)).join("")}
     ${S0.flight.length ? `<div class="list-head section-gap"><span class="label">${esc(S0.title)} · flight lesson briefings</span><span class="label">Readiness</span></div>${S0.flight.map((id) => row(LESSONS[id])).join("")}` : ""}</section>`;
   const full = () => `${STAGES.map(stageBlock).join("")}
   <div class="list-head section-gap"><span class="label">Modules · the same units grouped by subject</span><span class="label">Readiness</span></div>

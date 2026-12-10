@@ -30,7 +30,7 @@ for (const [w, h, name] of [[390, 844, "iphone"], [744, 1133, "ipad"]]) {
   const go = async (r) => { await pg.goto(BASE + r); await pg.waitForTimeout(1000); };
   await go("#/"); const rc = await pg.locator("#ready-card").textContent();
   ok(/studied readiness/i.test(rc) && /\d+ \/ 28\s*units finished/.test(rc) && /51 \/ 1010\s*questions answered/.test(rc), `Now: studied readiness + stage counts ("${rc.replace(/\s+/g, " ").slice(0, 160)}")`);
-  ok(await pg.locator("#ns-kc[href='#/lesson/gl2/wrap']").count() === 1, "Now: quick link back to the read-but-unpracticed GL2 Knowledge Check");
+  ok(await pg.locator(".ns-kc[href='#/lesson/gl2/wrap']").count() === 1, "Now: quick link back to the read-but-unpracticed GL2 Knowledge Check");
   await layout(pg, "Now"); await pg.screenshot({ path: OUT + `now-${name}.png`, fullPage: true });
   await go("#/course"); const r1 = pg.locator(".lrow", { has: pg.locator("a.row[href='#/lesson/gl1']") });
   ok(/18 \/ 18 pages · 20 \/ 123 answered/.test(await r1.textContent()), "Course: GL1 shows pages + questions");
@@ -56,4 +56,27 @@ for (const [w, h, name] of [[390, 844, "iphone"], [744, 1133, "ipad"]]) {
   await kg.click(); await pg.waitForTimeout(700); ok(/Answered 0 \/ 15/.test(await pg.locator(".qhead").textContent()), "Keep going starts the next 15");
   ok(!errs.length, "no page errors " + errs.join(" | ")); await ctx.close();
 }
+
+// ---- JD's exact scenario: GL1 + GL2 read, V-Speeds answered, AP4 / AP5 only peeked at page 1 ----
+{ const OUT2 = "/workspace/shots/now-cleanup/"; (await import("fs")).mkdirSync(OUT2, { recursive: true });
+  const it2 = {}; const take = (l, n) => D.lessonItems(l, { deep: false }).slice(0, n).forEach((id) => (it2[id] = ans())); take("gl1", 17); take("gl2", 46); take("vs1", 12);
+  const jd = { v: 1, created: now, notes: {}, sims: [], settings: { newPerSession: 12 }, blindInit: 1, reachInit: 1, items: it2, blind: {}, lessons: {
+    gl1: { visited: now - 9e6, sec: 0, read: pages("gl1"), total: pages("gl1").length, fin: now - 9e6 }, gl2: { visited: now - 8e6, sec: 27, read: pages("gl2"), total: pages("gl2").length, fin: now - 8e6 },
+    vs1: { visited: now - 5e6, sec: 0, read: pages("vs1").slice(0, 3), total: pages("vs1").length },
+    ap4: { visited: now - 2e6, sec: 0, read: [pages("ap4")[0]], total: pages("ap4").length }, ap5: { visited: now - 1e6, sec: 0, read: [pages("ap5")[0]], total: pages("ap5").length } } };
+  for (const [w, h, name] of [[744, 1133, "ipad"], [390, 844, "iphone"]]) { console.log(`# JD scenario ${w}x${h}`);
+    const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: w < 600 }); const pg = await ctx.newPage(); const errs = []; pg.on("pageerror", (e) => errs.push(e.message));
+    await pg.addInitScript((s) => { localStorage.setItem("sqs.access", "1"); if (!localStorage.getItem("ppg.v1")) localStorage.setItem("ppg.v1", JSON.stringify(s)); }, jd);
+    await pg.goto(BASE + "#/"); await pg.waitForTimeout(1000);
+    const cta = await pg.locator("#next-go").getAttribute("href"); const lab = await pg.locator("#next-step .label").first().textContent();
+    ok(!/ap[45]/.test(cta) && !/AP[45]/.test(lab), `Now CTA follows curriculum order, not the AP5 peek (${lab} -> ${cta})`);
+    const rc = await pg.locator("#ready-card").textContent(); const want = new Set(["gl1", "gl2", "vs1"].flatMap((l) => D.lessonItems(l, { deep: false }))).size;
+    ok(rc.includes(`across the ${want} questions in the units you've practiced`), `Studied readiness counts only GL1 + GL2 + VSP (${want} questions), not AP4/AP5: "${rc.replace(/\s+/g, " ").slice(60, 200)}"`);
+    ok(/75 \/ \d+\s*questions answered/.test(rc), "Stage 1 answered total includes the 12 V-Speeds answers (75 = 17 + 46 + 12)");
+    ok(await pg.locator(".ns-kc[href='#/lesson/gl1/wrap']").count() === 1 && await pg.locator(".ns-kc[href='#/lesson/gl2/wrap']").count() === 1, "Now lists both GL1 and GL2 Knowledge Checks");
+    ok(!(await pg.locator(".ns-kc[href*='ap4'], .ns-kc[href*='ap5']").count()), "peeked AP4/AP5 are not listed as Knowledge Checks");
+    await layout(pg, "Now (JD)"); await pg.screenshot({ path: OUT2 + `now-${name}.png`, fullPage: true });
+    await pg.goto(BASE + "#/course"); await pg.waitForTimeout(1000); const vr = pg.locator(".lrow", { has: pg.locator("a.row[href='#/lesson/vs1']") });
+    ok(await vr.count() >= 1 && /\b[1-9]\d* \/ \d+ answered/.test(await vr.first().textContent()), "Course: V-Speeds row now sits in Stage 1 with its answered count");
+    ok(!errs.length, "no page errors " + errs.join("|")); await ctx.close(); } }
 await b.close(); console.log("study-loop: " + (fails.length ? "FAIL\n  " + fails.join("\n  ") : "ALL PASS")); process.exit(fails.length ? 1 : 0);
