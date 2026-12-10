@@ -1,6 +1,6 @@
 // Altimeter setting error (PHAK 8): fly from high to low pressure without resetting, and the airplane sits lower than the altimeter says.
-import { slider, chips } from "./base.js?v=93bdcc270b";
-import { pxScene, T, L, R, P, planeTop, ACC, INK, GRAY, DIM, ACCF } from "./kit.js?v=93bdcc270b";
+import { slider, chips } from "./base.js?v=9c58382cdd";
+import { pxScene, T, L, R, P, planeTop, ACC, INK, GRAY, DIM, ACCF } from "./kit.js?v=9c58382cdd";
 export function mount(host) {
   let set = 29.94, act = 29.69, cold = false;
   const S = pxScene(host, { cls: "tall", corners: { tl: "Altimeter setting error", tr: "PHAK 8 · 91.121" } }, draw);

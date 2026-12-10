@@ -571,8 +571,8 @@ svg text:not([font-family]) { font-family: var(--mono); }
 @media (max-width: 860px) { .viz.vspd .stage { grid-template-columns: 1fr; } .viz.vspd .vs-dial { max-width: 440px; } }
 @media (max-width: 480px) { .viz.vspd .vs-dl { grid-template-columns: 1fr; gap: 2px; } .viz.vspd .vs-dl dd { margin-bottom: 8px; } }
 /* V-speed reference list */
-.vsref { margin-top: 28px; border-top: 1px solid var(--line); }
-.vsref .r { display: grid; grid-template-columns: 92px minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.1fr); gap: 6px 22px; padding: 16px 0; border-bottom: 1px solid var(--line); align-items: baseline; font-size: 15.5px; }
+.vsref { margin-top: 28px; border-top: 1px solid var(--line); display: grid; grid-template-columns: minmax(92px, max-content) minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.1fr); column-gap: 22px; }   /* one shared set of columns (rows use subgrid) so a long label like "Approach" widens the Speed column for every row instead of running into Meaning */
+.vsref .r { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; gap: 6px 22px; padding: 16px 0; border-bottom: 1px solid var(--line); align-items: baseline; font-size: 15.5px; }
 .vsref .r.h { padding: 10px 0; font: 500 10.5px/1.5 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--ink2); }
 .vsref .sym { font: 800 22px/1.2 var(--sans); }
 .vsref .sym sub { font-size: .66em; vertical-align: -.28em; line-height: 0; }
@@ -580,7 +580,7 @@ svg text:not([font-family]) { font-family: var(--mono); }
 .vsref .mean { color: rgba(242,241,236,.86); }
 .vsref .where { color: var(--ink2); }
 .vsref .r .src { display: block; margin-top: 4px; }
-@media (max-width: 760px) { .vsref .r { grid-template-columns: 72px minmax(0, 1fr); } .vsref .r.h { display: none; } .vsref .r > .val, .vsref .r > .where { grid-column: 2; } }
+@media (max-width: 760px) { .vsref { grid-template-columns: minmax(72px, max-content) minmax(0, 1fr); } .vsref .r { grid-template-columns: subgrid; } .vsref .r.h { display: none; } .vsref .r > .val, .vsref .r > .where { grid-column: 2; } }
 /* Instrument groups (static drawings, js/viz/instpanel.js) */
 .viz.instp .stage, .viz.square.instp .stage { aspect-ratio: auto; max-height: none !important; overflow: visible; display: block; padding: 46px clamp(16px, 2.6vw, 30px) clamp(18px, 2.6vw, 26px); touch-action: auto; }
 .viz.instp .stage > .caption { display: none; }
