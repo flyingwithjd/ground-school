@@ -1478,3 +1478,8 @@ a.tool-row > span:first-child { min-width: 0; }
 @media (max-width:700px){ .viz.ap3d.slfirst > .ctrl:not(.ctrl-live) .ctrl-row > .chips{display:flex}
   .viz.ap3d.slfirst > .ctrl:not(.ctrl-live) .ctrl-row{align-items:flex-start}
   .viz.ap3d.slfirst > .ctrl:not(.ctrl-live) .ctrl-row > .ctrl-lab{align-self:flex-start;line-height:31px} }
+/* Quiz sessions inside a lesson (Wrap-up, Quick check, All questions): the step's eyebrow and big heading are removed once the
+   session starts, and the session bar carries only "Answered x / N" (left) and "End session" (right). */
+.quiz-in-lesson { margin-top: 22px; }
+.quiz .qhead.in-lesson { margin-bottom: 14px; }
+@media (max-width: 760px) { .quiz-in-lesson { margin-top: 16px; } .quiz .qhead.in-lesson { margin-bottom: 12px; } }

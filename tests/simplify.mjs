@@ -72,9 +72,9 @@ const BAN = /study plan|test date|minutes a day|min a day|daily goal|goal settin
   const geo = await pg.evaluate(() => { const e = document.querySelector(".qend").getBoundingClientRect(); const nx = [...document.querySelectorAll("button")].find((x) => /Next/.test(x.textContent) && x.offsetParent); const n = nx && nx.getBoundingClientRect(); return { end: [e.left, e.top, e.right, e.bottom], next: n ? [n.left, n.top, n.right, n.bottom] : null, label: document.querySelector(".qend").textContent }; });
   ok(!!geo.next && Math.abs(geo.next[1] - geo.end[1]) > 120, `End session is well away from Next (${Math.round(Math.abs(geo.next[1] - geo.end[1]))}px apart)`);
   if (shots) await pg.screenshot({ path: shots + "/session.png" });
-  const w0 = await pg.evaluate(() => document.querySelector(".qend").getBoundingClientRect().width), l0 = await pg.evaluate(() => document.querySelector(".qhead .qright .label").getBoundingClientRect().left);
+  const w0 = await pg.evaluate(() => document.querySelector(".qend").getBoundingClientRect().width), l0 = await pg.evaluate(() => [...document.querySelectorAll(".qhead .label")].find((e) => /^Answered/.test(e.textContent.trim())).getBoundingClientRect().left);
   await pg.locator(".qend").click(); await pg.waitForTimeout(250); ok(await pg.locator(".qtext").count() === 1, "one tap on End session does not end it");
-  const l1 = await pg.evaluate(() => document.querySelector(".qhead .qright .label").getBoundingClientRect().left); ok(Math.abs(l1 - l0) < 1, "count label does not move when End session asks for a second tap");
+  const l1 = await pg.evaluate(() => [...document.querySelectorAll(".qhead .label")].find((e) => /^Answered/.test(e.textContent.trim())).getBoundingClientRect().left); ok(Math.abs(l1 - l0) < 1, "count label does not move when End session asks for a second tap");
   await pg.locator(".qend").click(); await pg.waitForTimeout(800); ok(await pg.locator(".qtext").count() === 0, "second tap ends the session");
   // pre-solo test Done (same-route exit)
   ok(!errs.length, "no page errors (progress) " + errs.join("|")); await ctx.close(); }

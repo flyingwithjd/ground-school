@@ -13,7 +13,7 @@ const V = async () => pg.evaluate(() => document.querySelector('meta[name="build
 const cur = async () => pg.evaluate(async (v) => { const d = await import(`/data/index.js?v=${v}`); const m = await import(`/js/core/srs.js?v=${v}`);
   const txt = document.querySelector(".qtext").innerText.trim(); const strip = (s) => { const e = document.createElement("div"); e.innerHTML = s.replace(/\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g, "$1"); return e.innerText.trim(); };
   const q = Object.values(d.QUESTIONS).find((x) => strip(x.q) === txt);
-  return q ? { id: q.id, right: q.c ? strip(q.c[q.a]) : null, type: q.type || "mc", badge: !!document.querySelector(".blind-tag"), counter: document.querySelector(".qhead .qright .label").textContent } : null; }, await V());
+  return q ? { id: q.id, right: q.c ? strip(q.c[q.a]) : null, type: q.type || "mc", badge: !!document.querySelector(".blind-tag"), counter: [...document.querySelectorAll(".qhead .label")].find((e) => /^Answered/.test(e.textContent.trim())).textContent } : null; }, await V());
 const answer = async (miss, conf = 2) => { const c = await cur(); if (!c) return null;
   if (c.type === "mc") { const ch = pg.locator(".choice:not([disabled])"); const n = await ch.count(); let pick = 0;
     for (let k = 0; k < n; k++) { const t = (await ch.nth(k).innerText()).replace(/^[A-G]\s*/, "").trim(); if ((t === c.right) !== miss) { pick = k; break; } }

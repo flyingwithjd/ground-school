@@ -1,18 +1,45 @@
 // The practice engine UI: multiple choice and ordered sequences, each followed by a one-tap confidence rating; learn/review/exam modes.
-import { h, esc, shuffle, fmtDue, toast } from "../core/util.js?v=cffbc272e1";
-import { review, get, CONF, isBlind, MISS_DELAY } from "../core/srs.js?v=cffbc272e1";
-import { nextDue, buildQueue, nextChunk, onlyReached } from "../core/progress.js?v=cffbc272e1";
-import { S, save } from "../core/store.js?v=cffbc272e1";
-import { item } from "../../data/index.js?v=cffbc272e1";
-import { TOPICS, LESSONS } from "../../data/index.js?v=cffbc272e1";
-import { rich, autoTerms } from "../core/rich.js?v=cffbc272e1";
-import { figViewer } from "./figview.js?v=cffbc272e1";
+import { h, esc, shuffle, fmtDue, toast } from "../core/util.js?v=954fdce24d";
+import { review, get, CONF, isBlind, MISS_DELAY } from "../core/srs.js?v=954fdce24d";
+import { nextDue, buildQueue, nextChunk, onlyReached } from "../core/progress.js?v=954fdce24d";
+import { S, save } from "../core/store.js?v=954fdce24d";
+import { item } from "../../data/index.js?v=954fdce24d";
+import { TOPICS, LESSONS } from "../../data/index.js?v=954fdce24d";
+import { rich, autoTerms } from "../core/rich.js?v=954fdce24d";
+import { figViewer } from "./figview.js?v=954fdce24d";
 const KEYS = "ABCDEFG";
+// Keep the next action in view. After a choice is picked, the "How sure are you?" chips; after the confidence tap, the
+// feedback and its Next / Finish button. On phones and iPad (up to 760 px) the bottom nav is fixed over the page, so the
+// browser's own scrollIntoView can leave the button behind it. This scrolls the page only when the target is not already
+// fully inside the clear area between the sticky top bar and the bottom nav (with ~20 px to spare).
+const scrollBehavior = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
+function clearBand() {
+  let top = 0, bottom = innerHeight;
+  const hd = document.querySelector("header.top, .top"); if (hd && ["sticky", "fixed"].includes(getComputedStyle(hd).position)) top = Math.max(top, hd.getBoundingClientRect().bottom);
+  const nav = document.querySelector(".nav"); if (nav && getComputedStyle(nav).position === "fixed") { const r = nav.getBoundingClientRect(); if (r.height > 0 && r.top < bottom) bottom = r.top; }
+  return { top, bottom };
+}
+const PAD = 20;
+function revealBelow(target) {
+  if (!target || !target.isConnected) return;
+  const { top, bottom } = clearBand(); const t = target.getBoundingClientRect();
+  if (t.bottom <= bottom - PAD && t.top >= top) return;   // already fully visible above the bottom nav
+  const delta = t.bottom - (bottom - PAD);   // the action (chips or Next / Finish) always ends up clear of the bottom nav
+  if (delta <= 1) return;
+  window.scrollBy({ top: delta, left: 0, behavior: scrollBehavior() });
+}
+// A new question: if its top (from the "Answered x / N" line down to the stem) is above the clear area, bring it back.
+function revealTop(el) {
+  if (!el || !el.isConnected) return;
+  const { top } = clearBand(); const r = el.getBoundingClientRect(); const want = top + 12;
+  if (r.top >= want) return;
+  window.scrollBy({ top: r.top - want, left: 0, behavior: scrollBehavior() });
+}
 // Each question is asked at most once per sitting (`seen` is shared by chained "Keep going" sessions). A miss is never
 // re-asked in the same session: it is scheduled 12 hours out and opens a blind spot that comes back in later sessions.
 // more(seen) -> next ids for "Keep going"; all = { label, start() } for the go-through-everything path; count = { base, total } fixes the counter.
 export function session(host, opts) {
-  const { queue, extra = [], mode = "review", title = "Review", label = "", onExit, onFinish, minutes = 0, passMark = 0.7, intro = "", check = false, all = null, count = null, onAnswer = null } = opts;
+  const { queue, extra = [], mode = "review", title = "Review", label = "", onExit, onFinish, minutes = 0, passMark = 0.7, intro = "", check = false, all = null, count = null, onAnswer = null, inLesson = false } = opts;
   const seen = opts.seen || new Set(); const more = opts.more || (extra.length ? (ex) => extra.filter((id) => !ex.has(id)).slice(0, 10) : null);
   const exam = mode === "exam"; let i = 0; const q = [...new Set(queue)].filter((id) => !seen.has(id)); const results = []; let t0 = Date.now(), timerI = null;
   const base = count ? count.base : 0, total = count ? count.total : q.length;
@@ -21,7 +48,9 @@ export function session(host, opts) {
   // "End session" lives in the top corner, far from Next, and asks for a second tap, so it can't end a session by accident.
   const endBtn = h("button", { class: "qend", type: "button" }, exam ? "Stop and grade" : "End session"); let endT = 0;
   endBtn.onclick = () => { if (endBtn.dataset.sure) { clearTimeout(endT); finish(); return; } endBtn.dataset.sure = "1"; endBtn.textContent = "Tap again"; endT = setTimeout(() => { delete endBtn.dataset.sure; endBtn.textContent = exam ? "Stop and grade" : "End session"; }, 3000); };
-  top.append(lab, h("span", { class: "qright" }, right, endBtn));
+  // Inside a lesson the progress header above already names the step ("28 / 28 | Wrap-up"), so the session bar drops its
+  // repeated "GL2" / "GL2 · Wrap-up" label: "Answered x / N" moves to the left, "End session" stays on the right.
+  if (inLesson && !exam) { lab.remove(); top.classList.add("in-lesson"); top.append(right, h("span", { class: "qright" }, endBtn)); } else top.append(lab, h("span", { class: "qright" }, right, endBtn));
   const bar = h("div", { class: "progress-line" }, h("i", { style: "width:0" })); const body = h("div"); wrap.append(top, bar, body);
   if (exam && minutes) { timerI = setInterval(() => { const left = minutes * 60e3 - (Date.now() - t0); if (left <= 0) { clearInterval(timerI); toast("Time. Grading what you finished."); finish(); return; } const m = Math.floor(left / 6e4), s = Math.floor((left % 6e4) / 1e3); right.textContent = `${m}:${String(s).padStart(2, "0")} left`; }, 500); }
   const keyH = (e) => { if (!body.isConnected) return document.removeEventListener("keydown", keyH); const n = KEYS.indexOf(e.key.toUpperCase()); const idx = /^[1-7]$/.test(e.key) ? +e.key - 1 : n; const ch = body.querySelectorAll(".choice:not([disabled])"); if (idx >= 0 && ch[idx] && !e.metaKey && !e.ctrlKey && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) { ch[idx].click(); } else if (e.key === "Enter") { const b = body.querySelector("[data-primary]:not([disabled])"); if (b && document.activeElement.tagName !== "BUTTON") { e.preventDefault(); b.click(); } } };
@@ -29,9 +58,9 @@ export function session(host, opts) {
   const destroy = () => { clearInterval(timerI); document.removeEventListener("keydown", keyH); };
   function progress() { const done = Math.min(total, base + i); bar.firstChild.style.width = `${(done / Math.max(1, total)) * 100}%`; if (!exam) right.textContent = `Answered ${done} / ${total}`; }
   function next() { i++; if (i >= q.length) return finish(); show(); }
-  function show() { progress(); body.innerHTML = ""; const it = item(q[i]); if (!it) return next(); const topic = TOPICS[it.t];
-    const lb = h("div", { class: "label mb qlab" }, h("span", {}, [topic ? topic.title : "", it.lesson && LESSONS[it.lesson] ? " · " + LESSONS[it.lesson].code : ""].join("")));
-    if (!exam && isBlind(it.id)) lb.append(h("span", { class: "tag acc blind-tag" }, "Blind spot")); body.append(lb);
+  function show() { progress(); const fresh = i > 0 && body.childElementCount > 0; body.innerHTML = ""; const it = item(q[i]); if (!it) return next(); const topic = TOPICS[it.t];
+    const lb = h("div", { class: "label mb qlab" }, h("span", {}, [topic ? topic.title : "", it.lesson && LESSONS[it.lesson] && !inLesson ? " · " + LESSONS[it.lesson].code : ""].join("")));
+    if (!exam && isBlind(it.id)) lb.append(h("span", { class: "tag acc blind-tag" }, "Blind spot")); body.append(lb); if (fresh) requestAnimationFrame(() => revealTop(top));
     if (it.type === "order") return order(it); return mc(it); }
   // An answer to a question that is not due yet counts as practice ahead: it never stretches the schedule (misses always count).
   function record(it, ok, conf, quality, pick) { const before = get(it.id); const now = Date.now(); const src = !exam && before && before.n && before.due > now ? "ahead" : mode;
@@ -39,13 +68,13 @@ export function session(host, opts) {
   function scheduleNote(r, ok, guessed) { const again = `You'll see this again ${fmtDue(r.due)}.`; return !ok ? `Missed, so it's a blind spot. ${again}` : guessed ? `A lucky guess still gets another look. ${again}` : again; }
   function verdict(it, ok, r, extraHtml = "", guessed = false) { if (exam) return next();
     const v = h("div", { class: "verdict", "aria-live": "polite" }); v.innerHTML = `<div class="big">${ok ? "Correct." : "Not quite."}</div>${extraHtml}<div class="prose"><p>${rich(it.why || "")}</p>${it.src ? `<p class="src">${esc(it.src)}</p>` : ""}</div><p class="label">${esc(scheduleNote(r, ok, guessed))}</p>`; autoTerms(v.querySelector(".prose"));
-    const nb = h("button", { class: "btn pri arrow", "data-primary": "", type: "button" }, i + 1 >= q.length ? "Finish" : "Next"); nb.onclick = next; v.append(h("div", { class: "btns mt" }, nb)); body.append(v); nb.focus({ preventScroll: true }); v.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
+    const nb = h("button", { class: "btn pri arrow", "data-primary": "", type: "button" }, i + 1 >= q.length ? "Finish" : "Next"); nb.onclick = next; v.append(h("div", { class: "btns mt" }, nb)); body.append(v); nb.focus({ preventScroll: true }); requestAnimationFrame(() => revealBelow(nb.parentElement)); }
   function mc(it) {
     body.append(h("p", { class: "qtext" })); body.lastChild.innerHTML = rich(it.q);
     if (it.img) { const f = h("div", { class: "mb" }); f.innerHTML = it.img; body.append(f); }
     if (it.fig) body.append(figViewer(it.fig, { compact: true }));   // FAA-CT-8080-2H figure(s), zoomable
     const order = shuffle(it.c.map((_, k) => k)); let sel = null; const list = h("div", { class: "choices", role: "radiogroup" });
-    const btns = order.map((k, n) => { const b = h("button", { class: "choice", type: "button", role: "radio", "aria-checked": "false" }, h("span", { class: "k" }, KEYS[n]), h("span", {})); b.lastChild.innerHTML = rich(it.c[k]); b.onclick = (e) => { if (e.target.closest(".gl")) return; sel = k; btns.forEach((x) => { x.classList.toggle("sel", x === b); x.setAttribute("aria-checked", x === b); }); confBox.hidden = false; check.disabled = false; }; list.append(b); return b; });
+    const btns = order.map((k, n) => { const b = h("button", { class: "choice", type: "button", role: "radio", "aria-checked": "false" }, h("span", { class: "k" }, KEYS[n]), h("span", {})); b.lastChild.innerHTML = rich(it.c[k]); b.onclick = (e) => { if (e.target.closest(".gl")) return; sel = k; btns.forEach((x) => { x.classList.toggle("sel", x === b); x.setAttribute("aria-checked", x === b); }); const wasHidden = confBox.hidden; confBox.hidden = false; check.disabled = false; if (wasHidden) requestAnimationFrame(() => revealBelow(confBox)); }; list.append(b); return b; });
     body.append(list);
     const useConf = true;   // confidence is asked on every answer, timed checks included (no feedback there until the end)
     const confBox = h("div", { class: "conf", hidden: true }); const check = h("button", { class: "btn pri", type: "button", "data-primary": "", disabled: true }, exam ? "Next" : "Check");
@@ -108,14 +137,14 @@ export function session(host, opts) {
 // lessons; "Keep going" adds 10 more at a time; "All N questions" walks the whole set in order and remembers its place
 // (S().qa[key] = next position, an additive field inside ppg.v1).
 export function allLabel(key, n) { const at = (S().qa || {})[key] || 0; return at > 0 && at < n ? `All questions · ${at} / ${n}` : `All ${n} questions`; }
-export function practiceSet(host, { ids, key, title, label, onExit, all = false, blindMax = 3 }) {
+export function practiceSet(host, { ids, key, title, label, onExit, all = false, blindMax = 3, inLesson = false }) {
   ids = onlyReached(ids.filter((id) => item(id)));   // only pages the learner has opened
   const allPath = { get label() { return allLabel(key, ids.length); }, start: () => runAll() };
   if (all) return runAll();
   const seen = new Set(); let { queue } = buildQueue(ids, { max: 20, blindMax });
   if (!queue.length) queue = nextChunk(ids, seen, 10);   // nothing due or new: go straight to the next 10 (practice ahead)
-  return session(host, { queue, seen, mode: "learn", title, label, onExit, more: (ex) => nextChunk(ids, ex, 10), all: allPath });
+  return session(host, { queue, seen, mode: "learn", title, label, onExit, more: (ex) => nextChunk(ids, ex, 10), all: allPath, inLesson });
   function runAll() { const qa = (S().qa ||= {}); if (!(qa[key] < ids.length)) qa[key] = 0; const seen = new Set(); const from = qa[key];
-    return session(host, { queue: ids.slice(from, from + 10), mode: "learn", title, label, onExit, seen, count: { base: from, total: ids.length },
+    return session(host, { queue: ids.slice(from, from + 10), mode: "learn", title, label, onExit, seen, count: { base: from, total: ids.length }, inLesson,
       onAnswer: (id) => { qa[key] = Math.max(qa[key] || 0, ids.indexOf(id) + 1); save(); }, more: () => ids.slice(qa[key], qa[key] + 10), all: null, finishedAll: () => qa[key] >= ids.length }); }
 }
