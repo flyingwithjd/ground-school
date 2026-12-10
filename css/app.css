@@ -1474,3 +1474,7 @@ a.tool-row > span:first-child { min-width: 0; }
 .prog-foot { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 12px 18px 14px; border-top: 1px solid var(--line); }
 .prog-foot[hidden] { display: none; }
 @media (max-width: 600px) { .prog { margin-top: 18px; } }
+/* autopilot (ap3d): keep the DRILL chips in their own column on phones, so the numbered drill steps wrap under the buttons, not under the DRILL label */
+@media (max-width:700px){ .viz.ap3d.slfirst > .ctrl:not(.ctrl-live) .ctrl-row > .chips{display:flex}
+  .viz.ap3d.slfirst > .ctrl:not(.ctrl-live) .ctrl-row{align-items:flex-start}
+  .viz.ap3d.slfirst > .ctrl:not(.ctrl-live) .ctrl-row > .ctrl-lab{align-self:flex-start;line-height:31px} }

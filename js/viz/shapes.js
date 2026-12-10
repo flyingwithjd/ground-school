@@ -1,6 +1,6 @@
 // Shared low-detail wireframe silhouettes (generic high-wing trainer, not traced from any drawing).
-import { s } from "../core/util.js?v=e4a76b63b2";
-import { FAINT2 } from "./base.js?v=e4a76b63b2";
+import { s } from "../core/util.js?v=828dc059ff";
+import { FAINT2 } from "./base.js?v=828dc059ff";
 // Side view, nose left. Origin near the CG; length ~600 units.
 export function sidePlane(parent, { stroke = FAINT2, w = 2, prop = true } = {}) {
   const g = s("g", { fill: "none", stroke, "stroke-width": w, "stroke-linejoin": "round", "stroke-linecap": "round" }, parent);

@@ -9,10 +9,10 @@
 // airplane master also remove autopilot power. Default modes on engage (roll and pitch hold) follow the GFC 700; the
 // sped-up time, turn rate and climb rate shown here are illustrative.
 // The servos lit here are the generic idea (roll servo -> ailerons, pitch servo -> elevator, trim servo -> trim tab).
-import { frame, chips, row } from "./base.js?v=e4a76b63b2";
-import { h } from "../core/util.js?v=e4a76b63b2";
-import { planeStage } from "./planestage.js?v=e4a76b63b2";
-import { tags3d } from "./tags3d.js?v=e4a76b63b2";
+import { frame, chips, row } from "./base.js?v=828dc059ff";
+import { h } from "../core/util.js?v=828dc059ff";
+import { planeStage } from "./planestage.js?v=828dc059ff";
+import { tags3d } from "./tags3d.js?v=828dc059ff";
 const tw = (v, t, s) => (Math.abs(t - v) <= s ? t : v + Math.sign(t - v) * s);
 const STEPS = [["grasp", "1 · Grasp wheel"], ["disc", "2 · Hold A/P DISC"], ["trim", "3 · Trim by hand"], ["cb", "4 · Pull AP breaker"], ["rel", "5 · Release DISC"]];
 const SAY = {
@@ -20,7 +20,7 @@ const SAY = {
   disc: ["Disconnect held", "Holding the disconnect stops the trim motor. Now retrim by hand to take the pressure off the wheel."],
   trim: ["Retrimmed", "The nose is back where you want it. Pull the autopilot circuit breaker so the trim can't run again."],
   cb: ["Breaker out", "The autopilot and its electric trim have no power now. You can let go of the disconnect button."],
-  rel: ["Recovered", "Hand-fly from here. Don't re-engage the autopilot until the malfunction has been found and fixed."],
+  rel: ["Recovered", "Hand-fly from here. Don't re-engage the autopilot until the malfunction has been found and fixed. Tap Reset demo to put the breaker back in and try again."],
 };
 export function mount(host) {
   let axes = 2, ap = false, lat = "ROL", vert = "PIT", hdg = 90, bank = 0, alt = 5500, sel = 6500, pitch = 0, run = false, step = 0, cb = true, msg = null, flash = 0;
@@ -37,7 +37,12 @@ export function mount(host) {
   const r2 = row(F.ctrl, "Drill"); const g2 = h("div", { class: "chips", role: "group", "aria-label": "Runaway trim drill" }); r2.append(g2);
   const rb = h("button", { class: "chip", type: "button" }, "Runaway trim"); g2.append(rb);
   const SB = STEPS.map(([k, t], i) => { const b = h("button", { class: "chip", type: "button" }, t); g2.append(b); b.addEventListener("click", () => doStep(i)); return b; });
+  // Reset is always in the DRILL row (greyed while power is normal) so nothing in the row moves when it becomes available.
+  const rs = h("button", { class: "chip", type: "button", "aria-label": "Reset demo: put the autopilot breaker back in (on the ground)" }, "Reset demo"); g2.insertBefore(rs, SB[0]);
   rb.addEventListener("click", () => { if (!cb) cb = true; ap = true; run = true; step = 0; msg = ["Runaway trim", "The nose is pitching down and the trim wheel is spinning by itself. Start the memory items now."]; upd(); });
+  rs.addEventListener("click", () => { if (cb || run) return;
+    cb = true; ap = false; step = 0; flash = 0; pitch = 0; bank = 0; hdg = 90; alt = 5500; lat = "ROL"; vert = axes === 2 ? "PIT" : "—";
+    msg = ["Demo reset", "Back on the ground: the autopilot breaker is in again, so you can press AP to engage. In a real airplane, leave a pulled autopilot breaker out until maintenance has checked it."]; upd(); });
   function press(k) { if (run) return; msg = null;
     if (k === "AP") { if (!cb) { msg = ["No power", "The autopilot breaker is out. It stays out until the malfunction is fixed on the ground."]; } else { ap = !ap; if (ap) { lat = "ROL"; vert = axes === 2 ? "PIT" : "—"; } else flash = 2; } }
     else if (!ap) msg = ["Autopilot off", "Engage AP first. Without it, the mode keys only arm the flight director on many systems."];
@@ -91,7 +96,7 @@ export function mount(host) {
       b.hidden = !visible; b.disabled = !(run && i === step && step < STEPS.length);
       b.classList.toggle("on", run && i < step); b.classList.toggle("pri", run && i === step && step < STEPS.length);
     });
-    rb.disabled = run; S.kick(); }
+    rb.disabled = run; const canReset = !cb && !run; rs.disabled = !canReset; rs.classList.toggle("pri", canReset); S.kick(); }
   F.explain(`<p>A generic panel; your airplane's autopilot supplement has the real buttons and limits. Blue shows which surfaces the autopilot's servos are moving. Time is sped up. <span class="src">PHAK 6 · C172S POH 3, 9</span></p>`);
   upd();
   return { destroy() { S.destroy(); F.destroy(); } };
