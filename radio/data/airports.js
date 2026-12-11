@@ -87,6 +87,15 @@ export const AIRPORTS = {
       { type: "hangar", x: -122, z: 124, w: 34, d: 20, h: 10 },
       { type: "windsock", x: -42, z: -102 },
     ],
+    // 3D sky traffic pattern corridor for Right Traffic Runway 27
+    patternLoop: [
+      { x: 205, y: 12, z: -55 },
+      { x: -235, y: 42, z: -55 },
+      { x: -235, y: 60, z: -185 },
+      { x: 265, y: 60, z: -185 },
+      { x: 275, y: 38, z: -55 },
+      { x: 205, y: 12, z: -55 },
+    ],
     // Navigation & taxi graph nodes (ground + airborne pattern waypoints)
     // heading in degrees: 0=North(-Z), 90=East(+X), 180=South(+Z), 270=West(-X)
     nodes: {
@@ -107,17 +116,17 @@ export const AIRPORTS = {
       clear_c:    { x: -85,  y: 0, z: -18, hdg: 180, area: "Clear of Runway 27 on Charlie", ground: true },
       hs_b_wrong: { x: 110,  y: 0, z: -22, hdg: 0,   area: "Taxiway B Hold Short (Wrong Turn)", ground: true },
       // Airborne nodes (Right traffic for Rwy 27 is north of the runway, -Z)
-      upwind_27:  { x: -240, y: 38, z: -55,  hdg: 270, area: "Upwind — Runway 27", ground: false },
-      dep_west:   { x: -340, y: 65, z: -55,  hdg: 270, area: "Departing Westbound", ground: false },
-      crosswind:  { x: -220, y: 58, z: -165, hdg: 0,   area: "Right Crosswind — Runway 27", ground: false },
-      inbound_e:  { x: 340,  y: 78, z: -215, hdg: 260, area: "10 Miles East — Inbound", ground: false },
-      dw_entry:   { x: 185,  y: 62, z: -185, hdg: 90,  area: "Entering Right Downwind — Rwy 27", ground: false },
-      dw_mid:     { x: 0,    y: 62, z: -185, hdg: 90,  area: "Midfield Right Downwind — Rwy 27", ground: false },
-      dw_ext:     { x: 260,  y: 62, z: -185, hdg: 90,  area: "Extended Right Downwind — Rwy 27", ground: false },
-      base_27:    { x: 280,  y: 42, z: -125, hdg: 180, area: "Right Base — Runway 27", ground: false },
-      final_27:   { x: 275,  y: 22, z: -55,  hdg: 270, area: "Final — Runway 27", ground: false },
-      short_fin:  { x: 245,  y: 10, z: -55,  hdg: 270, area: "Short Final — Runway 27", ground: false },
-      go_around:  { x: -120, y: 46, z: -68,  hdg: 270, area: "Go-Around Climb — Runway 27", ground: false },
+      upwind_27:  { x: -240, y: 38, z: -55,  hdg: 270, altFt: 1450, area: "Upwind — Runway 27", ground: false },
+      dep_west:   { x: -340, y: 65, z: -55,  hdg: 270, altFt: 2400, area: "Departing Westbound", ground: false },
+      crosswind:  { x: -220, y: 58, z: -165, hdg: 0,   altFt: 1840, area: "Right Crosswind — Runway 27", ground: false },
+      inbound_e:  { x: 355,  y: 84, z: -225, hdg: 248, altFt: 3500, area: "10 Miles East — Inbound", ground: false },
+      dw_entry:   { x: 185,  y: 62, z: -185, hdg: 90,  altFt: 1840, area: "Entering Right Downwind — Rwy 27", ground: false },
+      dw_mid:     { x: 0,    y: 62, z: -185, hdg: 90,  altFt: 1840, area: "Midfield Right Downwind — Rwy 27", ground: false },
+      dw_ext:     { x: 260,  y: 62, z: -185, hdg: 90,  altFt: 1840, area: "Extended Right Downwind — Rwy 27", ground: false },
+      base_27:    { x: 280,  y: 42, z: -125, hdg: 180, altFt: 1540, area: "Right Base — Runway 27", ground: false },
+      final_27:   { x: 275,  y: 22, z: -55,  hdg: 270, altFt: 1240, area: "Final — Runway 27", ground: false },
+      short_fin:  { x: 245,  y: 10, z: -55,  hdg: 270, altFt: 1020, area: "Short Final — Runway 27", ground: false },
+      go_around:  { x: -120, y: 46, z: -68,  hdg: 270, altFt: 1550, area: "Go-Around Climb — Runway 27", ground: false },
     },
   },
 
@@ -139,14 +148,13 @@ export const AIRPORTS = {
     runways: [
       {
         id: "32-14",
-        ends: ["14", "32"], // NW end = 14, SE end = 32 (drawn horizontally on screen rotated gently for clean legibility)
-        x1: -200, z1: -35,  // NW threshold (Rwy 14)
-        x2: 200, z2: -35,   // SE threshold (Rwy 32)
+        ends: ["14", "32"],
+        x1: -200, z1: -35,
+        x2: 200, z2: -35,
         width: 22,
       },
     ],
     taxiways: [
-      // Partial parallel Taxiway A on the south/west side
       { id: "A", segments: [[-80, 32, 185, 32]], width: 11 },
       { id: "A_SE", label: "A", segments: [[185, 32, 185, -35]], width: 11 },
       { id: "A_MID", label: "A", segments: [[-35, 32, -35, -35]], width: 11 },
@@ -173,6 +181,15 @@ export const AIRPORTS = {
       { type: "segcircle", x: 35, z: 82 },
       { type: "windsock", x: 35, z: 82 },
     ],
+    // 3D sky traffic pattern corridor for Left Traffic Runway 32
+    patternLoop: [
+      { x: 185, y: 12, z: -35 },
+      { x: -220, y: 42, z: -35 },
+      { x: -210, y: 60, z: 120 },
+      { x: 255, y: 60, z: 120 },
+      { x: 255, y: 36, z: -35 },
+      { x: 185, y: 12, z: -35 },
+    ],
     // Left traffic for Rwy 32 (heading ~270 on screen = towards -X, so left downwind is south/+Z)
     nodes: {
       ramp:       { x: -70,  y: 0,  z: 96,  hdg: 0,   area: "Cedar Creek Tiedown Ramp", ground: true },
@@ -186,16 +203,16 @@ export const AIRPORTS = {
       rwy_32_ex:  { x: -35,  y: 0,  z: -35, hdg: 180, area: "Exiting Runway 32 at Midfield", ground: true, onRunway: "32" },
       clear_mid:  { x: -35,  y: 0,  z: 4,   hdg: 180, area: "Clear of Runway 32 on Alpha", ground: true },
       // Airborne nodes (Left traffic for Rwy 32: upwind -X, left crosswind +Z, left downwind +X at +Z, left base -Z, final -X)
-      upwind_32:  { x: -225, y: 38, z: -35, hdg: 270, area: "Upwind — Runway 32", ground: false },
-      cross_32:   { x: -200, y: 58, z: 90,  hdg: 180, area: "Left Crosswind — Runway 32", ground: false },
-      dep_sw:     { x: -270, y: 72, z: 165, hdg: 215, area: "Departing Pattern Southwest", ground: false },
-      inbound_s:  { x: -90,  y: 78, z: 245, hdg: 45,  area: "10 Miles South — Inbound", ground: false },
-      entry_45:   { x: -50,  y: 62, z: 175, hdg: 45,  area: "45° Entry to Left Downwind — Rwy 32", ground: false },
-      dw_32:      { x: 25,   y: 62, z: 120, hdg: 90,  area: "Left Downwind — Runway 32", ground: false },
-      dw_32_ext:  { x: 195,  y: 62, z: 120, hdg: 90,  area: "Extended Left Downwind — Rwy 32", ground: false },
-      base_32:    { x: 255,  y: 42, z: 45,  hdg: 0,   area: "Left Base — Runway 32", ground: false },
-      final_32:   { x: 255,  y: 22, z: -35, hdg: 270, area: "Final — Runway 32", ground: false },
-      short_fin:  { x: 225,  y: 10, z: -35, hdg: 270, area: "Short Final — Runway 32", ground: false },
+      upwind_32:  { x: -225, y: 38, z: -35, hdg: 270, altFt: 1750, area: "Upwind — Runway 32", ground: false },
+      cross_32:   { x: -200, y: 58, z: 90,  hdg: 180, altFt: 2120, area: "Left Crosswind — Runway 32", ground: false },
+      dep_sw:     { x: -270, y: 72, z: 165, hdg: 215, altFt: 2600, area: "Departing Pattern Southwest", ground: false },
+      inbound_s:  { x: -115, y: 84, z: 290, hdg: 24,  altFt: 3000, area: "10 Miles South — Inbound", ground: false },
+      entry_45:   { x: -50,  y: 62, z: 185, hdg: 45,  altFt: 2120, area: "45° Entry to Left Downwind — Rwy 32", ground: false },
+      dw_32:      { x: 25,   y: 62, z: 120, hdg: 90,  altFt: 2120, area: "Left Downwind — Runway 32", ground: false },
+      dw_32_ext:  { x: 195,  y: 62, z: 120, hdg: 90,  altFt: 2120, area: "Extended Left Downwind — Rwy 32", ground: false },
+      base_32:    { x: 255,  y: 42, z: 45,  hdg: 0,   altFt: 1820, area: "Left Base — Runway 32", ground: false },
+      final_32:   { x: 255,  y: 22, z: -35, hdg: 270, altFt: 1520, area: "Final — Runway 32", ground: false },
+      short_fin:  { x: 225,  y: 10, z: -35, hdg: 270, altFt: 1280, area: "Short Final — Runway 32", ground: false },
     },
   },
 };

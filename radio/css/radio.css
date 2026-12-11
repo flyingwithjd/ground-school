@@ -1021,6 +1021,85 @@
 }
 .rd-tips-list li { margin: 6px 0; }
 
+/* Random Flight Generator card */
+.rd-gen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  padding: clamp(18px, 2.6vw, 26px);
+  border-radius: 18px;
+  border: 1px solid rgba(59, 130, 246, 0.45);
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.11), rgba(16, 17, 20, 0.96) 60%);
+  margin-bottom: 28px;
+}
+.rd-gen-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 52ch;
+}
+.rd-gen-copy h3 { font-size: clamp(19px, 2vw, 23px); }
+.rd-gen-copy p { margin: 0; font-size: 14.5px; color: var(--ink2); line-height: 1.5; }
+.rd-gen-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.rd-gen-acts .btn { min-height: 44px; padding: 0 18px; font-size: 14.5px; }
+
+/* Voice picker row */
+.rd-voice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.rd-voice-select {
+  flex: 1 1 180px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line2);
+  background: var(--panel);
+  font: 500 13.5px/1 var(--sans);
+  color: var(--ink);
+}
+.rd-voice-select:focus { border-color: var(--acc); outline: none; }
+
+/* Element-by-element radio evaluation checklist pills */
+.rd-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.rd-chk {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  font: 500 11.5px/1.25 var(--mono);
+  letter-spacing: 0.05em;
+  border: 1px solid var(--line2);
+}
+.rd-chk.ok {
+  color: #bbf7d0;
+  border-color: rgba(34, 197, 94, 0.45);
+  background: rgba(34, 197, 94, 0.1);
+}
+.rd-chk.miss {
+  color: #fecaca;
+  border-color: rgba(239, 68, 68, 0.55);
+  background: rgba(239, 68, 68, 0.12);
+}
+
 .rd-nav-short { display: none; }
 
 /* Phone polish */

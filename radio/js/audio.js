@@ -1,7 +1,31 @@
-// VHF Radio Audio Engine for Squawk School Radio Trainer.
-// Combines Web Audio API radio effects (PTT mic clicks, bandpass static bed, squelch tails, alerts)
-// with browser speechSynthesis. Designed with a clean speak({ text, role, audioUrl }) interface
-// so pre-recorded or AI-generated ATC audio clips can drop right in later without touching mission code.
+// VHF Radio Audio Engine for Squawk School Radio Trainer (v2 — Natural Multi-Voice).
+// Ranks browser voices to prefer Neural / Natural / Premium / Enhanced / Google / Apple Siri voices
+// and filters out robotic/novelty legacy voices. Spreads distinct voices across ATIS, Ground, Tower,
+// and multiple pattern traffic pilots (traffic1 / traffic2 / traffic3).
+// Still keeps the clean speak({ text, role, audioUrl }) hook for future AI-generated audio clips.
+
+const ROBOTIC_BLACKLIST =
+  /\b(albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|eddy|flo|fred|good news|grandma|grandpa|hysterical|jester|junior|kathy|organ|pipe|princess|ralph|reed|rocko|sandy|shelley|superstar|trinoids|whisper|wobble|zarvox|espeak)\b/i;
+
+const NATURAL_BONUS = /\b(natural|neural|premium|enhanced|siri|online|wavenet|studio)\b/i;
+const GOOGLE_BONUS = /\bgoogle\b/i;
+const GOOD_BUILTIN =
+  /\b(samantha|alex|ava|allison|aaron|nicky|evan|zoe|daniel|karen|moira|tessa|tom|serena|martha|arthur|aria|guy|jenny|christopher|steffan|eric|andrew|emma|brian|ryan|sonia|natasha)\b/i;
+
+function scoreVoice(v) {
+  const name = v.name || "";
+  if (ROBOTIC_BLACKLIST.test(name)) return -100;
+  let s = 0;
+  if (NATURAL_BONUS.test(name)) s += 110;
+  if (GOOGLE_BONUS.test(name)) s += 90;
+  if (GOOD_BUILTIN.test(name)) s += 55;
+  if (/^en[-_]US$/i.test(v.lang)) s += 25;
+  else if (/^en[-_](CA|GB|AU|IE)$/i.test(v.lang)) s += 14;
+  else if (/^en/i.test(v.lang)) s += 5;
+  // Slightly prefer remote/cloud neural voices when available
+  if (v.localService === false && (NATURAL_BONUS.test(name) || GOOGLE_BONUS.test(name))) s += 20;
+  return s;
+}
 
 export function createRadioAudio() {
   let ctx = null;
@@ -11,23 +35,32 @@ export function createRadioAudio() {
   let muted = false;
   let transmitting = false;
   let activeTimer = null;
-  let voices = [];
+  let rankedVoices = [];
+  let preferredVoiceName = "auto";
+  let onVoicesReadyCbs = [];
 
   const ROLE_PROFILES = {
-    atis:     { rateClean: 0.98, rateReal: 1.12, pitch: 0.92, staticVol: 0.045 },
-    awos:     { rateClean: 0.96, rateReal: 1.06, pitch: 0.88, staticVol: 0.05 },
-    ground:   { rateClean: 1.00, rateReal: 1.18, pitch: 0.96, staticVol: 0.036 },
-    tower:    { rateClean: 1.02, rateReal: 1.22, pitch: 1.04, staticVol: 0.038 },
-    traffic1: { rateClean: 1.00, rateReal: 1.14, pitch: 1.12, staticVol: 0.044 },
-    traffic2: { rateClean: 0.97, rateReal: 1.10, pitch: 0.86, staticVol: 0.048 },
+    atis:     { rateClean: 0.96, rateReal: 1.09, pitch: 0.95, staticVol: 0.042, slot: 0 },
+    awos:     { rateClean: 0.94, rateReal: 1.04, pitch: 0.91, staticVol: 0.046, slot: 0 },
+    ground:   { rateClean: 0.99, rateReal: 1.15, pitch: 0.98, staticVol: 0.032, slot: 1 },
+    tower:    { rateClean: 1.01, rateReal: 1.19, pitch: 1.03, staticVol: 0.034, slot: 2 },
+    traffic1: { rateClean: 0.99, rateReal: 1.12, pitch: 1.06, staticVol: 0.040, slot: 3 },
+    traffic2: { rateClean: 0.96, rateReal: 1.08, pitch: 0.92, staticVol: 0.043, slot: 4 },
+    traffic3: { rateClean: 1.02, rateReal: 1.14, pitch: 1.09, staticVol: 0.042, slot: 5 },
   };
 
   function loadVoices() {
     if (!("speechSynthesis" in window)) return;
-    const list = window.speechSynthesis.getVoices() || [];
-    if (list.length) {
-      voices = list.filter((v) => /^en/i.test(v.lang));
-    }
+    const raw = window.speechSynthesis.getVoices() || [];
+    if (!raw.length) return;
+    const en = raw.filter((v) => /^en/i.test(v.lang));
+    const scored = en
+      .map((v) => ({ v, score: scoreVoice(v) }))
+      .filter((x) => x.score > -50)
+      .sort((a, b) => b.score - a.score);
+    // Fallback to any English voice if all were filtered
+    rankedVoices = (scored.length ? scored.map((x) => x.v) : en);
+    onVoicesReadyCbs.forEach((cb) => { try { cb(rankedVoices); } catch (e) {} });
   }
   loadVoices();
   if ("speechSynthesis" in window && typeof window.speechSynthesis.addEventListener === "function") {
@@ -42,13 +75,10 @@ export function createRadioAudio() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     ctx = new AC();
-    // Pre-build 2 seconds of white noise buffer for VHF static & squelch tails
     const len = ctx.sampleRate * 2;
     noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
     const data = noiseBuf.getChannelData(0);
-    for (let i = 0; i < len; i++) {
-      data[i] = Math.random() * 2 - 1;
-    }
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
     return ctx;
   }
 
@@ -64,67 +94,51 @@ export function createRadioAudio() {
     return bp;
   }
 
-  // Crisp tactile PTT mic click
   function playKeyDown() {
     if (muted) return;
     const c = ensureCtx();
     if (!c || !noiseBuf) return;
     const now = c.currentTime;
-
     const src = c.createBufferSource();
     src.buffer = noiseBuf;
     const bp = makeBandpass(c, 1900, 2.2);
     const g = c.createGain();
     g.gain.setValueAtTime(0.18, now);
     g.gain.exponentialRampToValueAtTime(0.001, now + 0.028);
-
-    src.connect(bp);
-    bp.connect(g);
-    g.connect(c.destination);
+    src.connect(bp); bp.connect(g); g.connect(c.destination);
     src.start(now, Math.random() * 0.5, 0.035);
   }
 
-  // Classic VHF squelch tail on unkey
-  function playSquelchTail(level = 0.14) {
+  function playSquelchTail(level = 0.13) {
     if (muted) return;
     const c = ensureCtx();
     if (!c || !noiseBuf) return;
     const now = c.currentTime;
-
     const src = c.createBufferSource();
     src.buffer = noiseBuf;
     const bp = makeBandpass(c, 1550, 0.9);
     const g = c.createGain();
     g.gain.setValueAtTime(level, now);
     g.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
-
-    src.connect(bp);
-    bp.connect(g);
-    g.connect(c.destination);
+    src.connect(bp); bp.connect(g); g.connect(c.destination);
     src.start(now, Math.random() * 0.8, 0.11);
   }
 
-  function startStaticBed(vol = 0.036) {
+  function startStaticBed(vol = 0.034) {
     stopStaticBed();
     if (muted) return;
     const c = ensureCtx();
     if (!c || !noiseBuf) return;
     const now = c.currentTime;
-
     const src = c.createBufferSource();
     src.buffer = noiseBuf;
     src.loop = true;
-
-    const bp = makeBandpass(c, 1250, 0.75);
+    const bp = makeBandpass(c, 1250, 0.78);
     const g = c.createGain();
     g.gain.setValueAtTime(0.0001, now);
     g.gain.linearRampToValueAtTime(vol, now + 0.04);
-
-    src.connect(bp);
-    bp.connect(g);
-    g.connect(c.destination);
+    src.connect(bp); bp.connect(g); g.connect(c.destination);
     src.start(now);
-
     staticNode = src;
     staticGain = g;
   }
@@ -158,46 +172,40 @@ export function createRadioAudio() {
       g.gain.setValueAtTime(0.001, t0);
       g.gain.linearRampToValueAtTime(kind === "incursion" ? 0.09 : 0.06, t0 + 0.015);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.11);
-      osc.connect(g);
-      g.connect(c.destination);
-      osc.start(t0);
-      osc.stop(t0 + 0.12);
+      osc.connect(g); g.connect(c.destination);
+      osc.start(t0); osc.stop(t0 + 0.12);
     });
   }
 
   function pickVoice(role) {
-    if (!voices.length) loadVoices();
-    if (!voices.length) return null;
-    // Prefer US English voices when available, spread across roles so Ground/Tower/Traffic sound distinct
-    const us = voices.filter((v) => /en[-_]US/i.test(v.lang));
-    const pool = us.length ? us : voices;
-    const idxMap = { atis: 0, awos: 0, ground: 1, tower: 2, traffic1: 3, traffic2: 4 };
-    return pool[(idxMap[role] || 0) % pool.length];
+    if (!rankedVoices.length) loadVoices();
+    if (!rankedVoices.length) return null;
+
+    // If the user explicitly picked a voice for ATC, use it for ATC roles while still varying traffic roles!
+    if (preferredVoiceName && preferredVoiceName !== "auto") {
+      const chosen = rankedVoices.find((v) => v.name === preferredVoiceName);
+      if (chosen && !role.startsWith("traffic")) return chosen;
+    }
+
+    // Spread top-tier natural voices cleanly across ATIS, Ground, Tower, and 3 distinct traffic pilots
+    const topPool = rankedVoices.slice(0, Math.min(8, rankedVoices.length));
+    const prof = ROLE_PROFILES[role] || ROLE_PROFILES.ground;
+    return topPool[prof.slot % topPool.length];
   }
 
   function stop() {
-    if (activeTimer) {
-      clearTimeout(activeTimer);
-      activeTimer = null;
-    }
+    if (activeTimer) { clearTimeout(activeTimer); activeTimer = null; }
     stopStaticBed();
     transmitting = false;
     if ("speechSynthesis" in window) {
-      try {
-        window.speechSynthesis.cancel();
-      } catch (e) {}
+      try { window.speechSynthesis.cancel(); } catch (e) {}
     }
   }
 
-  /**
-   * Transmit an ATC/ATIS/CTAF call with VHF click + static bed + squelch tail.
-   * Returns a Promise that resolves when transmission completes.
-   */
   function speak({ text, role = "ground", realism = "guided", audioUrl = null, onStart = null, onEnd = null } = {}) {
     stop();
     const prof = ROLE_PROFILES[role] || ROLE_PROFILES.ground;
 
-    // Future-ready hook: play a pre-recorded or AI-generated clip through a real Web Audio VHF filter
     if (audioUrl && !muted) {
       return playFilteredClip(audioUrl, prof, onStart, onEnd);
     }
@@ -211,18 +219,14 @@ export function createRadioAudio() {
       const finish = () => {
         if (!transmitting) return;
         transmitting = false;
-        if (activeTimer) {
-          clearTimeout(activeTimer);
-          activeTimer = null;
-        }
+        if (activeTimer) { clearTimeout(activeTimer); activeTimer = null; }
         stopStaticBed();
-        playSquelchTail(0.13);
+        playSquelchTail(0.12);
         if (onEnd) onEnd();
         resolve();
       };
 
       if (muted || !("speechSynthesis" in window)) {
-        // Estimate realistic reading/transmission duration when muted or headless
         const ms = Math.max(900, Math.min(4200, (text || "").length * 26));
         activeTimer = setTimeout(finish, ms);
         return;
@@ -231,13 +235,18 @@ export function createRadioAudio() {
       try {
         const u = new SpeechSynthesisUtterance(text);
         const v = pickVoice(role);
-        if (v) u.voice = v;
-        u.lang = "en-US";
+        if (v) {
+          u.voice = v;
+          u.lang = v.lang || "en-US";
+        } else {
+          u.lang = "en-US";
+        }
+        // Keep pitch near 1.0 on neural/natural voices so they never sound warbly or robotic
+        const isNatural = v && (NATURAL_BONUS.test(v.name) || GOOGLE_BONUS.test(v.name));
         u.rate = realism === "real" ? prof.rateReal : prof.rateClean;
-        u.pitch = prof.pitch;
-        u.volume = 0.95;
+        u.pitch = isNatural ? 1.0 + (prof.pitch - 1.0) * 0.35 : prof.pitch;
+        u.volume = 0.96;
 
-        // Safety timeout in case a mobile browser stalls onend
         const safetyMs = Math.max(4500, (text || "").length * 115);
         activeTimer = setTimeout(finish, safetyMs);
 
@@ -268,9 +277,7 @@ export function createRadioAudio() {
         const comp = c.createDynamicsCompressor();
         comp.threshold.value = -20;
         comp.ratio.value = 6;
-        src.connect(bp);
-        bp.connect(comp);
-        comp.connect(c.destination);
+        src.connect(bp); bp.connect(comp); comp.connect(c.destination);
         src.onended = resolve;
         src.start();
       });
@@ -279,7 +286,7 @@ export function createRadioAudio() {
     } finally {
       transmitting = false;
       stopStaticBed();
-      playSquelchTail(0.14);
+      playSquelchTail(0.13);
       if (onEnd) onEnd();
     }
   }
@@ -291,6 +298,16 @@ export function createRadioAudio() {
     playKeyDown,
     playSquelchTail,
     playAlert,
+    getRankedVoices: () => {
+      if (!rankedVoices.length) loadVoices();
+      return rankedVoices.slice(0, 14);
+    },
+    onVoicesReady: (cb) => {
+      onVoicesReadyCbs.push(cb);
+      if (rankedVoices.length) cb(rankedVoices);
+    },
+    setPreferredVoice: (name) => { preferredVoiceName = name || "auto"; },
+    getPreferredVoice: () => preferredVoiceName,
     isTransmitting: () => transmitting,
     isMuted: () => muted,
     setMuted(m) {

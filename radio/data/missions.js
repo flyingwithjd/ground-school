@@ -8,7 +8,7 @@ import {
   speakFreq,
   speakAltimeter,
   PHONETIC,
-} from "../js/callsign.js?v=062634110c";
+} from "../js/callsign.js?v=92b6a62952";
 
 function wrongAtisWord(currentWord) {
   const pool = ["Alfa", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Kilo", "Mike", "Romeo", "Tango"];
@@ -618,16 +618,17 @@ export const MISSION_CATALOG = [
               callsign: true,
               allowAbbrev: false,
               atis: true,
+              altitude: 3500,
               keywords: [
-                { any: ["10 miles", "east", "inbound"], label: "Position (10 miles east / inbound)" },
-                { any: ["full stop", "landing", "land", "inbound"], label: "Intentions (full stop / landing)" },
+                { any: ["10 miles", "east", "inbound"], label: "Position (10 miles east)", critical: true },
+                { any: ["full stop", "landing", "land"], label: "Intentions (full stop / landing)", critical: true },
               ],
             },
             builder: [
               { label: "Facility", opts: ["Squawk Tower", "Squawk Ground", "Squawk Traffic"] },
               { label: "Callsign", opts: [cs.fullSpoken, cs.abbrevSpoken] },
-              { label: "Position & ATIS", opts: [`10 miles east at 3,500 with information ${w.atisWord}`, `10 miles east with information ${badAtis}`, `10 miles east with the numbers`] },
-              { label: "Intentions", opts: ["inbound full stop", "ready to taxi"] },
+              { label: "Position & Altitude", opts: [`10 miles east at 3,500`, `10 miles east (no altitude)`] },
+              { label: "ATIS & Intent", opts: [`with information ${w.atisWord}, inbound full stop`, `with information ${badAtis}, inbound full stop`, `with the numbers, inbound`] },
             ],
             atcReply: {
               role: "tower",
@@ -1169,19 +1170,20 @@ export const MISSION_CATALOG = [
               facilityLabel: "Cedar Creek traffic",
               callsign: true,
               allowAbbrev: false,
+              altitude: 3000,
               runway: "32",
               runwayCritical: true,
               ctafClosing: true,
               keywords: [
-                { any: ["10 miles", "south", "inbound"], label: "Position (10 miles south)" },
-                { any: ["downwind", "left downwind", "45", "landing"], label: "Intentions (left downwind 32)" },
+                { any: ["10 miles", "south", "inbound"], label: "Position (10 miles south)", critical: true },
+                { any: ["downwind", "left downwind", "45", "landing"], label: "Intentions (left downwind 32)", critical: true },
               ],
             },
             builder: [
               { label: "Start", opts: ["Cedar Creek traffic", "Cedar Creek Tower"] },
               { label: "Callsign", opts: [cs.fullSpoken, cs.abbrevSpoken] },
-              { label: "Position & Intent", opts: ["10 miles south at 3,000, inbound left downwind Runway 32", "inbound for the active runway"] },
-              { label: "End", opts: ["Cedar Creek", "any traffic please advise"] },
+              { label: "Position & Altitude", opts: ["10 miles south at 3,000", "10 miles south (no altitude)"] },
+              { label: "Intent & End", opts: ["inbound left downwind Runway 32, Cedar Creek", "inbound for the active, please advise"] },
             ],
           },
           {
@@ -1467,3 +1469,626 @@ export const MISSION_CATALOG = [
     },
   },
 ];
+
+// Multi-voice ambient pattern/ground traffic pools (spoken in distinct voices to make frequencies feel alive)
+const TRAFFIC_ACTORS = [
+  { call: "Cherokee 412M", spoken: "Cherokee four one two mike", short: "Cherokee", role: "traffic1" },
+  { call: "Bonanza 88B", spoken: "Bonanza eight eight bravo", short: "Bonanza", role: "traffic2" },
+  { call: "Mooney 77X", spoken: "Mooney seven seven x-ray", short: "Mooney", role: "traffic3" },
+  { call: "Warrior 604J", spoken: "Warrior six zero four juliett", short: "Warrior", role: "traffic1" },
+  { call: "Cessna 509K", spoken: "Cessna five zero niner kilo", short: "Cessna", role: "traffic2" },
+  { call: "Yellow Cub", spoken: "Yellow Cub", short: "Cub", role: "traffic3" },
+];
+
+export function pickAmbientChatter(airportId, freqKey) {
+  const actor = TRAFFIC_ACTORS[Math.floor(Math.random() * TRAFFIC_ACTORS.length)];
+  if (airportId === "KSQK" && freqKey === "ground") {
+    const lines = [
+      { role: actor.role, speaker: `${actor.call} · 121.9`, text: `Squawk Ground, ${actor.call}, clear of 27 at Charlie, taxi to the south hangars.`, tts: `Squawk Ground, ${actor.spoken}, clear of two seven at charlie, taxi to the south hangars.` },
+      { role: "ground", speaker: `Squawk Ground · 121.9`, text: `${actor.call}, taxi to the south hangars via Alpha, hold short Runway 18.`, tts: `${actor.spoken}, taxi to the south hangars via alfa, hold short runway one eight.` },
+    ];
+    return lines[Math.floor(Math.random() * lines.length)];
+  }
+  if (airportId === "KSQK" && freqKey === "tower") {
+    const lines = [
+      { role: actor.role, speaker: `${actor.call} · 119.1`, text: `Squawk Tower, ${actor.call}, midfield right downwind Runway 27, touch and go.`, tts: `Squawk Tower, ${actor.spoken}, midfield right downwind runway two seven, touch and go.` },
+      { role: "tower", speaker: `Squawk Tower · 119.1`, text: `${actor.call}, Runway 27 cleared touch and go, wind calm.`, tts: `${actor.spoken}, runway two seven, cleared touch and go.` },
+    ];
+    return lines[Math.floor(Math.random() * lines.length)];
+  }
+  if (airportId === "KCDC" && freqKey === "ctaf") {
+    const lines = [
+      { role: actor.role, speaker: `CTAF (${actor.call}) · 122.8`, text: `Cedar Creek traffic, ${actor.call}, turning left crosswind Runway 32, departing to the north, Cedar Creek.`, tts: `Cedar Creek traffic, ${actor.spoken}, turning left crosswind runway three two, departing north, Cedar Creek.` },
+      { role: actor.role, speaker: `CTAF (${actor.call}) · 122.8`, text: `Cedar Creek traffic, ${actor.call}, 5 miles west at 2,800, inbound for left downwind 32, Cedar Creek.`, tts: `Cedar Creek traffic, ${actor.spoken}, five miles west at two thousand eight hundred, inbound left downwind three two, Cedar Creek.` },
+      { role: actor.role, speaker: `CTAF (${actor.call}) · 122.8`, text: `Cedar Creek traffic, ${actor.call}, clear of Runway 32 on Alpha, Cedar Creek.`, tts: `Cedar Creek traffic, ${actor.spoken}, clear of runway three two on alfa, Cedar Creek.` },
+    ];
+    return lines[Math.floor(Math.random() * lines.length)];
+  }
+  return null;
+}
+
+/**
+ * Dynamic Random Flight Generator!
+ * Synthesizes a fresh, unscripted sequence of aviation events every run — random airport,
+ * random inbound altitude, random hold-short vs. clear crossing, random Line Up & Wait vs.
+ * immediate takeoff, random extend-downwind vs. surprise go-around, and multi-voice AI traffic.
+ */
+export function generateRandomMission(scope = "any") {
+  const airportId =
+    scope === "towered"
+      ? "KSQK"
+      : scope === "nontowered"
+        ? "KCDC"
+        : Math.random() < 0.55 ? "KSQK" : "KCDC";
+
+  const roll = Math.random();
+  const actorA = TRAFFIC_ACTORS[Math.floor(Math.random() * 3)];
+  const actorB = TRAFFIC_ACTORS[3 + Math.floor(Math.random() * 3)];
+  const id = `random-${airportId.toLowerCase()}-${Date.now().toString(36)}`;
+
+  if (airportId === "KSQK") {
+    const isDeparture = roll < 0.5;
+    const holdShort18 = Math.random() < 0.6;
+    const doLuaw = Math.random() < 0.5;
+    const doGoAround = Math.random() < 0.45;
+    const inboundAlt = [2500, 3000, 3500, 4000][Math.floor(Math.random() * 4)];
+
+    if (isDeparture) {
+      return {
+        id,
+        airportId: "KSQK",
+        kind: "towered",
+        isRandom: true,
+        badge: "Random · Class D Departure",
+        level: "Live Generator",
+        title: `Random Departure · ${holdShort18 ? "Hold Short 18" : "Cross 18"} + ${doLuaw ? "LUAW" : "Direct Takeoff"}`,
+        short: "Dynamically generated departure sequence with randomized ATIS, hold-short curveballs, and multi-voice pattern traffic.",
+        duration: "4 min",
+        skills: ["Random ATIS", holdShort18 ? "Hold short 18" : "Runway crossing", doLuaw ? "Line up and wait" : "Takeoff clearance"],
+        build(cs, w, realism) {
+          const real = realism === "real";
+          const gndCall = real ? cs.slangSpoken : cs.abbrevSpoken;
+          const gndTts = real ? cs.slangTts : cs.abbrevTts;
+          const badAtis = wrongAtisWord(w.atisWord);
+          const depDir = Math.random() < 0.5 ? "west" : "north";
+
+          const steps = [
+            {
+              id: "r-atis",
+              kind: "listen",
+              freqKey: "atis",
+              prompt: `Random flight generated! Copy ATIS on 124.85 — note the ATIS letter, wind, and altimeter on your kneeboard.`,
+              broadcast: buildAtisBroadcast({ name: "Squawk Regional", shortName: "Squawk", type: "towered", activeRunway: "27", freqs: { atis: { freq: "124.85" } } }, w, realism),
+              nextLabel: "Switch to Ground (121.9)",
+              autoTuneNext: "121.9",
+            },
+            {
+              id: "r-call-gnd",
+              kind: "transmit",
+              freqKey: "ground",
+              prompt: `You're at the FBO Ramp departing VFR ${depDir}. Call Squawk Ground with your full callsign, location, ATIS Information ${w.atisWord}, and request to taxi.`,
+              hint: `Squawk Ground, ${cs.fullSpoken}, at the FBO ramp with information ${w.atisWord}, ready to taxi, VFR ${depDir}.`,
+              evalSpec: {
+                facility: ["squawk ground", "ground"],
+                facilityLabel: "Squawk Ground",
+                callsign: true,
+                allowAbbrev: false,
+                atis: true,
+                keywords: [
+                  { any: ["ramp", "fbo"], label: "Location (FBO ramp)", critical: true },
+                  { any: ["taxi", depDir, "vfr", "departure"], label: "Taxi request", critical: true },
+                ],
+              },
+              builder: [
+                { label: "Facility", opts: ["Squawk Ground", "Squawk Tower"] },
+                { label: "Callsign", opts: [cs.fullSpoken, cs.abbrevSpoken] },
+                { label: "Location & ATIS", opts: [`at the FBO ramp with information ${w.atisWord}`, `at the FBO ramp with information ${badAtis}`, `at the ramp with the numbers`] },
+                { label: "Request", opts: [`ready to taxi, VFR ${depDir}`, "ready for takeoff"] },
+              ],
+              atcReply: holdShort18
+                ? {
+                    role: "ground",
+                    speaker: "Squawk Ground · 121.9",
+                    text: `${gndCall}, Squawk Ground, Runway 27, taxi via Alpha, hold short of Runway 18 — ${actorA.short} landing 18.`,
+                    tts: `${gndTts}, Squawk Ground, runway two seven, taxi via alfa, hold short of runway one eight, ${actorA.short} landing one eight.`,
+                    setsAbbrev: true,
+                  }
+                : {
+                    role: "ground",
+                    speaker: "Squawk Ground · 121.9",
+                    text: `${gndCall}, Squawk Ground, Runway 27, taxi via Alpha, cross Runway 18.`,
+                    tts: `${gndTts}, Squawk Ground, runway two seven, taxi via alfa, cross runway one eight.`,
+                    setsAbbrev: true,
+                  },
+            },
+            {
+              id: "r-rb-gnd",
+              kind: "readback",
+              freqKey: "ground",
+              prompt: holdShort18
+                ? "Read back your taxi clearance — including the MANDATORY hold short of Runway 18!"
+                : "Read back your taxi clearance — including Runway 27, Alpha, and crossing Runway 18.",
+              hint: holdShort18
+                ? `Runway 27 via Alpha, hold short of Runway 18, ${cs.abbrevSpoken}.`
+                : `Runway 27 via Alpha, cross Runway 18, ${cs.abbrevSpoken}.`,
+              evalSpec: {
+                callsign: true,
+                allowAbbrev: true,
+                runway: "27",
+                runwayCritical: true,
+                taxiways: ["A"],
+                taxiCritical: true,
+                ...(holdShort18 ? { holdShort: "18" } : { crossRunway: "18" }),
+              },
+              readbackChallenge: {
+                role: "ground",
+                speaker: "Squawk Ground · 121.9",
+                text: holdShort18
+                  ? `${gndCall}, read back hold short Runway 18!`
+                  : `${gndCall}, confirm Runway 27 via Alpha, cross Runway 18.`,
+                tts: holdShort18
+                  ? `${gndTts}, read back hold short runway one eight!`
+                  : `${gndTts}, confirm runway two seven via alfa, cross runway one eight.`,
+              },
+              builder: [
+                { label: "Route", opts: ["Runway 27 via Alpha", "Runway 18 via Bravo"] },
+                { label: "Runway 18", opts: ["hold short of Runway 18", "cross Runway 18", "wilco"] },
+                { label: "Callsign", opts: [cs.abbrevSpoken, "Roger"] },
+              ],
+            },
+          ];
+
+          if (holdShort18) {
+            steps.push(
+              {
+                id: "r-taxi-hs18",
+                kind: "taxi",
+                routeHint: ["ramp", "ramp_edge", "twy_a_w", "twy_a_c", "hs_18_w"],
+                prompt: `Taxi onto Alpha and hold short of Runway 18 while ${actorA.call} lands.`,
+                choices: [
+                  { label: "Taxi on Alpha → HOLD SHORT Runway 18/36", detail: "Stop behind the double solid yellow lines", correct: true, path: ["ramp_edge", "twy_a_w", "twy_a_c", "hs_18_w"], durationMs: 3000 },
+                  { label: "Cross Runway 18/36 immediately", detail: "Continue down Alpha without clearance", correct: false, incursion: true, atcScold: { role: "ground", speaker: "Squawk Ground · 121.9", text: `${gndCall}, HOLD POSITION! You were told to hold short of Runway 18!`, tts: `${gndTts}, hold position! You were instructed to hold short of runway one eight!` }, lesson: "Never cross a runway hold-short line without an explicit crossing clearance." },
+                ],
+                arrivalAtc: {
+                  role: "ground",
+                  speaker: "Squawk Ground · 121.9",
+                  text: real
+                    ? `${gndCall}, ${actorA.short}'s clear — cross 18 on Alpha, continue to 27, tower nineteen-one at the end.`
+                    : `${cs.abbrevSpoken}, cross Runway 18 on Alpha, continue to Runway 27, contact Tower 119.1 at the end.`,
+                  tts: real
+                    ? `${gndTts}, cross one eight on alfa, continue to two seven, tower nineteen one at the end.`
+                    : `${cs.abbrevTts}, cross runway one eight on alfa, continue to runway two seven, contact tower one one niner point one.`,
+                },
+              },
+              {
+                id: "r-rb-cross18",
+                kind: "readback",
+                freqKey: "ground",
+                prompt: "Read back crossing Runway 18 and the Tower frequency (119.1).",
+                hint: `Cross Runway 18 on Alpha, Tower 119.1, ${cs.abbrevSpoken}.`,
+                evalSpec: { callsign: true, allowAbbrev: true, crossRunway: "18", freq: "119.1", freqCritical: true },
+                builder: [
+                  { label: "Crossing", opts: ["Cross Runway 18 on Alpha", "Hold short Runway 18"] },
+                  { label: "Tower", opts: ["Tower 119.1", "Tower nineteen-one", "Ground 121.9"] },
+                  { label: "Callsign", opts: [cs.abbrevSpoken, "See ya"] },
+                ],
+              },
+              {
+                id: "r-taxi-27",
+                kind: "taxi",
+                routeHint: ["hs_18_w", "cross_18", "twy_a_e", "twy_a_b", "twy_a_end", "hs_27"],
+                prompt: "Cross Runway 18 and continue on Alpha to hold short of Runway 27.",
+                choices: [
+                  { label: "Cross Rwy 18 → Hold Short Rwy 27 on Alpha", detail: "Stay on Alpha past Bravo to approach end 27", correct: true, path: ["cross_18", "twy_a_e", "twy_a_b", "twy_a_end", "hs_27"], durationMs: 3200 },
+                ],
+              }
+            );
+          } else {
+            steps.push({
+              id: "r-taxi-direct",
+              kind: "taxi",
+              routeHint: ["ramp", "ramp_edge", "twy_a_w", "twy_a_c", "hs_18_w", "cross_18", "twy_a_e", "twy_a_b", "twy_a_end", "hs_27"],
+              prompt: "Cleared via Alpha across Runway 18. Taxi out and hold short of Runway 27.",
+              choices: [
+                { label: "Taxi via Alpha, cross Rwy 18 → Hold Short Rwy 27", detail: "Stop behind the double solid lines at Runway 27", correct: true, path: ["ramp_edge", "twy_a_w", "twy_a_c", "hs_18_w", "cross_18", "twy_a_e", "twy_a_b", "twy_a_end", "hs_27"], durationMs: 3800 },
+                { label: "Pull straight onto Runway 27", detail: "Skip calling Tower", correct: false, incursion: true, atcScold: { role: "tower", speaker: "Squawk Tower · 119.1", text: `${gndCall}, STOP! You entered Runway 27 without Tower clearance!`, tts: `${gndTts}, stop! You entered runway two seven without clearance!` }, lesson: "Always stop at the departure runway hold-short line and switch to Tower." },
+              ],
+            });
+          }
+
+          steps.push({
+            id: "r-call-twr",
+            kind: "transmit",
+            freqKey: "tower",
+            prompt: `Tune Squawk Tower (119.1) and call holding short of Runway 27 at Alpha, ready for VFR departure ${depDir}.`,
+            hint: `Squawk Tower, ${cs.fullSpoken}, holding short Runway 27 at Alpha, ready for departure ${depDir}.`,
+            evalSpec: {
+              facility: ["squawk tower", "tower"],
+              facilityLabel: "Squawk Tower",
+              callsign: true,
+              allowAbbrev: false,
+              runway: "27",
+              runwayCritical: true,
+              keywords: [{ any: ["ready", "departure", "takeoff", "holding short"], label: "Ready for departure", critical: true }],
+            },
+            builder: [
+              { label: "Facility", opts: ["Squawk Tower", "Squawk Ground"] },
+              { label: "Callsign", opts: [cs.fullSpoken, cs.abbrevSpoken] },
+              { label: "Position", opts: [`holding short Runway 27 at Alpha, ready for departure ${depDir}`, "crossing Runway 18"] },
+            ],
+            atcReply: doLuaw
+              ? { role: "tower", speaker: "Squawk Tower · 119.1", text: `${cs.abbrevSpoken}, Squawk Tower, Runway 27, line up and wait — ${actorB.short} clearing 18.`, tts: `${cs.abbrevTts}, Squawk Tower, runway two seven, line up and wait.`, setsAbbrev: true }
+              : { role: "tower", speaker: "Squawk Tower · 119.1", text: `${cs.abbrevSpoken}, Squawk Tower, Runway 27 cleared for takeoff, ${depDir === "west" ? "straight out approved" : "right crosswind approved"}.`, tts: `${cs.abbrevTts}, Squawk Tower, runway two seven, cleared for takeoff.`, setsAbbrev: true },
+          });
+
+          if (doLuaw) {
+            steps.push(
+              {
+                id: "r-rb-luaw",
+                kind: "readback",
+                freqKey: "tower",
+                prompt: "Tower issued 'Line up and wait' — read it back cleanly (NOT cleared for takeoff yet).",
+                hint: `Runway 27, line up and wait, ${cs.abbrevSpoken}.`,
+                evalSpec: { callsign: true, allowAbbrev: true, runway: "27", runwayCritical: true, keywords: [{ any: ["line up and wait", "line up"], label: "Line up and wait", critical: true }] },
+                builder: [
+                  { label: "Instruction", opts: ["Runway 27, line up and wait", "Cleared for takeoff Runway 27"] },
+                  { label: "Callsign", opts: [cs.abbrevSpoken, "Roger"] },
+                ],
+              },
+              {
+                id: "r-luaw-move",
+                kind: "taxi",
+                routeHint: ["hs_27", "rwy_27_lu"],
+                prompt: "Taxi onto Runway 27 centerline and hold in position.",
+                choices: [
+                  { label: "Line Up on Runway 27 and WAIT", detail: "Hold brakes on centerline for takeoff clearance", correct: true, path: ["rwy_27_lu"], durationMs: 1800 },
+                  { label: "Take off immediately", detail: "Full throttle without clearance", correct: false, incursion: true, atcScold: { role: "tower", speaker: "Squawk Tower · 119.1", text: `${gndCall}, ABORT! You were only cleared to line up and wait!`, tts: `${gndTts}, abort takeoff, you were only cleared to line up and wait!` }, lesson: "Line up and wait NEVER authorizes takeoff." },
+                ],
+                arrivalAtc: { role: "tower", speaker: "Squawk Tower · 119.1", text: `${gndCall}, Runway 27 cleared for takeoff, straight out.`, tts: `${gndTts}, runway two seven, cleared for takeoff.` },
+              }
+            );
+          }
+
+          steps.push(
+            {
+              id: "r-rb-to",
+              kind: "readback",
+              freqKey: "tower",
+              prompt: "Read back your takeoff clearance for Runway 27.",
+              hint: `Cleared for takeoff Runway 27, ${cs.abbrevSpoken}.`,
+              evalSpec: { callsign: true, allowAbbrev: true, runway: "27", runwayCritical: true, keywords: [{ any: ["cleared for takeoff", "takeoff"], label: "Cleared for takeoff", critical: true }] },
+              builder: [
+                { label: "Clearance", opts: ["Cleared for takeoff Runway 27", "Line up and wait Runway 27"] },
+                { label: "Callsign", opts: [cs.abbrevSpoken, cs.fullSpoken] },
+              ],
+            },
+            {
+              id: "r-depart",
+              kind: "taxi",
+              routeHint: ["rwy_27_lu", "rwy_27_mid", "upwind_27", "dep_west"],
+              prompt: "Take Runway 27 and climb out!",
+              choices: [{ label: "Takeoff Runway 27", detail: "Rotate 55 kt, climb 74 kt", correct: true, path: ["rwy_27_lu", "rwy_27_mid", "upwind_27", "dep_west"], durationMs: 3600 }],
+            }
+          );
+
+          return {
+            startNode: "ramp",
+            startFreq: "124.85",
+            initialTraffic: [
+              { x: 30, y: 20, z: -165, hdg: 180, speed: 15, label: actorA.call },
+              { x: 180, y: 58, z: -185, hdg: 90, speed: 9, label: actorB.call },
+            ],
+            steps,
+          };
+        },
+      };
+    }
+
+    // Randomized KSQK Inbound Arrival (with randomized altitude + random go-around or extend downwind!)
+    return {
+      id,
+      airportId: "KSQK",
+      kind: "towered",
+      isRandom: true,
+      badge: "Random · Class D Arrival",
+      level: "Live Generator",
+      title: `Random Arrival (${inboundAlt.toLocaleString()} ft) · ${doGoAround ? "Surprise Go-Around" : "Traffic Sequencing"}`,
+      short: "Unscripted Tower arrival with randomized altitude, ATIS, multi-voice pattern traffic, and a surprise sequencing twist.",
+      duration: "5 min",
+      skills: [`Altitude (${inboundAlt.toLocaleString()} ft)`, "Pattern entry", doGoAround ? "Go-around" : "Extend downwind", "Ground handoff"],
+      build(cs, w, realism) {
+        const real = realism === "real";
+        const shortCall = real ? cs.slangSpoken : cs.abbrevSpoken;
+        const shortTts = real ? cs.slangTts : cs.abbrevTts;
+        const badAtis = wrongAtisWord(w.atisWord);
+        return {
+          startNode: "inbound_e",
+          startFreq: "119.1",
+          altitudeOverride: { inbound_e: inboundAlt },
+          initialTraffic: [
+            { x: 245, y: 16, z: -55, hdg: 270, speed: 8, label: actorA.call },
+            { x: -120, y: 56, z: -185, hdg: 90, speed: 10, label: actorB.call },
+          ],
+          steps: [
+            {
+              id: "ra-in",
+              kind: "transmit",
+              freqKey: "tower",
+              prompt: `You're 10 miles east at ${inboundAlt.toLocaleString()} ft with ATIS Information ${w.atisWord}, inbound full stop. Call Squawk Tower (119.1) — don't forget your altitude!`,
+              hint: `Squawk Tower, ${cs.fullSpoken}, 10 miles east at ${inboundAlt.toLocaleString()} with information ${w.atisWord}, inbound full stop.`,
+              evalSpec: {
+                facility: ["squawk tower", "tower"],
+                facilityLabel: "Squawk Tower",
+                callsign: true,
+                allowAbbrev: false,
+                atis: true,
+                altitude: inboundAlt,
+                keywords: [
+                  { any: ["10 miles", "east", "inbound"], label: "Position (10 miles east)", critical: true },
+                  { any: ["full stop", "landing", "land"], label: "Intentions (full stop)", critical: true },
+                ],
+              },
+              builder: [
+                { label: "Facility", opts: ["Squawk Tower", "Squawk Ground"] },
+                { label: "Callsign", opts: [cs.fullSpoken, cs.abbrevSpoken] },
+                { label: "Position & Altitude", opts: [`10 miles east at ${inboundAlt.toLocaleString()}`, "10 miles east (no altitude)"] },
+                { label: "ATIS & Intent", opts: [`with information ${w.atisWord}, inbound full stop`, `with information ${badAtis}, inbound full stop`] },
+              ],
+              atcReply: {
+                role: "tower",
+                speaker: "Squawk Tower · 119.1",
+                text: `${cs.abbrevSpoken}, Squawk Tower, enter right downwind Runway 27, number two following a ${actorA.short} on final.`,
+                tts: `${cs.abbrevTts}, Squawk Tower, enter right downwind runway two seven, number two following a ${actorA.short} on final.`,
+                setsAbbrev: true,
+              },
+            },
+            {
+              id: "ra-rb-ent",
+              kind: "readback",
+              freqKey: "tower",
+              prompt: "Read back right downwind Runway 27 and traffic status.",
+              hint: `Right downwind Runway 27, looking for the ${actorA.short}, ${cs.abbrevSpoken}.`,
+              evalSpec: { callsign: true, allowAbbrev: true, runway: "27", runwayCritical: true, keywords: [{ any: ["right downwind", "downwind"], label: "Right downwind", critical: true }] },
+              builder: [
+                { label: "Entry", opts: [`Right downwind Runway 27, traffic in sight`, `Right downwind Runway 27, looking for traffic`, "Straight in Runway 09"] },
+                { label: "Callsign", opts: [cs.abbrevSpoken, "Roger"] },
+              ],
+            },
+            {
+              id: "ra-fly-dw",
+              kind: "taxi",
+              routeHint: ["inbound_e", "dw_entry", "dw_mid", ...(doGoAround ? ["base_27", "short_fin"] : [])],
+              prompt: doGoAround
+                ? "Enter right downwind, turn base and short final for Runway 27 — stay alert for runway traffic!"
+                : "Descend to pattern altitude (1,840 ft) and join midfield right downwind Runway 27.",
+              choices: [
+                {
+                  label: doGoAround ? "Fly Downwind → Base → Short Final Rwy 27" : "Join Midfield Right Downwind Rwy 27",
+                  detail: "Watch traffic ahead on Runway 27",
+                  correct: true,
+                  path: doGoAround ? ["dw_entry", "dw_mid", "base_27", "short_fin"] : ["dw_entry", "dw_mid"],
+                  durationMs: 3600,
+                },
+              ],
+              arrivalAtc: doGoAround
+                ? { role: "tower", speaker: "Squawk Tower · 119.1", text: `${shortCall}, GO AROUND! ${actorA.short} still rolling out on 27 — climb straight ahead, right traffic 27.`, tts: `${shortTts}, go around! Traffic still on two seven, climb straight ahead, right traffic two seven.` }
+                : { role: "tower", speaker: "Squawk Tower · 119.1", text: `${shortCall}, Runway 27 cleared to land, wind ${w.windDir} at ${w.windSpd}.`, tts: `${shortTts}, runway two seven, cleared to land.` },
+            },
+            ...(doGoAround
+              ? [
+                  {
+                    id: "ra-rb-ga",
+                    kind: "readback",
+                    freqKey: "tower",
+                    prompt: "Acknowledge the go-around cleanly while climbing out!",
+                    hint: `Going around, right traffic 27, ${cs.abbrevSpoken}.`,
+                    evalSpec: { callsign: true, allowAbbrev: true, keywords: [{ any: ["go around", "going around"], label: "Going around", critical: true }] },
+                    builder: [
+                      { label: "Action", opts: ["Going around, right traffic 27", "Cleared to land 27"] },
+                      { label: "Callsign", opts: [cs.abbrevSpoken, "Roger"] },
+                    ],
+                  },
+                  {
+                    id: "ra-fly-ga",
+                    kind: "taxi",
+                    routeHint: ["short_fin", "go_around", "crosswind", "dw_mid"],
+                    prompt: "Execute go-around and re-enter right downwind Runway 27.",
+                    choices: [{ label: "Go Around → Right Downwind 27", detail: "Full power, climb, flaps up in stages", correct: true, path: ["go_around", "crosswind", "dw_mid"], durationMs: 3400 }],
+                    arrivalAtc: { role: "tower", speaker: "Squawk Tower · 119.1", text: `${shortCall}, runway's clear — Runway 27 cleared to land.`, tts: `${shortTts}, runway is clear, runway two seven cleared to land.` },
+                  },
+                ]
+              : []),
+            {
+              id: "ra-rb-land",
+              kind: "readback",
+              freqKey: "tower",
+              prompt: "Read back cleared to land Runway 27.",
+              hint: `Runway 27 cleared to land, ${cs.abbrevSpoken}.`,
+              evalSpec: { callsign: true, allowAbbrev: true, runway: "27", runwayCritical: true, keywords: [{ any: ["cleared to land", "land"], label: "Cleared to land", critical: true }] },
+              builder: [
+                { label: "Clearance", opts: ["Runway 27 cleared to land", "Holding short 27"] },
+                { label: "Callsign", opts: [cs.abbrevSpoken, cs.fullSpoken] },
+              ],
+            },
+            {
+              id: "ra-land",
+              kind: "taxi",
+              routeHint: ["dw_mid", "base_27", "final_27", "rwy_27_mid", "rwy_27_ex", "clear_c"],
+              prompt: "Land on Runway 27 and clear onto Charlie.",
+              choices: [{ label: "Land Runway 27 & Exit at Charlie", detail: "Cross completely past the hold-short line", correct: true, path: ["base_27", "final_27", "rwy_27_mid", "rwy_27_ex", "clear_c"], durationMs: 4000 }],
+              arrivalAtc: { role: "tower", speaker: "Squawk Tower · 119.1", text: `${shortCall}, contact ground point niner, good day.`, tts: `${shortTts}, contact ground point niner, good day.` },
+            },
+            {
+              id: "ra-rb-gnd",
+              kind: "readback",
+              freqKey: "tower",
+              prompt: "Acknowledge Tower's handoff to Ground ('point niner' = 121.9).",
+              hint: `Ground point niner, ${cs.abbrevSpoken}.`,
+              evalSpec: { callsign: true, allowAbbrev: true, freq: "121.9", freqCritical: true },
+              builder: [
+                { label: "Handoff", opts: ["Ground point niner", "Ground 121.9", "Tower 119.1"] },
+                { label: "Callsign", opts: [cs.abbrevSpoken, "Good day"] },
+              ],
+            },
+          ],
+        };
+      },
+    };
+  }
+
+  // Randomized Non-Towered KCDC Live Pattern (Multi-Voice Traffic + Random Altitude!)
+  const inboundAlt = [2800, 3000, 3200, 3500][Math.floor(Math.random() * 4)];
+  const hasStraightIn = Math.random() < 0.65;
+
+  return {
+    id,
+    airportId: "KCDC",
+    kind: "nontowered",
+    isRandom: true,
+    badge: "Random · Busy CTAF",
+    level: "Live Generator",
+    title: `Random Cedar Creek (${inboundAlt.toLocaleString()} ft) · ${actorA.short} & ${actorB.short} in Pattern`,
+    short: `Unscripted non-towered arrival with randomized altitude, AWOS winds, and multi-voice CTAF traffic (${actorA.call} + ${actorB.call}).`,
+    duration: "5 min",
+    skills: [`Altitude (${inboundAlt.toLocaleString()} ft)`, "Multi-voice CTAF", "45° entry", hasStraightIn ? "Extend for straight-in" : "Full pattern"],
+    build(cs, w, realism) {
+      return {
+        startNode: "inbound_s",
+        startFreq: "122.8",
+        altitudeOverride: { inbound_s: inboundAlt },
+        initialTraffic: [
+          { x: 275, y: 22, z: -35, hdg: 270, speed: 11, label: actorA.call },
+          { x: -165, y: 54, z: 75, hdg: 180, speed: 9, label: actorB.call },
+        ],
+        steps: [
+          {
+            id: "rk-listen",
+            kind: "listen",
+            freqKey: "ctaf",
+            prompt: `You're 10 miles south at ${inboundAlt.toLocaleString()} ft. Listen to Cedar Creek traffic first so you build the mental picture before keying!`,
+            broadcast: {
+              role: actorB.role,
+              speaker: `CTAF (${actorB.call}) · 122.8`,
+              text: `Cedar Creek traffic, ${actorB.call}, turning left crosswind Runway 32, departing to the northwest, Cedar Creek.`,
+              tts: `Cedar Creek traffic, ${actorB.spoken}, turning left crosswind runway three two, departing northwest, Cedar Creek.`,
+            },
+            nextLabel: "Frequency clear — make 10-mile call",
+          },
+          {
+            id: "rk-10mi",
+            kind: "transmit",
+            freqKey: "ctaf",
+            prompt: `Make your 10-mile inbound CTAF call: airport name, full callsign, 10 miles south at ${inboundAlt.toLocaleString()} ft, inbound left downwind Runway 32, airport name.`,
+            hint: `Cedar Creek traffic, ${cs.fullSpoken}, 10 miles south at ${inboundAlt.toLocaleString()}, inbound left downwind Runway 32, Cedar Creek.`,
+            evalSpec: {
+              facility: ["cedar creek"],
+              facilityLabel: "Cedar Creek traffic",
+              callsign: true,
+              allowAbbrev: false,
+              altitude: inboundAlt,
+              runway: "32",
+              runwayCritical: true,
+              ctafClosing: true,
+              keywords: [
+                { any: ["10 miles", "south", "inbound"], label: "Position (10 miles south)", critical: true },
+                { any: ["downwind", "left downwind", "45"], label: "Intentions (left downwind 32)", critical: true },
+              ],
+            },
+            builder: [
+              { label: "Start", opts: ["Cedar Creek traffic", "Cedar Creek Tower"] },
+              { label: "Callsign", opts: [cs.fullSpoken, cs.abbrevSpoken] },
+              { label: "Position & Altitude", opts: [`10 miles south at ${inboundAlt.toLocaleString()}`, "10 miles south (no altitude)"] },
+              { label: "Intent & End", opts: ["inbound left downwind Runway 32, Cedar Creek", "inbound for the active, please advise"] },
+            ],
+            atcReply: hasStraightIn
+              ? {
+                  role: actorA.role,
+                  speaker: `CTAF (${actorA.call}) · 122.8`,
+                  text: `Cedar Creek traffic, ${actorA.call}, 3-mile straight-in final Runway 32, full stop, Cedar Creek.`,
+                  tts: `Cedar Creek traffic, ${actorA.spoken}, three mile straight in final runway three two, full stop, Cedar Creek.`,
+                }
+              : null,
+          },
+          {
+            id: "rk-45",
+            kind: "taxi",
+            routeHint: ["inbound_s", "entry_45", "dw_32"],
+            prompt: "Descend to pattern altitude (2,120 ft) and join the 45° entry to left downwind Runway 32.",
+            choices: [{ label: "45° Entry → Left Downwind Runway 32", detail: "Keep scanning final for traffic", correct: true, path: ["entry_45", "dw_32"], durationMs: 3000 }],
+          },
+          {
+            id: "rk-dw",
+            kind: "transmit",
+            freqKey: "ctaf",
+            prompt: hasStraightIn
+              ? `You're left downwind 32 and spot ${actorA.call} on straight-in final. Announce left downwind 32 and extending to follow them number two!`
+              : "Announce entering left downwind Runway 32 on CTAF.",
+            hint: hasStraightIn
+              ? `Cedar Creek traffic, ${cs.abbrevSpoken}, left downwind Runway 32, extending downwind to follow the ${actorA.short} number two, Cedar Creek.`
+              : `Cedar Creek traffic, ${cs.abbrevSpoken}, entering left downwind Runway 32, Cedar Creek.`,
+            evalSpec: {
+              facility: ["cedar creek"],
+              facilityLabel: "Cedar Creek traffic",
+              callsign: true,
+              allowAbbrev: true,
+              runway: "32",
+              runwayCritical: true,
+              ctafClosing: true,
+              keywords: hasStraightIn
+                ? [{ any: ["extend", "extending", "follow", "number two", "number 2", "sight"], label: "Extending / following traffic", critical: true }]
+                : [{ any: ["downwind", "left downwind"], label: "Left downwind", critical: true }],
+            },
+            builder: [
+              { label: "Start", opts: ["Cedar Creek traffic"] },
+              { label: "Callsign", opts: [cs.abbrevSpoken, cs.fullSpoken] },
+              { label: "Report", opts: hasStraightIn ? [`left downwind 32, extending to follow the ${actorA.short} number two`, "turning base right now"] : ["entering left downwind Runway 32", "entering downwind for the active"] },
+              { label: "End", opts: ["Cedar Creek"] },
+            ],
+            atcReply: hasStraightIn
+              ? { role: actorA.role, speaker: `CTAF (${actorA.call}) · 122.8`, text: `Cedar Creek, ${actorA.call} clear of Runway 32 on Alpha, thanks for the spacing!`, tts: `Cedar Creek, ${actorA.spoken} clear of runway three two on alfa, thanks!` }
+              : null,
+          },
+          {
+            id: "rk-land",
+            kind: "taxi",
+            routeHint: ["dw_32", ...(hasStraightIn ? ["dw_32_ext"] : []), "base_32", "final_32", "rwy_32_mid", "rwy_32_ex", "clear_mid"],
+            prompt: "Runway 32 is clear! Fly base and final, land, and exit onto Alpha.",
+            choices: [
+              {
+                label: "Fly Base & Final → Land Runway 32 & Exit on Alpha",
+                detail: "Cross fully past the hold-short bar",
+                correct: true,
+                path: [...(hasStraightIn ? ["dw_32_ext"] : []), "base_32", "final_32", "rwy_32_mid", "rwy_32_ex", "clear_mid"],
+                durationMs: 4200,
+              },
+            ],
+          },
+          {
+            id: "rk-clear",
+            kind: "transmit",
+            freqKey: "ctaf",
+            prompt: "Announce clear of Runway 32 on Alpha (never 'the active'!).",
+            hint: `Cedar Creek traffic, ${cs.abbrevSpoken}, clear of Runway 32 on Alpha, Cedar Creek.`,
+            evalSpec: {
+              facility: ["cedar creek"],
+              facilityLabel: "Cedar Creek traffic",
+              callsign: true,
+              allowAbbrev: true,
+              runway: "32",
+              runwayCritical: true,
+              ctafClosing: true,
+              keywords: [{ any: ["clear of", "clear"], label: "Clear of Runway 32", critical: true }],
+            },
+            builder: [
+              { label: "Start", opts: ["Cedar Creek traffic"] },
+              { label: "Callsign", opts: [cs.abbrevSpoken, cs.fullSpoken] },
+              { label: "Report", opts: ["clear of Runway 32 on Alpha", "clear of the active"] },
+              { label: "End", opts: ["Cedar Creek"] },
+            ],
+          },
+        ],
+      };
+    },
+  };
+}
+

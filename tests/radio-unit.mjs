@@ -1,10 +1,10 @@
 // Unit & integrity tests for Squawk School Radio Trainer (/radio/).
-// Verifies callsign formatting/randomization, airport graph nodes, mission builders,
-// evaluator accuracy (mandatory readbacks, real-world slang, bad-habit coaching), and every mission hint passing.
+// Verifies callsign formatting, strict altitude & callsign checks, mandatory readbacks,
+// real-world slang, bad-habit coaching, all 7 curated missions, and dynamic Random Flight Generator.
 
 import assert from "node:assert/strict";
 import { AIRPORTS, randomWeather } from "../radio/data/airports.js";
-import { MISSION_CATALOG } from "../radio/data/missions.js";
+import { MISSION_CATALOG, generateRandomMission } from "../radio/data/missions.js";
 import { buildCallsign, randomTail, sanitizeTail, speakFreq } from "../radio/js/callsign.js";
 import { evaluateTransmission } from "../radio/js/evaluator.js";
 
@@ -43,6 +43,52 @@ test("slang frequency formatting", () => {
   assert.equal(speakFreq("121.9", { slang: true, groundShort: true }), "point niner");
 });
 
+test("strict altitude & callsign enforcement on inbound calls", () => {
+  const cs = buildCallsign("N831FW", "Skyhawk");
+  const w = { atisCode: "M", atisWord: "Mike", altimeter: "30.05", windDir: 320, windSpd: 11 };
+  const m = MISSION_CATALOG.find((x) => x.id === "kcdc-inbound");
+  const run = m.build(cs, w, "guided");
+  const step10 = run.steps.find((s) => s.id === "ctaf-10mi");
+
+  // Missing altitude -> MUST NOT pass!
+  const noAlt = evaluateTransmission(
+    "Cedar Creek traffic, Skyhawk 831FW, 10 miles south, inbound left downwind Runway 32, Cedar Creek",
+    step10.evalSpec,
+    { callsign: cs, weather: w, airport: AIRPORTS.KCDC, abbrevAllowed: false }
+  );
+  assert.equal(noAlt.passed, false);
+  assert.ok(noAlt.missingCritical.some((x) => x.includes("Altitude")));
+
+  // Missing callsign -> MUST NOT pass!
+  const noCs = evaluateTransmission(
+    "Cedar Creek traffic, 10 miles south at 3,000, inbound left downwind Runway 32, Cedar Creek",
+    step10.evalSpec,
+    { callsign: cs, weather: w, airport: AIRPORTS.KCDC, abbrevAllowed: false }
+  );
+  assert.equal(noCs.passed, false);
+  assert.ok(noCs.missingCritical.some((x) => x.includes("Callsign")));
+
+  // Spoken altitude ("three thousand") + spoken callsign ("eight three one foxtrot whiskey") -> PASS 100%!
+  const goodSpoken = evaluateTransmission(
+    "Cedar Creek traffic, Skyhawk eight three one foxtrot whiskey, ten miles south at three thousand, inbound left downwind runway three two, Cedar Creek",
+    step10.evalSpec,
+    { callsign: cs, weather: w, airport: AIRPORTS.KCDC, abbrevAllowed: false }
+  );
+  assert.equal(goodSpoken.passed, true);
+  assert.equal(goodSpoken.perfect, true);
+  assert.equal(goodSpoken.score, 100);
+
+  // Spoken "thirty five hundred" matches 3500 on KSQK arrival!
+  const mArr = MISSION_CATALOG.find((x) => x.id === "ksqk-arrival").build(cs, w, "guided");
+  const inTwr = mArr.steps.find((s) => s.id === "inbound-tower");
+  const good3500 = evaluateTransmission(
+    "Squawk Tower, Skyhawk eight thirty one foxtrot whiskey, ten miles east at thirty five hundred with information mike, inbound full stop",
+    inTwr.evalSpec,
+    { callsign: cs, weather: w, airport: AIRPORTS.KSQK, abbrevAllowed: false }
+  );
+  assert.equal(good3500.passed, true);
+});
+
 test("mandatory hold-short readback enforcement", () => {
   const cs = buildCallsign("N738KT", "Skyhawk");
   const w = randomWeather("KSQK");
@@ -50,14 +96,12 @@ test("mandatory hold-short readback enforcement", () => {
   const run = m.build(cs, w, "real");
   const hsStep = run.steps.find((s) => s.id === "readback-hs18");
 
-  // Missing hold short -> MUST fail with needsReadback = true
   const bad = evaluateTransmission("Runway 27 via Alpha, Skyhawk 8KT", hsStep.evalSpec, {
     callsign: cs, weather: w, airport: AIRPORTS.KSQK, abbrevAllowed: true,
   });
   assert.equal(bad.passed, false);
   assert.equal(bad.needsReadback, true);
 
-  // Spoken real-world readback -> MUST pass
   const good = evaluateTransmission("Runway two seven via alpha, hold short of runway one eight, Skyhawk eight kilo tango", hsStep.evalSpec, {
     callsign: cs, weather: w, airport: AIRPORTS.KSQK, abbrevAllowed: true,
   });
@@ -69,7 +113,6 @@ test("real-world slang acceptance & bad-habit coaching", () => {
   const cs = buildCallsign("N172SP", "Skyhawk");
   const w = { atisCode: "B", atisWord: "Bravo", altimeter: "30.02", windDir: 270, windSpd: 9 };
 
-  // "Ground point niner" passes 121.9 frequency check
   const mArr = MISSION_CATALOG.find((x) => x.id === "ksqk-arrival").build(cs, w, "real");
   const p9 = mArr.steps.find((s) => s.id === "readback-point-niner");
   const resP9 = evaluateTransmission("Ground point niner, Skyhawk 2SP", p9.evalSpec, {
@@ -77,15 +120,14 @@ test("real-world slang acceptance & bad-habit coaching", () => {
   });
   assert.equal(resP9.passed, true);
 
-  // "with the numbers" triggers ATIS polish tip
   const mDep = MISSION_CATALOG.find((x) => x.id === "ksqk-cold-dep").build(cs, w, "guided");
   const gnd = mDep.steps.find((s) => s.id === "call-ground");
   const resNums = evaluateTransmission("Squawk Ground, Skyhawk 172SP, at the FBO ramp with the numbers, ready to taxi west", gnd.evalSpec, {
     callsign: cs, weather: w, airport: AIRPORTS.KSQK, abbrevAllowed: false,
   });
+  assert.equal(resNums.passed, false);
   assert.ok(resNums.polishTips.some((t) => t.includes("with the numbers")));
 
-  // "clear of the active" triggers CTAF coaching tip
   const mKcdc = MISSION_CATALOG.find((x) => x.id === "kcdc-inbound").build(cs, w, "guided");
   const clr = mKcdc.steps.find((s) => s.id === "ctaf-clear");
   const resAct = evaluateTransmission("Cedar Creek traffic, Skyhawk 2SP, clear of the active, Cedar Creek", clr.evalSpec, {
@@ -94,9 +136,52 @@ test("real-world slang acceptance & bad-habit coaching", () => {
   assert.ok(resAct.polishTips.some((t) => t.includes("the active")));
 });
 
-test("every mission node, frequency, and example hint is valid across both modes & custom tails", () => {
+function verifyMissionMeta(meta, cs, realism) {
+  const ap = AIRPORTS[meta.airportId];
+  assert.ok(ap, `Airport ${meta.airportId} exists`);
+  const w = randomWeather(meta.airportId);
+  const run = meta.build(cs, w, realism);
+  assert.ok(ap.nodes[run.startNode], `${meta.id}: startNode ${run.startNode} exists`);
+
+  let abbrevAllowed = false;
+  for (const step of run.steps) {
+    if (step.freqKey) {
+      assert.ok(ap.freqs[step.freqKey], `${meta.id}/${step.id}: freqKey ${step.freqKey} exists`);
+    }
+    if (step.routeHint) {
+      for (const nid of step.routeHint) {
+        assert.ok(ap.nodes[nid], `${meta.id}/${step.id}: routeHint node ${nid} exists`);
+      }
+    }
+    if (step.kind === "taxi") {
+      assert.ok(step.choices.some((c) => c.correct), `${meta.id}/${step.id}: has correct choice`);
+      for (const ch of step.choices) {
+        if (ch.path) {
+          for (const nid of ch.path) {
+            assert.ok(ap.nodes[nid], `${meta.id}/${step.id}: path node ${nid} exists`);
+          }
+        }
+      }
+    }
+    if (step.kind === "transmit" || step.kind === "readback") {
+      assert.ok(step.hint, `${meta.id}/${step.id}: has hint`);
+      const res = evaluateTransmission(step.hint, step.evalSpec, {
+        callsign: cs, weather: w, airport: ap, abbrevAllowed,
+      });
+      assert.equal(
+        res.passed,
+        true,
+        `${meta.id}/${step.id} (${cs.tail}, ${realism}) hint failed: "${step.hint}" -> ${res.summary}`
+      );
+      if (step.atcReply?.setsAbbrev) abbrevAllowed = true;
+    }
+  }
+}
+
+test("all 7 curated missions + 20 generated random flights pass end-to-end integrity", () => {
   const tails = [
     ["N172SP", "Skyhawk"],
+    ["N831FW", "Skyhawk"],
     ["N418JD", "Archer"],
     ["N7392K", "November"],
   ];
@@ -105,50 +190,19 @@ test("every mission node, frequency, and example hint is valid across both modes
     const cs = buildCallsign(tail, type);
     for (const realism of ["guided", "real"]) {
       for (const m of MISSION_CATALOG) {
-        const ap = AIRPORTS[m.airportId];
-        assert.ok(ap, `Airport ${m.airportId} exists`);
-        const w = randomWeather(m.airportId);
-        const run = m.build(cs, w, realism);
-        assert.ok(ap.nodes[run.startNode], `${m.id}: startNode ${run.startNode} exists`);
-
-        let abbrevAllowed = false;
-        for (const step of run.steps) {
-          if (step.freqKey) {
-            assert.ok(ap.freqs[step.freqKey], `${m.id}/${step.id}: freqKey ${step.freqKey} exists`);
-          }
-          if (step.routeHint) {
-            for (const nid of step.routeHint) {
-              assert.ok(ap.nodes[nid], `${m.id}/${step.id}: routeHint node ${nid} exists`);
-            }
-          }
-          if (step.kind === "taxi") {
-            assert.ok(step.choices.some((c) => c.correct), `${m.id}/${step.id}: has at least one correct choice`);
-            for (const ch of step.choices) {
-              if (ch.path) {
-                for (const nid of ch.path) {
-                  assert.ok(ap.nodes[nid], `${m.id}/${step.id}: path node ${nid} exists`);
-                }
-              }
-            }
-          }
-          if (step.kind === "transmit" || step.kind === "readback") {
-            assert.ok(step.hint, `${m.id}/${step.id}: has hint`);
-            const res = evaluateTransmission(step.hint, step.evalSpec, {
-              callsign: cs, weather: w, airport: ap, abbrevAllowed,
-            });
-            assert.equal(
-              res.passed,
-              true,
-              `${m.id}/${step.id} (${tail}, ${realism}) hint failed: "${step.hint}" -> ${res.summary} (missing crit: ${res.missingCritical}, std: ${res.missingStandard})`
-            );
-            if (step.atcReply?.setsAbbrev) abbrevAllowed = true;
-          }
-        }
+        verifyMissionMeta(m, cs, realism);
       }
     }
+  }
+
+  const csRand = buildCallsign("N831FW", "Skyhawk");
+  for (let i = 0; i < 20; i++) {
+    const scope = i % 3 === 0 ? "towered" : i % 3 === 1 ? "nontowered" : "any";
+    const rm = generateRandomMission(scope);
+    verifyMissionMeta(rm, csRand, i % 2 === 0 ? "guided" : "real");
   }
 });
 
 if (!process.exitCode) {
-  console.log(`radio-unit: ${passed} test suites passed (${MISSION_CATALOG.length} missions verified).`);
+  console.log(`radio-unit: ${passed} test suites passed (${MISSION_CATALOG.length} curated + 20 random flights verified).`);
 }
