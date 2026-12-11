@@ -1,4 +1,4 @@
-import {airspaceMissions,normalPattern,enroute} from "./airspace.js?v=036b3809db";
+import {airspaceMissions,normalPattern,enroute} from "./airspace.js?v=92292a31c7";
 // 9 Generic Aviation Radio Missions + Dynamic Random Flight Generator.
 // - 5 Towered Class C missions at KSQR (Squawk Regional, Squawk Regional ID)
 // - 4 Non-Towered CTAF missions at KSQF (Squawk Field Airport, Squawk Field ID — Right Traffic Rwy 30!)
@@ -10,7 +10,7 @@ import {
   speakRunway,
   speakFreq,
   speakAltimeter,
-} from "../js/callsign.js?v=036b3809db";
+} from "../js/callsign.js?v=92292a31c7";
 
 function wrongAtisWord(currentWord) {
   const pool = ["Alfa", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Kilo", "Mike", "Romeo", "Tango"];
@@ -1661,7 +1661,7 @@ export const MISSION_CATALOG = [
             lap: 0,
             kind: "transmit",
             freqKey: "ctaf",
-            prompt: "You're on right downwind for Runway 30 at 1,000 ft (pattern altitude). At a non-towered field nobody answers: you tell other pilots where you are. Say who you're talking to, who you are, where you are, and end with the airport name.",
+            prompt: "Announce right downwind for Runway 30 at Squawk Field. Give your callsign and repeat the airport name at the end.",
             hint: `Squawk Field traffic, ${cs.fullSpoken}, right downwind Runway 30, Squawk Field.`,
             ref: "AIM 4-1-9",
             evalSpec: {
@@ -1916,16 +1916,16 @@ export const MISSION_CATALOG = [
             id: "listen-busy-1",
             kind: "listen",
             freqKey: "ctaf",
-            prompt: "Busy Saturday on Squawk Field 122.8! Listen to Bonanza 44B on 3-mile straight-in FIRST — watch where they are in relation to Runway 30.",
+            prompt: "Listen for the Bonanza. Where is it relative to you?",
             broadcast: {
               role: "traffic1",
               trafficId: "bonanza",
               speaker: "CTAF Traffic (Bonanza 44B) · 122.8",
               text: "Squawk Field traffic, Bonanza Four Four Bravo, three-mile straight-in Runway 30, full stop, Squawk Field.",
               tts: "Squawk Field traffic, Bonanza four four bravo, three mile straight in runway three zero, full stop, Squawk Field.",
-              cue: "Bonanza 44B is on a 3-mile straight-in for Runway 30, ahead of you. Let it land first: you'll be number 2, following it.",
+              cue: "Look for the Bonanza on final. You’ll follow it as number two.",
             },
-            nextLabel: "Frequency clear — respond to Bonanza",
+            nextLabel: "Respond to Bonanza",
             coaching: "Fast Bonanzas and twins regularly fly straight-ins at KSQF. Spot them on 3D & GPS, communicate, and extend downwind to keep spacing safe!",
           },
           {

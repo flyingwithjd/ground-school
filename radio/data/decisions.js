@@ -50,4 +50,11 @@ export const lessons = [
     ["A controller issues an instruction that you cannot safely follow during an emergency.","How should you respond when able?","Say unable and explain your intentions","Accept without mentioning the conflict","Communicate your limitations so ATC can assist."],
     ["You need immediate help but cannot remember the standard distress message.","What should you do?","Explain the emergency in plain language now","Wait until you recall every item","Prioritize control and a clear request for assistance. Add details as workload allows."],
   ]],
+  ["Build a traffic picture","4_1",[
+    ["Squawk Field traffic, Skyhawk five two Delta, ten miles northeast at four thousand five hundred, inbound for right downwind runway three zero, Squawk Field.","Where should you look for this aircraft?","Northeast of the field","On downwind already","Inbound for downwind describes the plan. The aircraft is still ten miles away."],
+    ["Squawk Field traffic, Cherokee three Alfa, right base runway three zero, full stop, Squawk Field.","You are holding short. Which arrival leg comes next for the Cherokee?","Final","Downwind","The Cherokee is turning toward the extended runway centerline. Keep watching for it."],
+    ["Lakeside traffic, Skyhawk four Tango, departing runway three zero, Lakeside.","You are at Squawk Field. Did that pilot announce a departure at your airport?","No, that was Lakeside","Yes, the runway number matches","Shared frequencies make the airport name important at both ends of the call."],
+    ["Squawk Field traffic, yellow Cub, going around runway three zero, Squawk Field.","Is the Cub clear of the runway on a taxiway?","No, look for climbing traffic","Yes, it has exited","A go-around puts the aircraft back into the air. Continue scanning."],
+    ["Squawk Field traffic, Bonanza four four Bravo, three miles straight in runway three zero, Squawk Field.","You are on downwind. What should you do with that report?","Locate the traffic and plan spacing","Assume the Bonanza will give way","Use the position report to find the aircraft and avoid a conflict. A radio call alone does not establish priority."]
+  ]],
 ];

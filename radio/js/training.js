@@ -1,10 +1,10 @@
-import {runwayPlan} from "../data/runways.js?v=036b3809db";
-import { lessons } from "../data/decisions.js?v=036b3809db";
-import { questions,startDrill,identificationRound,phoneticRound } from "./drills.js?v=036b3809db";
-import { esc } from "../../js/core/util.js?v=036b3809db";
-import { createAirportDiagram } from "./diagram.js?v=036b3809db";
-import { createAirport } from "../data/airports.js?v=036b3809db";
-import { MISSION_CATALOG } from "../data/missions.js?v=036b3809db";
+import {runwayPlan} from "../data/runways.js?v=92292a31c7";
+import { lessons } from "../data/decisions.js?v=92292a31c7";
+import { questions,startDrill,identificationRound,phoneticRound } from "./drills.js?v=92292a31c7";
+import { esc } from "../../js/core/util.js?v=92292a31c7";
+import { createAirportDiagram } from "./diagram.js?v=92292a31c7";
+import { createAirport } from "../data/airports.js?v=92292a31c7";
+import { MISSION_CATALOG } from "../data/missions.js?v=92292a31c7";
 
 const ordered = [...MISSION_CATALOG].sort((a,b)=>a.order-b.order);
 const find = id=>ordered.find(m=>m.id===id);
@@ -14,15 +14,21 @@ export function welcome(store) {
   const resume = mission.id===store.resume?.id;
   const completed = ordered.filter(m=>store.missions[m.id]?.done).length;
   const review = questions.filter(q=>store.drills[q.id]===false).length;
-  return `<section class="rd-opening">
-    <div><span class="label">Radio · ${completed} of ${ordered.length} flights complete</span>
-    <h1 class="ul">Talk the pattern.</h1>
-    <p>Listen to traffic, make the call and see what happens from the cockpit.</p>
-    <div class="rd-upnext"><span class="label">${resume?"In progress · Step "+(store.resume.stepIdx+1):mission.duration+" · "+mission.airportId}</span>
-    <h2 id="next-title">${esc(mission.title)}</h2>
-    <div class="btns"><button class="btn pri arrow" id="launch">${resume?"Resume flight":"Start flight"}</button>
-    <button class="btn" data-drill="${review?"review":"mix"}">${review?"Review "+review+" missed":"Quick drill"}</button></div></div></div>
-    <div id="chart-preview"><span class="label">${mission.airportId} · ${mission.kind==="towered"?"Tower":"CTAF"}</span></div>
+  return `<div class="rd-heading">
+    <h1>Radio<span>.</span></h1>
+    <div class="rd-track"><span>${completed} of ${ordered.length} flights complete</span>
+      <div aria-hidden="true">${ordered.map(m=>`<i class="${store.missions[m.id]?.done?"done":m===mission?"current":""}"></i>`).join("")}</div>
+    </div>
+  </div>
+  <section class="rd-opening">
+    <div class="rd-brief">
+      <div class="label">${resume?"Resume · Step "+(store.resume.stepIdx+1):"Up next · "+mission.duration} · ${mission.airportId}</div>
+      <h2 id="next-title">${esc(mission.title)}</h2>
+      <p id="brief-copy"></p>
+    </div>
+    <div class="rd-airframe" aria-hidden="true"></div>
+    <div class="btns rd-launch"><button class="btn pri arrow" id="launch">${resume?"Resume flight":"Start flight"}</button>
+      <button class="btn" data-drill="${review?"review":"mix"}">${review?"Review "+review+" missed":"Quick drill"}</button></div>
   </section>
   <details class="rd-prefs rd-runways">
     <summary>Runways <span id="rwy-summary" class="mono"></span></summary>
@@ -60,7 +66,7 @@ export function library(store) {
     ${store.resume?'<button class="rd-mini-btn" id="discard">Forget unfinished flight</button>':""}
     <div id="mic-status" role="status"></div>
   </div></details>
-  <nav class="rd-tabs" aria-label="Practice library">
+  <h2 class="rd-library-title">Practice library</h2><nav class="rd-tabs" aria-label="Practice library">
     ${["All flights","Non-towered","Towered","Listening","Single calls","Random","Reference"].map((t,i)=>`<button class="chip" data-tab="${i}">${t}</button>`).join("")}
   </nav>
   <section id="drill-list" hidden><h2>Listen and decide</h2><p class="dim">Use headphones or follow the transcript. Each round includes an explanation and an FAA reference.</p>
@@ -79,10 +85,9 @@ export function bindTraining({main,store,audio,save,launch,home,hub,recognizer,s
     const selected=saved ? store.resume.runways || {} : store.runways;
     const ap=createAirport(mission.airportId,selected);
     el("next-title").textContent=runwayPlan(ap.id,selected).text(mission.title);
-    const map=createAirportDiagram(el("chart-preview"),ap);
-    const node=ap.nodes[mission.kind==="towered"?"inbound_e":"dw_30"];
-    map.updateOwnship(node.x,node.z,node.hdg,false);
-    if (mission.kind==="nontowered") map.setRouteHint(["dw_30","dw_30_ext","base_30","final_30","short_fin"]);
+    el("brief-copy").textContent=mission.id==="sqf-pattern-first"
+      ? "Make the downwind, base and final calls for Runway "+ap.activeRunway+". Speak, type or build each call."
+      : runwayPlan(ap.id,selected).text(mission.short);
     const field=runwayPlan("KSQF",store.runways), tower=runwayPlan("KSQR",store.runways);
     el("rwy-summary").textContent=field.number+" · "+tower.number+"L/R";
     el("runway-field").setAttribute("aria-valuetext","Runway "+field.number+", heading "+field.heading+" degrees");
@@ -128,6 +133,7 @@ export function bindTraining({main,store,audio,save,launch,home,hub,recognizer,s
     main.querySelector(".rd-gen").hidden=n!==5;
     main.querySelector(".rd-slang-sec").hidden=n!==6;
     if (n===4) singles(el("single-list"));
+    main.querySelector(".rd-fict").hidden=n>2;
   }
   tabs.forEach(b=>b.onclick=()=>select(+b.dataset.tab));
   select(0);
@@ -143,6 +149,21 @@ export function bindTraining({main,store,audio,save,launch,home,hub,recognizer,s
     hub.hidden=false;
     startDrill({queue,main,store,save,audio,home});
   });
+  const natural=el("natural"),demo=el("natural-test");
+  natural.onchange=()=>{
+    audio.stop();store.natural=natural.checked;audio.setNatural(store.natural);save(store);
+  };
+  demo.onclick=async()=>{
+    if(demo.dataset.playing) {audio.stop();return}
+    audio.unlock();
+    if(audio.isMuted()) {demo.textContent="Audio muted";setTimeout(()=>{if(!demo.dataset.playing)demo.textContent="Preview"},1600);return}
+    demo.dataset.playing="yes";demo.textContent="Stop";
+    audio.setNatural(true);
+    const playback=audio.speak({text:questions[0].text,role:"tower",clean:store.clean,volume:store.radioVolume,speed:store.rate});
+    audio.setNatural(store.natural);
+    await playback;
+    delete demo.dataset.playing;demo.textContent="Preview";
+  };
   el("rate").onchange=e=>{store.rate=+e.target.value;save(store)};
   el("press").onchange=e=>{store.tap=e.target.value==="tap";save(store)};
   el("lighting").onchange=e=>{store.lighting=e.target.value;save(store)};
@@ -150,7 +171,9 @@ export function bindTraining({main,store,audio,save,launch,home,hub,recognizer,s
   el("record").disabled=!recognizer.supported || !window.MediaRecorder || !navigator.mediaDevices?.getUserMedia;
   el("record").onchange=e=>store.record=e.target.checked;
   for(const k of ["clean","light","left","haze"]) el(k).onchange=e=>{store[k]=e.target.checked;save(store)};
-  if(el("discard")) el("discard").onclick=()=>{store.resume=null;save(store);home()};
+  if(el("discard")) el("discard").onclick=()=>{
+    if(window.confirm("Clear this unfinished flight? Your completed flights and scores stay saved.")){store.resume=null;save(store);home()}
+  };
   const mic=el("mic-test"),status=el("mic-status");
   mic.disabled=!recognizer.supported;
   mic.onclick=()=>{

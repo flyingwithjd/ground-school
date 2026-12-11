@@ -1204,11 +1204,11 @@ body.in-sim .rd-top {
   .rd-tabs .chip{font-size:12px;padding-inline:10px}
   .fs-app .fs-atc{max-height:29dvh;overflow-y:auto}
   .fs-atc-head{flex-wrap:wrap}
-  .fs-app:has(.rd-map-only) .rd-map-only{height:48dvh;top:15dvh}
+
 }
 @media(max-height:530px) and (orientation:landscape){
- .fs-app .fs-canvas{width:50%;height:78dvh;top:22dvh}
- .fs-app .fs-canvas.rd-map-only{height:65dvh;top:34dvh}
+
+
  .fs-app .fs-atc{max-height:60dvh}
 }
 .rd-skill-row{display:grid;grid-template-columns:minmax(130px,1fr) 1fr 52px;gap:12px;align-items:center;margin:14px 0;font-size:14px}
@@ -1248,3 +1248,192 @@ body.in-sim .rd-top {
   .fs-top .fs-iconbtn{padding-inline:4px;font-size:11px}
   #fs-step-pill{border:none;background:transparent}
 }
+
+/* Radio workspace. The view, instruments and instruction panel occupy separate areas. */
+.rd-hub{padding-top:clamp(18px,3vw,36px)}
+.rd-heading,.rd-field-info,.rd-track>div{display:flex;align-items:center;justify-content:space-between}
+.rd-heading{margin-bottom:20px}
+.rd-heading h1{font-size:clamp(34px,4.4vw,58px);line-height:1;letter-spacing:-.06em}
+.rd-heading h1 span{color:var(--acc)}
+.rd-track{font:500 12px var(--mono);color:#b3bac5}
+.rd-track>div{gap:3px;margin-top:9px}
+.rd-track i{flex:1;height:3px;background:#30343b;border-radius:2px}
+.rd-track .done{background:#75d7ac}
+.rd-track .current{background:var(--acc)}
+.rd-opening{
+  position:relative;isolation:isolate;overflow:hidden;
+  grid-template-columns:1.12fr 1fr;grid-template-rows:auto auto;gap:18px 0;
+  padding:clamp(22px,3vw,40px);border-radius:20px;border:1px solid #2a3547;
+  background:radial-gradient(ellipse at 80% 69%,#192b42,transparent 55%),linear-gradient(110deg,#10141b,#0b1018);
+  margin-bottom:14px
+}
+.rd-opening:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#8dc0ff15 1px,transparent 1px),linear-gradient(#8dc0ff15 1px,transparent 1px);background-size:36px 36px;mask-image:linear-gradient(90deg,transparent 30%,black)}
+.rd-airframe{grid-area:1/2/3/3;align-self:stretch;min-height:188px;background:center/contain no-repeat url(./skyhawk.png);transform:scale(1.14)}
+.rd-brief{align-self:end}
+.rd-brief .label{color:#8dbaff}
+.rd-brief h2{font-size:clamp(27px,3vw,41px);line-height:1.08;letter-spacing:-.04em;margin:12px 0}
+.rd-brief p{font-size:16px;line-height:1.5;margin:0;color:#bec5d0}
+.rd-launch{align-self:start;gap:8px}
+.rd-launch .btn{min-height:46px;padding-inline:20px;font-size:15px}
+.rd-hub>.rd-prefs{padding:10px 2px;border-color:var(--line)}
+.rd-hub>.rd-runways{border:0}
+#rwy-summary{margin-left:auto}
+.rd-hub>.rd-prefs>summary:after{margin-left:0}
+.rd-library-title{border-top:1px solid var(--line);padding-top:30px;margin:0;font-size:24px;letter-spacing:-.04em}
+.rd-tabs{border:0;padding:16px 0 18px}
+.rd-tabs .chip{font-size:14px;min-height:40px;border-radius:9px}
+.rd-group .list-head .label{letter-spacing:normal;color:var(--ink);font:600 18px var(--sans);text-transform:none}
+.rd-group-desc{margin:6px 0 18px}
+.rd-missions[data-group]{border-top:1px solid var(--line);gap:0;grid-template-columns:1fr}
+.rd-missions[data-group] .rd-mcard{display:grid;grid-template-columns:minmax(0,1fr) 138px;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;gap:6px 20px;padding:20px 12px}
+.rd-missions[data-group] .rd-mcard:hover{transform:none;background:#12171f}
+.rd-missions[data-group] .rd-mhead{justify-content:flex-start;gap:12px}
+.rd-missions[data-group] h3{font-size:20px;letter-spacing:-.02em}
+.rd-missions[data-group] p{max-width:70ch}
+.rd-missions[data-group] .rd-skills{display:none}
+.rd-missions[data-group] .rd-mfoot{grid-area:1/2/4/3;display:grid;grid-template-columns:auto auto;border:0;align-self:center;margin:0;padding:0;gap:10px;justify-content:end}
+.rd-mfoot .rd-mstat{grid-column:span 2;text-align:right;letter-spacing:.04em}
+.rd-mfoot .rd-mgo{color:#89baff}
+.rd-mfoot a{text-decoration:none}
+.rd-restart-row{margin-bottom:20px}
+@media(max-width:700px){
+  .rd-opening{padding:18px;grid-template-columns:1fr;gap:12px}
+  .rd-airframe{grid-area:1/1;height:108px;min-height:0;transform:scale(1.22);pointer-events:none}
+  .rd-brief p{font-size:15px;margin:0}
+  .rd-brief h2{font-size:25px;margin:8px 0}
+  .rd-launch .btn{padding-inline:12px;flex:1;font-size:14px}
+  .rd-track{font-size:11px}
+  .rd-hub>.rd-prefs>summary{gap:7px}
+  .rd-library-title{font-size:21px;padding-top:22px}
+  .rd-missions[data-group] .rd-mcard{display:flex;padding:16px 0;gap:8px}
+  .rd-missions[data-group] .rd-mfoot{display:flex;width:100%;justify-content:start}
+  .rd-mfoot .rd-mstat{margin-right:auto}
+}
+.fs-app{
+  --bar:64px;--panel-width:clamp(365px,33vw,480px);
+  display:grid;grid-template-columns:minmax(0,1fr) var(--panel-width);
+  grid-template-rows:var(--bar) minmax(0,1fr) auto;
+  grid-template-areas:"top top" "scene console" "metrics console";background:#0b0d11
+}
+.fs-app .fs-top{grid-area:top;position:relative;inset:auto;padding:0 14px;background:#0c0f14;border-bottom:1px solid #29303b;pointer-events:auto;z-index:20}
+.fs-top:after{content:"";position:absolute;bottom:-1px;left:0;width:var(--completed,0%);height:2px;background:var(--acc);transition:width .35s}
+.fs-top .fs-iconbtn,.fs-top .fs-com{background:transparent;backdrop-filter:none;border-color:transparent;border-radius:9px}
+.fs-top .fs-iconbtn{cursor:pointer;letter-spacing:.04em;font-size:12px;min-height:40px}
+.fs-top #fs-step-pill{color:#9daaba}
+.fs-top .fs-freq{border-radius:8px;min-height:40px}
+.fs-tools{position:relative}
+.fs-tools summary{list-style:none;min-width:40px}
+.fs-tools summary::-webkit-details-marker{display:none}
+.fs-tool-list{position:absolute;right:0;top:100%;padding:6px;min-width:150px;border:1px solid #323944;border-radius:12px;background:#11161e;box-shadow:0 14px 36px #0009;display:grid;gap:4px}
+.fs-tool-list .fs-iconbtn{justify-content:flex-start}
+.fs-app .fs-canvas{grid-area:scene;position:relative;width:100%;height:100%;inset:auto;min-width:0;min-height:0;overflow:hidden}
+.fs-app #fs-gps{
+  grid-area:metrics;position:static;visibility:visible;width:auto;max-height:none;
+  border:0;border-radius:0;border-top:1px solid #252b34;
+  display:flex;justify-content:space-between;align-items:center;gap:6px;
+  padding:0 14px;min-height:46px;background:#0c0f14;backdrop-filter:none
+}
+#fs-gps .fs-gps-head,#fs-gps .fs-gps-telem{display:flex;align-items:center;gap:12px;border:0;font-size:12px;padding:0}
+#fs-gps .fs-gps-head{display:contents}
+#fs-gps-mode{order:3;color:#8ab8ff}
+#fs-gps-mode:after{content:" ↗"}
+#fs-gps .fs-gps-telem em{color:#b4c0d4}
+.fs-app #fs-gps-map,.fs-app #fs-gps-loc{display:none}
+.fs-console{
+  min-width:0;min-height:0;grid-area:console;display:flex;flex-direction:column;gap:14px;
+  padding:20px 18px max(15px,env(safe-area-inset-bottom));overflow:auto;
+  background:linear-gradient(#11151b,#0c0e12);border-left:1px solid #262c36;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:#354154 transparent;z-index:11
+}
+.fs-app .fs-console :is(#fs-atc,#fs-spk-pill,#fs-dock){
+  position:static;inset:auto;width:100%;max-width:none;max-height:none;transform:none;
+  border:0;border-radius:0;box-shadow:none;overflow:visible;padding:0;backdrop-filter:none;background:none;flex-shrink:0
+}
+.fs-console #fs-dock{display:flex;flex:1 0 auto;gap:14px}
+.fs-console #fs-dock:before{display:none}
+.fs-console #fs-spk-pill{order:-1;text-align:left}
+.fs-console #fs-spk-pill.tower{display:none}
+.fs-console #fs-spk-pill .fs-spk-who{color:#f8c774;font-size:12px;letter-spacing:.06em}
+.fs-console #fs-spk-pill .fs-spk-cue{font-size:14px;color:#e2e6ed}
+.fs-console #fs-spk-pill .fs-spk-back{display:none}
+.fs-console #fs-atc{padding-bottom:12px;border-bottom:1px solid #2c3542;animation:none}
+.fs-console .fs-atc-txt{font-size:15px;line-height:1.47}
+.fs-console #fs-dock .fs-cue{order:-1;border:0;background:none;padding:0;backdrop-filter:none;gap:8px}
+.fs-console #fs-dock .fs-cue-txt{font-size:16px;line-height:1.48}
+.fs-console .fs-cue-tag,.fs-console .fs-atc-spk{color:#91baff;font-size:12px;letter-spacing:.08em}
+.fs-console #fs-dock .fs-controls,.fs-console #fs-dock .fs-taxi-grid{margin-top:auto;position:sticky;bottom:0;background:#0d1015;box-shadow:0 8px 0 8px #0d1015}
+.fs-console #fs-dock .fs-controls{gap:7px}
+.fs-console .fs-typeform{margin-top:auto}
+.fs-console .fs-typeform+.fs-cue+.fs-controls{margin-top:0!important}
+.fs-console .fs-typeform input{min-width:0}
+.fs-console .fs-fb{font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.fs-console .fs-fb .fs-heard{color:#bec7d4;font-size:14px}
+.fs-console .fs-fb .fs-interpret{font-size:13px;padding-bottom:0}
+.fs-console .fs-interpret p{margin:5px 0}
+.fs-console .fs-atc-head{flex-wrap:wrap}
+.fs-console .fs-atc-acts{margin-left:auto}
+.fs-console :is(.rd-mini-btn,.rd-opt){min-height:36px}
+.fs-console.has-feedback #fs-atc:not(.alert) .fs-atc-txt,.fs-console.has-feedback .fs-cue-txt,.fs-console.has-feedback .fs-cue:not(:has(button)),.fs-console.moving .fs-cue,
+.fs-console[data-phase=listen]:has(#fs-spk-pill.traffic:not([hidden])) .fs-cue{display:none}
+.fs-console.has-feedback .fs-cue:has(.fs-hint) .fs-cue-txt{display:block}
+.fs-console[data-phase=listen] #fs-atc .fs-atc-acts #fs-sayagain{display:none}
+.fs-console[data-phase=listen] #fs-dock .fs-controls{position:static}
+.fs-console .fs-sidebtn,.fs-console .fs-ptt{min-height:54px;border-radius:12px}
+.fs-console .fs-ptt{background:#1c4480;border-color:#437fcc}
+.fs-console .fs-ptt.live{background:#7b202c;border-color:#fa647a}
+@media(max-width:1079px){
+  .fs-app{--bar:102px;--panel-width:42%}
+  .fs-app .fs-top{flex-wrap:wrap;gap:0 4px;padding:3px 10px}
+  .fs-top .fs-com{order:3;flex:1 0 100%;justify-content:center;gap:4px;padding:0}
+  .fs-top .fs-com .fs-freq{padding:0 7px}
+  .fs-app #fs-gps{padding-inline:10px}
+  #fs-gps .fs-gps-head,#fs-gps .fs-gps-telem{gap:7px;font-size:11px;letter-spacing:0}
+  .fs-console{padding:14px;gap:10px}
+  .fs-console #fs-dock{gap:10px}
+}
+@media(max-width:860px) and (orientation:portrait),(max-width:680px) and (min-height:535px){
+  .fs-app{grid-template-columns:100%;grid-template-rows:var(--bar) minmax(0,1fr) auto auto;grid-template-areas:"top" "scene" "metrics" "console"}
+  .fs-app #fs-gps{min-height:38px}
+  .fs-console{max-height:46dvh;border-top:1px solid #282f39;border-left:0;padding:12px 14px max(12px,env(safe-area-inset-bottom))}
+  .fs-console #fs-dock{gap:10px}
+  .fs-console #fs-dock .fs-cue-txt{font-size:15px;line-height:1.4}
+  .fs-console .fs-ptt,.fs-console .fs-sidebtn{padding-inline:10px}
+}
+@media(max-width:540px){
+  .fs-top .fs-com .fs-freq{display:grid;gap:2px;line-height:1;justify-items:center;flex:1;max-width:110px;min-width:0;font-size:12px}
+  .fs-top .fs-com .fs-freq span{font-size:11px}
+  #fs-gps .fs-gps-ac-full{display:none}
+  #fs-gps .fs-gps-ac-short{display:inline}
+  .fs-console #fs-dock .fs-cue-tag{font-size:11px}
+}
+@media(max-width:365px){
+  #fs-gps .fs-gps-cs{letter-spacing:0}
+  .fs-top .fs-com .fs-freq{padding-inline:3px}
+  .fs-console{padding-inline:10px}
+  .fs-console .fs-ptt,.fs-console .fs-sidebtn{font-size:12px;padding-inline:8px}
+}
+@media(max-height:534px) and (orientation:landscape){
+  .fs-app{--bar:52px;--panel-width:47%}
+  .fs-app .fs-top{flex-wrap:nowrap;gap:3px;padding:0 5px}
+  .fs-top .fs-com{flex:1 1 auto;order:0;min-width:0}
+  .fs-top .fs-com .fs-freq{display:grid;gap:2px;flex:1;justify-items:center;padding-inline:3px;font-size:11px}
+  .fs-top .fs-desk-only,.fs-top #fs-step-pill,.fs-top #fs-led{display:none}
+  .fs-console{padding:10px}
+  .fs-app #fs-gps{min-height:36px}
+  .fs-console .fs-ptt,.fs-console .fs-sidebtn{min-height:44px;padding-inline:8px}
+}
+
+.rd-natural{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rd-natural label{display:flex;align-items:center;gap:8px;font-size:15px}
+.rd-natural input{width:18px;height:18px;accent-color:var(--acc)}
+.rd-natural .rd-mini-btn{min-height:40px}
+.fs-app .rd-map-only svg{height:100%;max-height:100%}
+#hear-example{display:block;margin-top:10px}
+.fs-console:has(.fs-spk-pill.traffic:not([hidden])) .fs-atc-spk{display:none}
+.fs-console:has(.fs-spk-pill.traffic:not([hidden])) .fs-atc{flex-direction:column-reverse}
+.fs-app .fs-console .fs-taxi-grid:has(>button:nth-child(2)){position:static;box-shadow:none}
+.fs-console .fs-fb details summary{min-height:32px;line-height:32px}
+.fs-console .fs-fb .fs-interpret summary{color:#a9b7cb}
+.fs-console #fs-spk-pill.traffic .fs-spk-cue{line-height:1.35}
+.fs-console #fs-spk-pill.traffic .fs-spk-who:after{content:" ↗"}
+.fs-app .fs-console.has-feedback .fs-cue:has(.fs-hint) .fs-cue-txt{display:block}

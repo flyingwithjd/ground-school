@@ -31,6 +31,7 @@ try {
  await p.click(".fs-taxi-btn");
  await say("scott field traffic skyhawk 1 foxtrot whiskey turning right base 30 rockfield");
  assert.match(await p.innerText(".fs-fb"),/Excellent/);
+ await p.click(".fs-interpret summary");
  assert.match(await p.innerText(".fs-fb"),/Squawk Field traffic.*Squawk Field/);
  await p.click("#fs-retry-btn");
  await say("scott field traffic skyhawk 1 foxtrot whiskey turning left base 30 rockfield");

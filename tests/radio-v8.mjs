@@ -129,7 +129,7 @@ async function fly(say = (st) => st.hint, { onTng = null, maxSteps = 80, skip = 
       await pg.locator("#fs-type-in").fill(text);
       await pg.locator("#fs-type-form button[type=submit]").click();
       await pg.waitForTimeout(700);
-      const fbTitle = await pg.locator(".fs-fb b").first().textContent().catch(() => "");
+      const fbTitle = await pg.evaluate(()=>document.querySelector(".fs-fb b")?.textContent || "");
       const moved = await pg.evaluate((id) => (window.__rd.step || {}).id !== id || !!document.querySelector(".rd-debrief"), st.id);
       if (!moved && !/^Excellent|Good call|Asked/.test(fbTitle || "")) {
         const body = await pg.locator("#fs-dock").innerText().catch(() => "");

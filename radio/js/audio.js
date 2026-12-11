@@ -1,3 +1,4 @@
+import {clipsByText} from "../data/natural.js?v=92292a31c7";
 // VHF Radio Audio Engine for Squawk School Radio Trainer (v2 — Natural Multi-Voice).
 // Ranks browser voices to prefer Neural / Natural / Premium / Enhanced / Google / Apple Siri voices
 // and filters out robotic/novelty legacy voices. Spreads distinct voices across ATIS, Ground, Tower,
@@ -34,6 +35,7 @@ export function createRadioAudio() {
   let staticGain = null;
   let muted = false;
   let transmitting = false;
+  let natural=false;
   let activeTimer = null;
   let cancelSpeech = null;
   let rankedVoices = [];
@@ -266,8 +268,10 @@ export function createRadioAudio() {
     const mySeq = speechSeq;
     const prof = ROLE_PROFILES[role] || ROLE_PROFILES.ground;
 
-    if (audioUrl && !muted) {
-      return playFilteredClip(audioUrl, prof, onStart, onEnd);
+    const clip=natural && audioUrl!==false && Object.hasOwn(clipsByText,text) ? clipsByText[text] : null;
+    if (clip && !muted) {
+      const fallback=()=>speak({volume,speed,clean,text,role,realism,audioUrl:false,onStart,onEnd,onNoVoice});
+      return playNatural(clip,prof,{volume,speed,clean,realism,onStart,onEnd},fallback);
     }
 
     return new Promise((resolve) => {
@@ -347,36 +351,63 @@ export function createRadioAudio() {
     });
   }
 
-  async function playFilteredClip(url, prof, onStart, onEnd) {
-    const c = ensureCtx();
-    if (!c) return;
-    transmitting = true;
-    if (onStart) onStart();
-    playKeyDown();
-    startStaticBed(prof.staticVol);
-    try {
-      const resp = await fetch(url);
-      const arr = await resp.arrayBuffer();
-      const buf = await c.decodeAudioData(arr);
-      await new Promise((resolve) => {
-        const src = c.createBufferSource();
-        src.buffer = buf;
-        const bp = makeBandpass(c, 1300, 0.85);
-        const comp = c.createDynamicsCompressor();
-        comp.threshold.value = -20;
-        comp.ratio.value = 6;
-        src.connect(bp); bp.connect(comp); comp.connect(c.destination);
-        src.onended = resolve;
-        src.start();
-      });
-    } catch (e) {
-      // ignore fallback errors
-    } finally {
-      transmitting = false;
-      stopStaticBed();
-      playSquelchTail(0.13);
-      if (onEnd) onEnd();
-    }
+  function playNatural(clip,prof,options,fallback) {
+    const c=ensureCtx();
+    if (!c || c.state!=="running") return fallback();
+    const {volume,speed,clean,realism,onStart,onEnd}=options;
+    const abort=new AbortController();
+    transmitting=true;
+    return new Promise(resolve=>{
+      let source=null,done=false;
+      const release=()=>{
+        done=true;
+        cancelSpeech=null;
+        transmitting=false;
+        clearTimeout(activeTimer);
+        activeTimer=null;
+        stopStaticBed();
+      };
+      cancelSpeech=()=>{
+        abort.abort();
+        if(source) {source.onended=null;try{source.stop()}catch{}}
+        release();
+        resolve({spoken:false,cancelled:true});
+      };
+      activeTimer=setTimeout(()=>abort.abort(),4500);
+      fetch(new URL("../audio/"+clip+".mp3",import.meta.url),{signal:abort.signal})
+        .then(resp=>{if(!resp.ok) throw Error("clip unavailable");return resp.arrayBuffer()})
+        .then(arr=>c.decodeAudioData(arr))
+        .then(buf=>{
+          if(done)return;
+          clearTimeout(activeTimer);
+          activeTimer=null;
+          const gain=c.createGain();
+          gain.gain.value=volume*(clean?1:1.4);
+          gain.connect(c.destination);
+          source=c.createBufferSource();
+          source.buffer=buf;
+          source.playbackRate.value=Math.min(1.28,Math.max(.78,speed*(realism==="real"?1.07:1)));
+          if(clean) source.connect(gain);
+          else {
+            const bp=makeBandpass(c,1550,.55);
+            const comp=c.createDynamicsCompressor();
+            comp.threshold.value=-22;
+            comp.ratio.value=4;
+            source.connect(bp);bp.connect(comp);comp.connect(gain);
+          }
+          source.onended=()=>{
+            if(done)return;
+            release();playSquelchTail(.12);onEnd?.();resolve({spoken:true});
+          };
+          source.start();
+          onStart?.();playKeyDown();
+          if(!clean)startStaticBed(prof.staticVol*volume);
+        }).catch(()=>{
+          if(done)return;
+          release();
+          resolve(fallback());
+        });
+    });
   }
 
   return {
@@ -394,6 +425,7 @@ export function createRadioAudio() {
       onVoicesReadyCbs.push(cb);
       if (rankedVoices.length) cb(rankedVoices);
     },
+    setNatural:enabled=>{natural=enabled},
     setPreferredVoice: (name) => { preferredVoiceName = name || "auto"; },
     getPreferredVoice: () => preferredVoiceName,
     isTransmitting: () => transmitting,
