@@ -6,7 +6,7 @@
 // - Silky 1.3s smootherstep cinematic camera dolly transitions between your aircraft, speaking traffic, and the Control Tower.
 
 import * as THREE from "three";
-import { buildAircraftModel } from "./aircraft-models.js?v=8dc35a50b8";
+import { buildAircraftModel } from "./aircraft-models.js?v=f44bd53654";
 
 const BG = 0xbcd4ea; // daytime haze (v7: brighter, clearer daytime scene)
 const INK = 0xf2f1ec;

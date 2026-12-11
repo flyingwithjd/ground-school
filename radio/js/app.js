@@ -5,16 +5,16 @@
 //      moving map (with magenta Direct-To line + Class D ring), floating ATC subtitle, and an ALWAYS-VISIBLE
 //      bottom thumb dock (Hold-to-Talk PTT, compact Tap-to-Build drawer, Type bar, Retry Call & Continue).
 
-import { whenUnlocked } from "../../js/gate.js?v=8dc35a50b8";
-import { esc } from "../../js/core/util.js?v=8dc35a50b8";
-import { AIRPORTS, randomWeather } from "../data/airports.js?v=8dc35a50b8";
-import { MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=8dc35a50b8";
-import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail } from "./callsign.js?v=8dc35a50b8";
-import { createRadioAudio } from "./audio.js?v=8dc35a50b8";
-import { evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=8dc35a50b8";
-import { createAirportScene } from "./scene3d.js?v=8dc35a50b8";
-import { createAirportDiagram } from "./diagram.js?v=8dc35a50b8";
-import { termify, initTermPopovers } from "./terms.js?v=8dc35a50b8";
+import { whenUnlocked } from "../../js/gate.js?v=f44bd53654";
+import { esc } from "../../js/core/util.js?v=f44bd53654";
+import { AIRPORTS, randomWeather } from "../data/airports.js?v=f44bd53654";
+import { MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=f44bd53654";
+import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail } from "./callsign.js?v=f44bd53654";
+import { createRadioAudio } from "./audio.js?v=f44bd53654";
+import { evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=f44bd53654";
+import { createAirportScene } from "./scene3d.js?v=f44bd53654";
+import { createAirportDiagram } from "./diagram.js?v=f44bd53654";
+import { termify, initTermPopovers } from "./terms.js?v=f44bd53654";
 
 const STORE_KEY = "sqs.radio.v1";
 
