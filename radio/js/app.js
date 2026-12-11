@@ -1563,6 +1563,8 @@ function startMission(meta) {
     main.querySelector("#rd-back-hub").addEventListener("click", () => renderHub());
   }
 
+  // Read-only hook for automated tests (tests/radio-v7.mjs).
+  window.__rd = { get step() { return currentStep(); }, state, run, meta };
   enterStep(0);
 }
 

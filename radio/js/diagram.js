@@ -329,6 +329,21 @@ export function createAirportDiagram(host, airport, { compact = false } = {}) {
     return { x: cx - w / 2, y: cz - h / 2, w, h };
   }
 
+  // Map labels that would render under 11 px at the current zoom are hidden instead of shown unreadably small.
+  let pxPerUnit = 0;
+  function fitTexts(vb) {
+    const r = svg.getBoundingClientRect();
+    if (!r.width) return;
+    const ppu = Math.min(r.width / vb.w, r.height / vb.h);
+    if (Math.abs(ppu - pxPerUnit) < 1e-4) return;
+    pxPerUnit = ppu;
+    svg.querySelectorAll("text").forEach((t) => {
+      if (t.dataset.dyn) return;
+      if (!t.dataset.fs) t.dataset.fs = String(parseFloat(t.getAttribute("font-size") || getComputedStyle(t).fontSize) || 11);
+      t.style.display = +t.dataset.fs * ppu < 11 ? "none" : "";
+    });
+  }
+
   function renderTrafficAndSpeaker() {
     trafficG.innerHTML = "";
     const sc = curIconScale;
@@ -352,7 +367,8 @@ export function createAirportDiagram(host, airport, { compact = false } = {}) {
 
       const tag = compact ? shortTrafficTag(t.label) : (t.label || "");
       if (tag) {
-        const fontSize = (compact ? 11 : 10.5) * sc;
+        // Never smaller than 11.5 screen px, whatever the map zoom.
+        const fontSize = Math.max((compact ? 11 : 10.5) * sc, 11.5 / (pxPerUnit || 1));
         const lb = el("text", {
           x: (t.x || 0).toFixed(1),
           y: ((t.z || 0) - 13 * sc).toFixed(1),
@@ -365,6 +381,7 @@ export function createAirportDiagram(host, airport, { compact = false } = {}) {
           "stroke-width": (2.6 * sc).toFixed(1),
         }, trafficG);
         lb.textContent = tag;
+        lb.dataset.dyn = "1";
       }
     }
 
@@ -393,6 +410,7 @@ export function createAirportDiagram(host, airport, { compact = false } = {}) {
     lastOwn = { x, z, hdg, onGround };
     const vb = onGround ? VB_GROUND : computeAirViewBox(x, z);
     svg.setAttribute("viewBox", `${vb.x.toFixed(1)} ${vb.y.toFixed(1)} ${vb.w.toFixed(1)} ${vb.h.toFixed(1)}`);
+    fitTexts(vb);
 
     curIconScale = onGround ? 1 : Math.max(1.05, Math.min(2.6, vb.w / 620));
     ownG.setAttribute(
