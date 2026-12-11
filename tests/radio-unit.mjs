@@ -178,7 +178,42 @@ function verifyMissionMeta(meta, cs, realism) {
   }
 }
 
-test("all 7 curated missions + 20 generated random flights pass end-to-end integrity", () => {
+test("v4 AIM spoken checklist order, calibrated 10 NM distances, tower position & frozen traffic", () => {
+  const cs = buildCallsign("N831FW", "Skyhawk");
+  const w = { atisCode: "M", atisWord: "Mike", altimeter: "30.05", windDir: 320, windSpd: 11 };
+  const m = MISSION_CATALOG.find((x) => x.id === "kcdc-inbound");
+  const run = m.build(cs, w, "guided");
+  const step10 = run.steps.find((s) => s.id === "ctaf-10mi");
+
+  const res = evaluateTransmission(
+    "Cedar Creek traffic, Skyhawk 831FW, 10 miles south at 3,000, inbound left downwind Runway 32, Cedar Creek",
+    step10.evalSpec,
+    { callsign: cs, weather: w, airport: AIRPORTS.KCDC, abbrevAllowed: false }
+  );
+  const labels = res.checklist.map((c) => c.label);
+  const idxFac = labels.findIndex((l) => l.includes("Cedar Creek"));
+  const idxCs = labels.findIndex((l) => l.includes("Callsign"));
+  const idxPos = labels.findIndex((l) => l.includes("Position"));
+  const idxAlt = labels.findIndex((l) => l.includes("Altitude"));
+  const idxRwy = labels.findIndex((l) => l.includes("Runway"));
+  assert.ok(idxFac < idxCs && idxCs < idxPos && idxPos < idxAlt && idxAlt < idxRwy, `Checklist out of spoken order: ${labels.join(" | ")}`);
+
+  // Realistic calibrated distances & KSQK tower position for speaker focus camera
+  assert.equal(AIRPORTS.KSQK.nodes.inbound_e.distNm, 10.0);
+  assert.equal(AIRPORTS.KCDC.nodes.inbound_s.distNm, 10.0);
+  assert.equal(AIRPORTS.KCDC.nodes.inbound_n.distNm, 8.0);
+  assert.ok(AIRPORTS.KSQK.towerPos && AIRPORTS.KSQK.towerPos.y > 10);
+
+  // All traffic entries must be frozen (no continuous speed drifting)
+  for (const mm of MISSION_CATALOG) {
+    const r = mm.build(cs, w, "guided");
+    for (const t of r.initialTraffic || []) {
+      assert.equal(t.speed, undefined, `${mm.id}: traffic "${t.label}" should be frozen (no speed)`);
+    }
+  }
+});
+
+test("all curated missions + 20 generated random flights pass end-to-end integrity", () => {
   const tails = [
     ["N172SP", "Skyhawk"],
     ["N831FW", "Skyhawk"],

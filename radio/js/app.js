@@ -5,15 +5,15 @@
 //      moving map (with magenta Direct-To line + Class D ring), floating ATC subtitle, and an ALWAYS-VISIBLE
 //      bottom thumb dock (Hold-to-Talk PTT, compact Tap-to-Build drawer, Type bar, Retry Call & Continue).
 
-import { whenUnlocked } from "../../js/gate.js?v=fc90544045";
-import { esc } from "../../js/core/util.js?v=fc90544045";
-import { AIRPORTS, randomWeather } from "../data/airports.js?v=fc90544045";
-import { MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=fc90544045";
-import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail } from "./callsign.js?v=fc90544045";
-import { createRadioAudio } from "./audio.js?v=fc90544045";
-import { evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=fc90544045";
-import { createAirportScene } from "./scene3d.js?v=fc90544045";
-import { createAirportDiagram } from "./diagram.js?v=fc90544045";
+import { whenUnlocked } from "../../js/gate.js?v=32a4b1676f";
+import { esc } from "../../js/core/util.js?v=32a4b1676f";
+import { AIRPORTS, randomWeather } from "../data/airports.js?v=32a4b1676f";
+import { MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=32a4b1676f";
+import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail } from "./callsign.js?v=32a4b1676f";
+import { createRadioAudio } from "./audio.js?v=32a4b1676f";
+import { evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=32a4b1676f";
+import { createAirportScene } from "./scene3d.js?v=32a4b1676f";
+import { createAirportDiagram } from "./diagram.js?v=32a4b1676f";
 
 const STORE_KEY = "sqs.radio.v1";
 
@@ -465,13 +465,16 @@ function startMission(meta) {
       <!-- Layer 2: Floating ForeFlight/G1000-style GPS Moving Map -->
       <div class="fs-gps" id="fs-gps" role="button" tabindex="0" title="Tap to expand Airport Diagram / GPS">
         <div class="fs-gps-head">
-          <span>${esc(airport.id)} · ${esc(callsign.displayShort)}</span>
+          <span class="fs-gps-cs">${esc(airport.id)} · ${esc(callsign.displayFull)}</span>
           <span id="fs-gps-mode">GPS</span>
         </div>
         <div class="fs-gps-map" id="fs-gps-map"></div>
         <div class="fs-gps-telem" id="fs-gps-telem">HDG ---° · --- FT</div>
         <div class="fs-gps-loc" id="fs-gps-loc"></div>
       </div>
+
+      <!-- Floating Speaker Focus Camera Badge (visible when camera pans to Tower or speaking aircraft) -->
+      <button type="button" class="fs-spk-pill" id="fs-spk-pill" hidden></button>
 
       <!-- Layer 3: Floating ATC Live Radio Subtitle -->
       <div class="fs-atc" id="fs-atc" hidden></div>
@@ -497,6 +500,7 @@ function startMission(meta) {
   const gpsTelemEl = main.querySelector("#fs-gps-telem");
   const gpsLocEl = main.querySelector("#fs-gps-loc");
   const gpsModeEl = main.querySelector("#fs-gps-mode");
+  const spkPillEl = main.querySelector("#fs-spk-pill");
   const stepPillEl = main.querySelector("#fs-step-pill");
   const ledEl = main.querySelector("#fs-led");
   const atcEl = main.querySelector("#fs-atc");
@@ -510,10 +514,31 @@ function startMission(meta) {
   const scene3d = createAirportScene(canvasHost, airport, weather);
   const miniGps = createAirportDiagram(gpsMapHost, airport, { compact: true });
   let fullDiagInstance = null;
+  let speakerReturnTimer = null;
+  let activeSpeakerMsg = null;
 
   scene3d.placeAtNode(state.nodeId);
   scene3d.setTraffic(run.initialTraffic || []);
   miniGps.setTraffic(run.initialTraffic || []);
+
+  scene3d.setSpeakerFocusListener((focus) => {
+    if (!spkPillEl) return;
+    if (focus) {
+      spkPillEl.hidden = false;
+      spkPillEl.className = `fs-spk-pill ${focus.type === "traffic" ? "traffic" : "tower"}`;
+      spkPillEl.textContent = `📡 ${focus.label} · Tap to return to aircraft`;
+    } else {
+      spkPillEl.hidden = true;
+    }
+  });
+
+  spkPillEl.addEventListener("click", () => {
+    clearTimeout(speakerReturnTimer);
+    activeSpeakerMsg = null;
+    scene3d.clearSpeakerFocus();
+    miniGps.setActiveSpeaker(null);
+    if (fullDiagInstance) fullDiagInstance.setActiveSpeaker(null);
+  });
 
   function computeDisplayAlt(sceneState) {
     const node = airport.nodes[state.nodeId];
@@ -532,17 +557,18 @@ function startMission(meta) {
     miniGps.updateOwnship(s.x, s.z, s.hdg, s.onGround);
     if (fullDiagInstance) fullDiagInstance.updateOwnship(s.x, s.z, s.hdg, s.onGround);
 
+    const node = airport.nodes[state.nodeId];
     const altFt = computeDisplayAlt(s);
     const hdgStr = String(Math.round(((s.hdg % 360) + 360) % 360) || 360).padStart(3, "0");
-    const gps = miniGps.getGpsInfo(s.x, s.z, s.onGround);
+    const exactDistNm = !s.moving && node && node.distNm != null ? node.distNm : null;
+    const gps = miniGps.getGpsInfo(s.x, s.z, s.onGround, exactDistNm);
 
-    gpsModeEl.textContent = s.onGround ? "TAXI MAP" : "GPS DIRECT";
+    gpsModeEl.textContent = s.onGround ? "TAXI" : "GPS";
     if (!s.onGround) {
       gpsTelemEl.innerHTML = `<em>${gps.distNm.toFixed(1)} NM · ${String(gps.brg).padStart(3, "0")}°</em><span>${altFt.toLocaleString()} FT</span>`;
     } else {
       gpsTelemEl.innerHTML = `<span>HDG ${hdgStr}°</span><span>${altFt.toLocaleString()} FT</span>`;
     }
-    const node = airport.nodes[state.nodeId];
     gpsLocEl.textContent = node ? node.area : "";
   }
   syncHud();
@@ -562,6 +588,7 @@ function startMission(meta) {
   camBtn.addEventListener("click", () => {
     const nextIdx = (CAM_ORDER.indexOf(state.camMode) + 1) % CAM_ORDER.length;
     state.camMode = CAM_ORDER[nextIdx];
+    scene3d.clearSpeakerFocus();
     scene3d.setCamMode(state.camMode);
     camBtn.textContent = CAM_LABELS[state.camMode];
   });
@@ -582,6 +609,7 @@ function startMission(meta) {
       fullDiagInstance.setRouteHint(showGuide ? step.routeHint : []);
       const s = scene3d.getState();
       fullDiagInstance.updateOwnship(s.x, s.z, s.hdg, s.onGround);
+      if (activeSpeakerMsg) fullDiagInstance.setActiveSpeaker(activeSpeakerMsg);
     } else if (kind === "kneeboard") {
       modalTitle.textContent = "Kneeboard Scratchpad";
       modalBody.innerHTML = `
@@ -656,6 +684,28 @@ function startMission(meta) {
     state.radioLog.unshift({ who, text, kind });
   }
 
+  function beginSpeakerVisualFocus(msg) {
+    clearTimeout(speakerReturnTimer);
+    activeSpeakerMsg = msg;
+    // Highlight speaker on GPS and smoothly pan 3D camera toward Tower or speaking aircraft
+    // (skip panning if our aircraft is currently flying/taxiing so we don't yank camera away mid-maneuver)
+    miniGps.setActiveSpeaker(msg);
+    if (fullDiagInstance) fullDiagInstance.setActiveSpeaker(msg);
+    if (!state.moving) {
+      scene3d.focusSpeaker(msg);
+    }
+  }
+
+  function endSpeakerVisualFocus(holdMs = 700) {
+    clearTimeout(speakerReturnTimer);
+    speakerReturnTimer = setTimeout(() => {
+      activeSpeakerMsg = null;
+      scene3d.clearSpeakerFocus();
+      miniGps.setActiveSpeaker(null);
+      if (fullDiagInstance) fullDiagInstance.setActiveSpeaker(null);
+    }, holdMs);
+  }
+
   function playBroadcast(msg, { alert = false } = {}) {
     if (!msg) return Promise.resolve();
     state.lastAtc = msg;
@@ -663,12 +713,18 @@ function startMission(meta) {
     if (msg.setsAbbrev) state.abbrevAllowed = true;
     addLog(msg.speaker, msg.text, alert ? "warn" : "atc");
     renderAtcPill();
+    beginSpeakerVisualFocus(msg);
+    const muted = audio.isMuted();
     return audio.speak({
       text: msg.tts || msg.text,
       role: msg.role || "ground",
       realism: store.realism,
       onStart: () => { ledEl.className = "rd-com-led rx"; },
-      onEnd: () => { ledEl.className = "rd-com-led"; },
+      onEnd: () => {
+        ledEl.className = "rd-com-led";
+        // If muted (speech resolves instantly), still show the speaker camera for 2.2s so you see who talked!
+        endSpeakerVisualFocus(muted ? 2200 : 750);
+      },
     });
   }
 
@@ -906,6 +962,12 @@ function startMission(meta) {
       return;
     }
 
+    clearTimeout(speakerReturnTimer);
+    activeSpeakerMsg = null;
+    scene3d.clearSpeakerFocus();
+    miniGps.setActiveSpeaker(null);
+    if (fullDiagInstance) fullDiagInstance.setActiveSpeaker(null);
+
     state.moving = true;
     state.feedback = null;
     renderDock();
@@ -917,12 +979,11 @@ function startMission(meta) {
       if (chatter) {
         setTimeout(() => {
           if (state.moving && !audio.isTransmitting()) playBroadcast(chatter);
-        }, 550);
+        }, 750);
       }
     }
 
     scene3d.animateToNodes(choice.path, {
-      durationMs: choice.durationMs || 2600,
       onDone: () => {
         state.moving = false;
         state.nodeId = choice.path[choice.path.length - 1];
@@ -1051,7 +1112,12 @@ function startMission(meta) {
       `;
     } else if (step.kind === "taxi") {
       if (state.moving) {
-        html += `<div class="fs-controls"><div class="fs-sidebtn" style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--acc)">Aircraft moving — watch signs, lights &amp; traffic...</div></div>`;
+        html += `
+          <div class="fs-controls">
+            <div class="fs-sidebtn" style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--acc)">${airport.nodes[state.nodeId]?.ground ? "Taxiing smoothly along cleared route..." : "Flying smoothly along pattern..."}</div>
+            <button type="button" class="fs-sidebtn" id="fs-skip-anim" title="Jump to next checkpoint">Skip ⏭</button>
+          </div>
+        `;
       } else {
         const shuffledChoices = shuffleWithSeed(step.choices, `${meta.id}-${step.id}-${weather.atisCode}`);
         html += `
@@ -1095,6 +1161,11 @@ function startMission(meta) {
     dockEl.innerHTML = html;
 
     // Bind dock listeners
+    const skipAnimBtn = dockEl.querySelector("#fs-skip-anim");
+    if (skipAnimBtn) {
+      skipAnimBtn.addEventListener("click", () => scene3d.skipAnimation());
+    }
+
     const autoBtn = dockEl.querySelector("#fs-autotune");
     if (autoBtn && freqNeeded) {
       autoBtn.addEventListener("click", () => { audio.unlock(); tuneFreq(freqNeeded.freq); });
@@ -1110,6 +1181,11 @@ function startMission(meta) {
       listenNext.addEventListener("click", () => {
         audio.unlock();
         audio.stop();
+        clearTimeout(speakerReturnTimer);
+        activeSpeakerMsg = null;
+        scene3d.clearSpeakerFocus();
+        miniGps.setActiveSpeaker(null);
+        if (fullDiagInstance) fullDiagInstance.setActiveSpeaker(null);
         if (step.autoTuneNext) tuneFreq(step.autoTuneNext, { quiet: true });
         enterStep(state.stepIdx + 1);
       });
@@ -1259,6 +1335,7 @@ function startMission(meta) {
 
   activeCleanup = () => {
     clearInterval(syncInterval);
+    clearTimeout(speakerReturnTimer);
     document.removeEventListener("keydown", onKeyDown);
     document.removeEventListener("keyup", onKeyUp);
     scene3d.destroy();

@@ -3,7 +3,7 @@
 // real-world slang ("nineteen one", "point niner", "wilco"), mandatory readbacks (AIM 4-4-7),
 // and returns a full item-by-item checklist for crisp retryable feedback.
 
-import { PHONETIC } from "./callsign.js?v=fc90544045";
+import { PHONETIC } from "./callsign.js?v=32a4b1676f";
 
 const WORD_TO_DIGIT = {
   zero: "0", oh: "0", o: "0",
@@ -270,14 +270,18 @@ export function evaluateTransmission(rawText, spec, ctx) {
     }
   };
 
-  // 1. Facility / Airport name at start
+  // Evaluate in natural AIM 4-2-3 / 4-1-9 spoken order:
+  // 1. Who you're calling -> 2. Who you are -> 3. Where you are (Position, Altitude, ATIS)
+  // -> 4. What you want / Readback (Intentions/Clearance, Runway, Taxiways, Hold/Cross, Freq)
+
+  // 1. Facility / Airport name
   if (spec.facility) {
     const opts = [].concat(spec.facility).map((x) => x.toLowerCase());
     const ok = opts.some((o) => norm.text.includes(o));
     checkItem(ok, spec.facilityLabel || `Facility (${opts[0]})`, Boolean(spec.facilityCritical));
   }
 
-  // 2. Callsign check — always required so ATC/traffic knows who is transmitting
+  // 2. Callsign — always required
   if (spec.callsign !== false) {
     const cs = matchesCallsign(norm, callsign, spec.allowAbbrev ?? abbrevAllowed);
     const hasCs = cs.ok || Boolean(cs.earlyAbbrev);
@@ -289,7 +293,33 @@ export function evaluateTransmission(rawText, spec, ctx) {
     }
   }
 
-  // 3. ATIS letter check
+  // Split keywords into Position/Location vs. Intentions/Actions so spoken order is always accurate
+  const posKws = [];
+  const otherKws = [];
+  for (const kw of spec.keywords || []) {
+    if (/^(position|location|midfield|overflying|left downwind|right downwind|left base|final|holding short)/i.test(kw.label)) {
+      posKws.push(kw);
+    } else {
+      otherKws.push(kw);
+    }
+  }
+
+  // 3a. Position / Location
+  for (const kw of posKws) {
+    const ok = kw.any.some((phrase) => {
+      const p = phrase.toLowerCase();
+      return norm.text.includes(p) || norm.digitText.includes(p);
+    });
+    checkItem(ok, kw.label, Boolean(kw.critical));
+  }
+
+  // 3b. Altitude (right after position, matching "10 miles south at 3,000")
+  if (spec.altitude) {
+    const ok = matchesAltitude(norm, spec.altitude);
+    checkItem(ok, `Altitude (${Number(spec.altitude).toLocaleString()} ft)`, true);
+  }
+
+  // 3c. ATIS letter
   if (spec.atis) {
     const letter = weather.atisCode.toLowerCase();
     const word = weather.atisWord.toLowerCase();
@@ -304,19 +334,22 @@ export function evaluateTransmission(rawText, spec, ctx) {
     }
   }
 
-  // 4. Altitude check (required on inbound / position reports when specified!)
-  if (spec.altitude) {
-    const ok = matchesAltitude(norm, spec.altitude);
-    checkItem(ok, `Altitude (${Number(spec.altitude).toLocaleString()} ft)`, true);
+  // 4a. Intentions / Clearances / Traffic status
+  for (const kw of otherKws) {
+    const ok = kw.any.some((phrase) => {
+      const p = phrase.toLowerCase();
+      return norm.text.includes(p) || norm.digitText.includes(p);
+    });
+    checkItem(ok, kw.label, Boolean(kw.critical));
   }
 
-  // 5. Runway assignment / readback
+  // 4b. Runway assignment / readback
   if (spec.runway) {
     const ok = matchesRunway(norm, spec.runway);
     checkItem(ok, `Runway ${spec.runway}`, Boolean(spec.runwayCritical));
   }
 
-  // 6. Taxiway(s)
+  // 4c. Taxiway(s)
   if (spec.taxiways && spec.taxiways.length) {
     for (const tw of spec.taxiways) {
       const ok = matchesTaxiway(norm, tw);
@@ -324,36 +357,27 @@ export function evaluateTransmission(rawText, spec, ctx) {
     }
   }
 
-  // 7. Mandatory Hold Short readback (AIM 4-4-7)
+  // 4d. Mandatory Hold Short readback (AIM 4-4-7)
   if (spec.holdShort) {
     const hasHold = /\bhold\s+short\b|\bholding\s+short\b/.test(norm.text);
     const hasRwy = matchesRunway(norm, spec.holdShort);
     checkItem(hasHold && hasRwy, `Hold short Runway ${spec.holdShort}`, true);
   }
 
-  // 8. Runway crossing readback
+  // 4e. Runway crossing readback
   if (spec.crossRunway) {
     const hasCross = /\bcross\b|\bcrossing\b/.test(norm.text);
     const hasRwy = matchesRunway(norm, spec.crossRunway);
     checkItem(hasCross && hasRwy, `Cross Runway ${spec.crossRunway}`, true);
   }
 
-  // 9. Frequency readback
+  // 4f. Frequency readback
   if (spec.freq) {
     const fr = matchesFreq(norm, spec.freq);
     checkItem(fr.ok, `Frequency ${spec.freq}`, Boolean(spec.freqCritical));
     if (fr.ok && fr.usedSlang) {
       polishTips.push(`Nice real-world shorthand — ATC knows "${spec.freq}" from that call.`);
     }
-  }
-
-  // 10. Keyword groups (position, intentions, clearances)
-  for (const kw of spec.keywords || []) {
-    const ok = kw.any.some((phrase) => {
-      const p = phrase.toLowerCase();
-      return norm.text.includes(p) || norm.digitText.includes(p);
-    });
-    checkItem(ok, kw.label, Boolean(kw.critical));
   }
 
   // 11. CTAF closing airport name (AIM 4-1-9)

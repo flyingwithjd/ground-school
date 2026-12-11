@@ -8,7 +8,7 @@ import {
   speakFreq,
   speakAltimeter,
   PHONETIC,
-} from "../js/callsign.js?v=fc90544045";
+} from "../js/callsign.js?v=32a4b1676f";
 
 function wrongAtisWord(currentWord) {
   const pool = ["Alfa", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Kilo", "Mike", "Romeo", "Tango"];
@@ -298,8 +298,8 @@ export const MISSION_CATALOG = [
         startNode: "ramp",
         startFreq: "121.9",
         initialTraffic: [
-          // Traffic landing on intersecting Runway 18!
-          { x: 30, y: 24, z: -175, hdg: 180, speed: 18, label: "PA28 · Rwy 18" },
+          // Frozen situational traffic on short final for intersecting Runway 18
+          { x: 30, y: 26, z: -245, hdg: 180, label: "Cherokee · Final 18" },
         ],
         steps: [
           {
@@ -603,7 +603,7 @@ export const MISSION_CATALOG = [
         startNode: "inbound_e",
         startFreq: "119.1",
         initialTraffic: [
-          { x: 255, y: 18, z: -55, hdg: 270, speed: 6, label: "Cherokee · Final" },
+          { x: 380, y: 34, z: -55, hdg: 270, label: "Cherokee · 2mi Final" },
         ],
         steps: [
           {
@@ -1361,8 +1361,8 @@ export const MISSION_CATALOG = [
         startNode: "dw_32",
         startFreq: "122.8",
         initialTraffic: [
-          { x: 285, y: 24, z: -35, hdg: 270, speed: 12, label: "Bonanza · Straight-In" },
-          { x: -10, y: 0, z: -35, hdg: 270, label: "Cub · Rolling Out" },
+          { x: 430, y: 38, z: -35, hdg: 270, role: "traffic1", label: "Bonanza 44B" },
+          { x: -10, y: 0, z: -35, hdg: 270, role: "traffic2", label: "Yellow Cub" },
         ],
         steps: [
           {
@@ -1571,8 +1571,8 @@ export const MISSION_CATALOG = [
         startNode: "inbound_e",
         startFreq: "119.1",
         initialTraffic: [
-          { x: 165, y: 60, z: -185, hdg: 90, speed: 9, label: "Mooney 77X" },
-          { x: 255, y: 20, z: -55, hdg: 270, speed: 7, label: "Cherokee 412M" },
+          { x: 165, y: 62, z: -185, hdg: 90, label: "Mooney 77X" },
+          { x: 375, y: 30, z: -55, hdg: 270, label: "Cherokee 412M" },
         ],
         steps: [
           {
@@ -1756,7 +1756,7 @@ export const MISSION_CATALOG = [
         startNode: "inbound_n",
         startFreq: "122.8",
         initialTraffic: [
-          { x: -120, y: 45, z: 120, hdg: 90, speed: 7, label: "C172 · Downwind" },
+          { x: -85, y: 62, z: 120, hdg: 90, role: "traffic1", label: "C172 · Downwind" },
         ],
         steps: [
           {
@@ -2233,8 +2233,8 @@ export function generateRandomMission(scope = "any") {
             startNode: "ramp",
             startFreq: "124.85",
             initialTraffic: [
-              { x: 30, y: 20, z: -165, hdg: 180, speed: 15, label: actorA.call },
-              { x: 180, y: 58, z: -185, hdg: 90, speed: 9, label: actorB.call },
+              { x: 30, y: 24, z: -230, hdg: 180, role: actorA.role, label: actorA.call },
+              { x: 180, y: 62, z: -185, hdg: 90, role: actorB.role, label: actorB.call },
             ],
             steps,
           };
@@ -2264,8 +2264,8 @@ export function generateRandomMission(scope = "any") {
           startFreq: "119.1",
           altitudeOverride: { inbound_e: inboundAlt },
           initialTraffic: [
-            { x: 245, y: 16, z: -55, hdg: 270, speed: 8, label: actorA.call },
-            { x: -120, y: 56, z: -185, hdg: 90, speed: 10, label: actorB.call },
+            { x: 380, y: 32, z: -55, hdg: 270, role: actorA.role, label: actorA.call },
+            { x: -120, y: 62, z: -185, hdg: 90, role: actorB.role, label: actorB.call },
           ],
           steps: [
             {
@@ -2415,8 +2415,8 @@ export function generateRandomMission(scope = "any") {
         startFreq: "122.8",
         altitudeOverride: { inbound_s: inboundAlt },
         initialTraffic: [
-          { x: 275, y: 22, z: -35, hdg: 270, speed: 11, label: actorA.call },
-          { x: -165, y: 54, z: 75, hdg: 180, speed: 9, label: actorB.call },
+          { x: 430, y: 36, z: -35, hdg: 270, role: actorA.role, label: actorA.call },
+          { x: -195, y: 58, z: 85, hdg: 180, role: actorB.role, label: actorB.call },
         ],
         steps: [
           {
