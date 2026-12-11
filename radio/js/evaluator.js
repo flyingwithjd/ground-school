@@ -3,7 +3,7 @@
 // real-world slang ("nineteen one", "point niner", "wilco"), mandatory readbacks (AIM 4-4-7),
 // and returns a full item-by-item checklist for crisp retryable feedback.
 
-import { PHONETIC } from "./callsign.js?v=30b165f8be";
+import { PHONETIC } from "./callsign.js?v=463312f5e3";
 
 const WORD_TO_DIGIT = {
   zero: "0", oh: "0", o: "0",
@@ -66,6 +66,9 @@ Object.assign(PHONETIC_TO_CHAR, {
 // and allow a small edit distance against an aviation vocabulary. Left/right and leg names are never
 // swapped for each other, so a genuinely wrong leg or side still fails.
 const MISHEARD = [
+  [/\b(?:squawk|squat|squak|skwak|squock)\s*(?:field|filled|feeld)\b/g, "squawk field"],
+  [/\bfox trot\b/g,"foxtrot"],
+  [/\b(?:28|two eight|twenty eight)\s*(?:left|right|l|r) correction (?:runway )?((?:28|two eight|twenty eight)\s*(?:left|right|l|r))\b/g,"$1"],
   [/\b(down|town|dawn)\s*(when|win|wind|winds|went|wine|wing|windy|winned)\b/g, "downwind"],
   [/\bdownwinds\b/g, "downwind"],
   [/\b(cross|krauss|craws)\s*(when|win|wind|winds|went|wine|wing)\b/g, "crosswind"],
@@ -162,6 +165,7 @@ export function normalizeAviationText(raw) {
   let s = String(raw || "").toLowerCase();
   // Remove commas inside numbers ("3,000" -> "3000") before stripping punctuation
   s = s.replace(/(\d),(\d{3})\b/g, "$1$2");
+  s = s.replace(/(\d)\.(?=\d)/g, "$1 point ");
   s = s.replace(/[.,!?;:"'()]/g, " ");
   s = s.replace(/-/g, " ");
   s = repairTranscript(s);
@@ -235,30 +239,32 @@ export function normalizeAviationText(raw) {
 }
 
 function matchesCallsign(norm, callsign, allowAbbrev = true) {
-  const flat = norm.compactFlat.replace(/\s+/g, "");
-  const digitFlat = norm.digitText.replace(/\s+/g, "");
-  const body = callsign.bodyLower;       // e.g. "831fw"
-  const short3 = callsign.shortLower;    // e.g. "1fw"
-  const last2 = body.slice(-2);          // e.g. "fw"
-
-  const hasFull = flat.includes(body) || digitFlat.includes(body);
-  const hasShort = flat.includes(short3) || digitFlat.includes(short3);
-  const hasType =
-    norm.text.includes(callsign.typeLower) ||
-    norm.text.includes("skyhawk") ||
-    norm.text.includes("cessna") ||
-    norm.text.includes("archer") ||
-    norm.text.includes("warrior") ||
-    norm.text.includes("cherokee");
-
-  if (hasFull) return { ok: true, usedAbbrev: false };
-  if (hasShort) return { ok: allowAbbrev, usedAbbrev: true, earlyAbbrev: !allowAbbrev };
-  // Tolerant ASR match if pilot said aircraft type + numeric prefix or last 2 phonetic chars
-  const digitsPart = body.replace(/[^0-9]/g, "");
-  if (hasType && digitsPart.length >= 2 && (flat.includes(digitsPart) || digitFlat.includes(digitsPart)) && flat.includes(last2)) {
-    return { ok: true, usedAbbrev: false };
+  // Match whole registration tokens. A wrong full ID must never count as a valid suffix.
+  const parts = norm.words.map(w => PHONETIC_TO_CHAR[w] || WORD_TO_DIGIT[w] || COMPOUND_NUMS[w] || w);
+  const ids = [];
+  for (let i=0; i<parts.length; i++) {
+    if (!/^n?\d+[a-z]{0,2}$/.test(parts[i])) continue;
+    let id = parts[i].replace(/^n/,"");
+    while (i+1<parts.length && !["for","to","too"].includes(norm.words[i+1])) {
+      const next = parts[i+1];
+      if (/^\d+[a-z]{0,2}$/.test(next) && !/[a-z]$/.test(id) ||
+          /^[a-z]$/.test(next) && !/[a-z]{2}$/.test(id) && norm.words[i+1]!=="a" ||
+          /^[a-z]{2}$/.test(next) && next===callsign.bodyLower.slice(-2)) id+=parts[++i];
+      else break;
+    }
+    ids.push(id);
   }
-  return { ok: false, usedAbbrev: false };
+  if (ids.includes(callsign.bodyLower)) return {ok:true};
+  if (ids.includes(callsign.shortLower)) return {ok:allowAbbrev,earlyAbbrev:!allowAbbrev};
+  return {ok:false};
+}
+
+function runwayInstruction(norm, action, runway) {
+  const match = norm.digitText.match(action);
+  if (!match) return false;
+  const value = norm.digitText.slice(match.index+match[0].length).trim()
+    .match(/^(?:of )?(?:the )?(?:runway )?(\d{1,2})(?:\s*(left|right|center|l|r|c))?\b/);
+  return !!value && value[1]+(value[2]?.[0] || "") === runway.toLowerCase();
 }
 
 function matchesRunway(norm, rwy) {
@@ -292,32 +298,16 @@ function matchesAltitude(norm, altFt) {
       return true;
     }
   }
-  // Check within ±100 ft if pilot stated e.g. "three thousand" when target is 3000
-  const nums = norm.digitText.match(/\b\d{4}\b/g) || [];
-  return nums.some((n) => Math.abs(+n - target) <= 100);
+  return false;
 }
 
 function matchesFreq(norm, freq) {
-  const f = String(freq); // e.g., "119.1", "121.9"
-  const [mhz, khz] = f.split(".");
-  if (norm.digitText.includes(f)) return { ok: true, usedSlang: false };
-  const shortMhz = mhz.slice(1);
-  if (
-    norm.digitText.includes(`${shortMhz}.${khz}`) ||
-    norm.digitText.includes(`${shortMhz} ${khz}`) ||
-    norm.digitText.includes(`${shortMhz}${khz}`)
-  ) {
-    return { ok: true, usedSlang: true };
-  }
-  if (
-    mhz === "121" &&
-    (norm.digitText.includes(`.${khz}`) ||
-      new RegExp(`\\bpoint\\s*${khz}\\b`).test(norm.digitText) ||
-      new RegExp(`\\bpoint\\s*${khz}\\b`).test(norm.text))
-  ) {
-    return { ok: true, usedSlang: true };
-  }
-  return { ok: false, usedSlang: false };
+  const [whole, fraction] = String(freq).split(".");
+  const tokens = norm.digitText.split(" ");
+  const forms = [whole+"."+fraction,whole+fraction,whole.slice(1)+"."+fraction,whole.slice(1)+fraction];
+  if (whole==="121") forms.push("."+fraction);
+  const found = tokens.find(token => forms.includes(token) || (token.includes(".") && forms.includes(token.replace(/0+$/,""))));
+  return {ok:!!found,usedSlang:!!found && !found.startsWith(whole)};
 }
 
 function matchesTaxiway(norm, twy) {
@@ -396,6 +386,7 @@ export function evaluateTransmission(rawText, spec, ctx) {
       if (!phrases.length) phrases = [`${side[0]} ${side[1]}`];
       const other = side[0] === "left" ? "right" : "left";
       if (hasPhrase(`${other} ${side[1]}`)) {
+        phrases = [];
         polishTips.push(`You said "${other} ${side[1]}", but this pattern is ${side[0]} traffic. Saying the wrong side can send other pilots looking in the wrong place (AC 90-66C).`);
       }
     }
@@ -410,7 +401,9 @@ export function evaluateTransmission(rawText, spec, ctx) {
   // 1. Facility / Airport name
   if (spec.facility) {
     const opts = [].concat(spec.facility).map((x) => x.toLowerCase());
-    const ok = opts.some((o) => norm.text.includes(o));
+    const ok = spec.ctafClosing && airport
+      ? norm.text.startsWith(airport.shortName.toLowerCase()+" traffic ")
+      : opts.some(o => norm.text.includes(o));
     checkItem(ok, spec.facilityLabel || `Facility (${opts[0]})`, Boolean(spec.facilityCritical));
   }
 
@@ -473,7 +466,10 @@ export function evaluateTransmission(rawText, spec, ctx) {
 
   // 4b. Runway assignment / readback
   if (spec.runway) {
-    const ok = matchesRunway(norm, spec.runway);
+    const assigned = spec.holdShort ? norm.digitText.replace(/\bhold(?:ing)? short (?:of )?(?:the )?(?:runway )?\d+(?:\s*(?:left|right|center|l|r|c))?\b/g,"") : norm.digitText;
+    const ok = matchesRunway({digitText:assigned,text:assigned}, spec.runway)
+      && ![...assigned.matchAll(/\brunway (\d{1,2})\s*(left|right|center|l|r|c)?\b/g)]
+        .some(m=>m[1]+(m[2]?.[0]||"")!==spec.runway.toLowerCase());
     checkItem(ok, `Runway ${spec.runway}`, Boolean(spec.runwayCritical));
   }
 
@@ -484,6 +480,11 @@ export function evaluateTransmission(rawText, spec, ctx) {
 
   // 4c. Taxiway(s)
   if (spec.taxiways && spec.taxiways.length) {
+    if (spec.taxiways.length>1) {
+      const route = norm.text.split(/\bvia\b/).pop().split(/\b(?:hold|holding|cross|skyhawk|cessna|november)\b/)[0];
+      const spoken = route.split(" ").map(w => PHONETIC_TO_CHAR[w] || (/^[a-z]$/.test(w) ? w : "")).join("");
+      checkItem(spoken.startsWith(spec.taxiways.join("").toLowerCase()), "Taxi route in order ("+spec.taxiways.join(" → ")+")",true);
+    }
     for (const tw of spec.taxiways) {
       const ok = matchesTaxiway(norm, tw);
       checkItem(ok, `Taxiway ${PHONETIC[tw.toUpperCase()] || tw}`, Boolean(spec.taxiCritical));
@@ -493,14 +494,16 @@ export function evaluateTransmission(rawText, spec, ctx) {
   // 4d. Mandatory Hold Short readback (AIM 4-4-7)
   if (spec.holdShort) {
     const hasHold = /\bhold\s+short\b|\bholding\s+short\b/.test(norm.text);
-    const hasRwy = matchesRunway(norm, spec.holdShort);
+    const hasRwy = runwayInstruction(norm, /\bhold(?:ing)? short\b/,spec.holdShort)
+      && !/\bcross(?:ing)?\b/.test(norm.text);
     checkItem(hasHold && hasRwy, `Hold short Runway ${spec.holdShort}`, true);
   }
 
   // 4e. Runway crossing readback
   if (spec.crossRunway) {
     const hasCross = /\bcross\b|\bcrossing\b/.test(norm.text);
-    const hasRwy = matchesRunway(norm, spec.crossRunway);
+    const hasRwy = runwayInstruction(norm, /\bcross(?:ing)?\b/,spec.crossRunway)
+      && !/\bhold(?:ing)? short\b/.test(norm.text);
     checkItem(hasCross && hasRwy, `Cross Runway ${spec.crossRunway}`, true);
   }
 
@@ -516,13 +519,11 @@ export function evaluateTransmission(rawText, spec, ctx) {
   // 5. CTAF closing airport name (AIM 4-1-9) — SCORED checklist item so forgetting it drops below 100%!
   if (spec.ctafClosing && airport) {
     const short = airport.shortName.toLowerCase();
-    const parts = norm.text.split(short);
-    const appearsTwice = parts.length >= 3;
     const endsWithApt =
       norm.text.endsWith(short) ||
       norm.text.endsWith(`${short} traffic`) ||
       norm.text.endsWith(`${short} executive`);
-    const hasClosing = appearsTwice || endsWithApt;
+    const hasClosing = endsWithApt;
     const ctafFreq = airport.freqs?.ctaf?.freq || "122.8";
     checkItem(hasClosing, `Closing (${airport.shortName})`, false);
     if (!hasClosing) {
@@ -578,19 +579,19 @@ export function evaluateTransmission(rawText, spec, ctx) {
   }
   const needsReadback = missingCritical.length > 0;
   // Strict evaluation: every critical item MUST be present, and 100% requires ZERO omissions & ZERO phraseology blemishes!
-  const passed = !needsReadback && missingStandard.length <= 1 && score >= 75;
+  const passed = !needsReadback && missingStandard.length <= 1;
   const perfect = passed && missingStandard.length === 0 && polishTips.length === 0;
   if (!perfect && score >= 100) score = 92;
 
-  let summary = "100%: every expected element, in a clean call.";
+  let summary = "All expected details received.";
   if (needsReadback) {
     summary = `Missing required item${missingCritical.length > 1 ? "s" : ""}: ${missingCritical.join(", ")}.`;
   } else if (!passed) {
-    summary = `Incomplete call — missing: ${missingStandard.join(", ")}.`;
+    summary = `Include ${missingStandard.join(", ")}.`;
   } else if (missingStandard.length > 0) {
-    summary = `Close, but you missed: ${missingStandard.join(", ")}. Retry to hit 100%.`;
+    summary = `Close, but you missed: ${missingStandard.join(", ")}.`;
   } else if (polishTips.length > 0) {
-    summary = `Core items present, but polish your phraseology to hit 100%.`;
+    summary = `Your message was clear. See the coaching note below.`;
   }
 
   return {
@@ -636,7 +637,9 @@ export function createSpeechRecognizer() {
       // iOS Safari's continuous mode is unreliable; a single utterance per press works best there.
       rec.continuous = !isIOS;
       rec.interimResults = true;
-      rec.maxAlternatives = 1;
+      rec.maxAlternatives = 3;
+      const session = rec;
+      let alternatives = [];
       active = true;
 
       let finalTranscript = "";
@@ -644,8 +647,11 @@ export function createSpeechRecognizer() {
       let ended = false;
 
       rec.onresult = (event) => {
+        if (session !== rec) return;
         let interim = "";
-        for (let i = event.resultIndex; i < event.results.length; i++) {
+        finalTranscript = "";
+        alternatives = [1,2].map(n => Array.from(event.results,r=>(r[n] || r[0]).transcript.trim()).join(" "));
+        for (let i = 0; i < event.results.length; i++) {
           const t = event.results[i][0].transcript;
           if (event.results[i].isFinal) {
             finalTranscript += (finalTranscript ? " " : "") + t.trim();
@@ -665,12 +671,13 @@ export function createSpeechRecognizer() {
       };
 
       rec.onend = () => {
+        if (session !== rec) return;
         active = false;
         if (ended) return;
         ended = true;
-        const best = (finalTranscript || lastInterim).trim();
+        const best = (lastInterim || finalTranscript).trim();
         if (onFinal && best) onFinal(best);
-        if (onEnd) onEnd(best);
+        if (onEnd) onEnd(best, [...new Set(alternatives)].filter(t=>t && t!==best));
       };
 
       try {

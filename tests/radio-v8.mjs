@@ -3,12 +3,12 @@
 // Usage: node tests/radio-v7.mjs [ipad|iphone] [--shots]
 import { createRequire } from "module";
 import fs from "fs";
-const { chromium } = createRequire("/workspace/pgs-build/")("playwright-core");
+const { chromium } = createRequire(import.meta.url)("playwright-core");
 const dev = process.argv[2] === "iphone" ? { w: 390, h: 844, tag: "iphone" } : { w: 744, h: 1133, tag: "ipad" };
 const SHOTS = process.argv.includes("--shots");
-const OUT = "/workspace/shots/radio-v8";
+const OUT = "/tmp/sqs-shots/radio-v8";
 fs.mkdirSync(OUT, { recursive: true });
-const b = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+const b = await chromium.launch({ executablePath: process.env.CHROME_PATH || (process.platform==="darwin"?"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome":"/usr/bin/google-chrome"), args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 const ctx = await b.newContext({ viewport: { width: dev.w, height: dev.h }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
 const pg = await ctx.newPage();
 await pg.addInitScript(() => {
@@ -45,7 +45,7 @@ async function minFont() {
   });
 }
 
-await pg.goto("http://localhost:8765/radio/");
+await pg.goto("http://127.0.0.1:8765/radio/");
 await pg.waitForSelector(".rd-mcard");
 ok((await pg.locator("[data-landing]").count()) === 0, "no Full Stop / Touch-and-Go selector on the hub");
 const hubText = await pg.evaluate(() => document.body.innerText);
@@ -66,7 +66,7 @@ await shot("hub");
 { const a = await pg.evaluate(() => window.__rdFrames || 0); await pg.waitForTimeout(1200); const c = await pg.evaluate(() => window.__rdFrames || 0); ok(c - a === 0, `hub renders 0 3D frames (${c - a})`); }
 
 async function startMission(id) {
-  await pg.goto("http://localhost:8765/radio/");
+  await pg.goto("http://127.0.0.1:8765/radio/");
   await pg.waitForSelector(".rd-mcard");
   await pg.locator(`[data-mission="${id}"] h3`).click();
   await pg.waitForFunction(() => window.__rd && window.__rd.step);
@@ -130,7 +130,7 @@ async function fly(say = (st) => st.hint, { onTng = null, maxSteps = 80, skip = 
       await pg.waitForTimeout(700);
       const fbTitle = await pg.locator(".fs-fb b").first().textContent().catch(() => "");
       const moved = await pg.evaluate((id) => (window.__rd.step || {}).id !== id || !!document.querySelector(".rd-debrief"), st.id);
-      if (!moved && !/^100%|Passed|Asked/.test(fbTitle || "")) {
+      if (!moved && !/^Excellent|Good call|Asked/.test(fbTitle || "")) {
         const body = await pg.locator("#fs-dock").innerText().catch(() => "");
         ok(false, `${st.id}: call not passed: ${body.slice(0, 200)}`);
         return false;

@@ -5,16 +5,16 @@
 //      moving map (with magenta Direct-To line + Class D ring), floating ATC subtitle, and an ALWAYS-VISIBLE
 //      bottom thumb dock (Hold-to-Talk PTT, compact Tap-to-Build drawer, Type bar, Retry Call & Continue).
 
-import { whenUnlocked } from "../../js/gate.js?v=30b165f8be";
-import { esc } from "../../js/core/util.js?v=30b165f8be";
-import { AIRPORTS, randomWeather } from "../data/airports.js?v=30b165f8be";
-import { MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=30b165f8be";
-import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail } from "./callsign.js?v=30b165f8be";
-import { createRadioAudio } from "./audio.js?v=30b165f8be";
-import { evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=30b165f8be";
-import { createAirportScene } from "./scene3d.js?v=30b165f8be";
-import { createAirportDiagram } from "./diagram.js?v=30b165f8be";
-import { termify, initTermPopovers } from "./terms.js?v=30b165f8be";
+import { whenUnlocked } from "../../js/gate.js?v=463312f5e3";
+import { esc } from "../../js/core/util.js?v=463312f5e3";
+import { AIRPORTS, randomWeather } from "../data/airports.js?v=463312f5e3";
+import { MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=463312f5e3";
+import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail } from "./callsign.js?v=463312f5e3";
+import { createRadioAudio } from "./audio.js?v=463312f5e3";
+import { evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=463312f5e3";
+import { createAirportScene } from "./scene3d.js?v=463312f5e3";
+import { createAirportDiagram } from "./diagram.js?v=463312f5e3";
+import { termify, initTermPopovers } from "./terms.js?v=463312f5e3";
 
 const STORE_KEY = "sqs.radio.v1";
 
@@ -462,7 +462,7 @@ function startMission(meta) {
     voiceDraft: "",
     pttLive: false,
     moving: false,
-    scores: [],
+    attempts: [],
     incursions: 0,
     tipsCollected: new Set(),
     freqWarning: null,
@@ -883,6 +883,7 @@ function startMission(meta) {
     state.waitingForContinue = false;
     state.pendingAtcReply = null;
     state.lastHeard = "";
+    state.alternatives = [];
     state.editHeard = false;
 
     stepPillEl.textContent = `${Math.min(idx + 1, run.steps.length)}/${run.steps.length}`;
@@ -966,7 +967,7 @@ function startMission(meta) {
 
     audio.playKeyDown();
     setTimeout(() => audio.playSquelchTail(0.1), 160);
-    addLog(`${callsign.displayFull} (YOU)`, rawText, "pilot");
+
 
     state.lastHeard = rawText;
     const res = evaluateTransmission(rawText, step.evalSpec, {
@@ -989,8 +990,17 @@ function startMission(meta) {
       return;
     }
 
-    if (res.score != null) state.scores.push(res.score);
-    (res.polishTips || []).forEach((t) => state.tipsCollected.add(t));
+    const previous = state.attempts.at(-1);
+    const editing = state.editHeard && previous?.step === step.id;
+    if (editing) {
+      state.attempts.pop();
+      const index = state.radioLog.findIndex(x=>x.kind==="pilot");
+      if (index>=0) state.radioLog.splice(index,1);
+    }
+    state.editHeard = false;
+    addLog(callsign.displayFull+" (YOU)", rawText, "pilot");
+    state.attempts.push({ step:step.id, text:rawText, example:step.hint, original:editing ? previous.original : rawText,
+      score:res.score, passed:res.passed, checks:res.checklist, notes:res.polishTips, critical:res.needsReadback });
 
     if (res.needsReadback) {
       audio.playAlert("warn");
@@ -1012,7 +1022,7 @@ function startMission(meta) {
       audio.playAlert("warn");
       state.feedback = {
         kind: "warn",
-        title: "Call incomplete: try again",
+        title: "Try once more",
         body: res.summary,
         checklist: res.checklist,
         tips: res.polishTips,
@@ -1046,8 +1056,8 @@ function startMission(meta) {
 
     const reply = liveStep.atcReply || liveStep.atcConfirm || null;
     state.feedback = {
-      kind: res.perfect ? "ok" : "warn",
-      title: res.perfect ? "100%: every expected element" : `Passed (${res.score}%): retry for 100%`,
+      kind: "ok",
+      title: res.perfect ? "Excellent" : `Good call`,
       body: res.summary,
       checklist: res.checklist,
       tips: res.polishTips,
@@ -1188,6 +1198,7 @@ function startMission(meta) {
         <div class="fs-fb ${esc(state.feedback.kind)}">
           <div><b>${esc(state.feedback.title)}</b>: ${termify(state.feedback.body, seenT)}</div>
           ${heardHtml}
+          ${!state.waitingForContinue && state.alternatives?.length ? '<details><summary>Other transcripts</summary>'+state.alternatives.map((t,i)=>'<button class="rd-opt" data-alt="'+i+'">'+esc(t)+'</button>').join("")+'</details>' : ""}
           ${checksHtml}
           ${state.feedback.tips && state.feedback.tips.length
             ? `<ul class="fs-fb-tips">${state.feedback.tips.map((t) => `<li>${termify(t, seenT)}</li>`).join("")}</ul>`
@@ -1323,6 +1334,10 @@ function startMission(meta) {
 
     dockEl.innerHTML = html;
 
+    dockEl.querySelectorAll("[data-alt]").forEach(btn=>btn.onclick=()=>{
+      state.editHeard=true;
+      handlePilotTransmission(state.alternatives[+btn.dataset.alt]);
+    });
     // Bind dock listeners
     const skipAnimBtn = dockEl.querySelector("#fs-skip-anim");
     if (skipAnimBtn) {
@@ -1428,6 +1443,7 @@ function startMission(meta) {
           store.inputMode = "ptt";
           saveStore(store);
         }
+        state.alternatives = [];
         state.pttLive = true;
         state.pttReleased = false;
         state.voiceDraft = "";
@@ -1435,7 +1451,7 @@ function startMission(meta) {
         state.editHeard = false;
         let gotEnd = false;
         state.pttFinish = (text) => {
-          if (gotEnd) return;
+          if (gotEnd || currentStep() !== step || !dockEl.isConnected) return;
           gotEnd = true;
           const t = (text || state.voiceDraft || "").trim();
           if (t) handlePilotTransmission(t);
@@ -1446,9 +1462,11 @@ function startMission(meta) {
         pttBtn.classList.add("live");
         pttBtn.querySelector("span:last-child").textContent = "Transmitting... Release";
         recognizer.start({
-          onEnd: (best) => {
+          onEnd: (best, alternatives) => {
+            if (!dockEl.isConnected || currentStep() !== step) return;
+            state.alternatives = alternatives || [];
             if (state.pttLive) { state.pttLive = false; ledEl.className = "rd-com-led"; }
-            if (state.pttReleased && state.pttFinish) state.pttFinish(best);
+            if (state.pttFinish) state.pttFinish(best);
           },
           onInterim: (txt) => {
             state.voiceDraft = txt;
@@ -1480,6 +1498,8 @@ function startMission(meta) {
         if (!state.pttLive) return;
         state.pttLive = false;
         state.pttReleased = true;
+        pttBtn.querySelector("span:last-child").textContent="Processing…";
+        pttBtn.disabled=true;
         ledEl.className = "rd-com-led";
         recognizer.stop();
         audio.playSquelchTail(0.11);
@@ -1541,8 +1561,9 @@ function startMission(meta) {
     hubBtn.hidden = false;
     audio.playAlert("ok");
 
-    const avgScore = state.scores.length
-      ? Math.round(state.scores.reduce((a, b) => a + b, 0) / state.scores.length)
+    const scores = state.attempts.map(a=>a.score);
+    const avgScore = scores.length
+      ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length)
       : 100;
 
     if (!meta.isRandom) {
@@ -1550,7 +1571,7 @@ function startMission(meta) {
       store.missions[meta.id] = {
         done: true,
         bestScore: Math.max(prev.bestScore || 0, avgScore),
-        clean: Boolean(prev.clean || state.incursions === 0),
+        clean: Boolean(prev.clean || state.incursions === 0 && !state.attempts.some(a=>a.critical)),
         lastAt: Date.now(),
       };
       saveStore(store);
@@ -1559,13 +1580,13 @@ function startMission(meta) {
     const ordered = [...MISSION_CATALOG].sort((x, y) => (x.order || 99) - (y.order || 99));
     const curIdx = ordered.findIndex((m) => m.id === meta.id);
     const nextMeta = curIdx >= 0 ? ordered[(curIdx + 1) % ordered.length] : null;
-    const tips = Array.from(state.tipsCollected);
+    const tips = [...new Set([...state.tipsCollected,...state.attempts.flatMap(a=>a.notes)])];
     const seenT = new Set();
 
     main.innerHTML = `
       <div class="rd-debrief">
         <span class="label rd-debrief-label">${esc(airport.id)} · ${esc(meta.badge)} · Debrief</span>
-        <h1 class="ul rd-debrief-h">${state.incursions === 0 ? "Clean flight." : "Mission complete."}</h1>
+        <h1 class="ul rd-debrief-h">${state.incursions === 0 && !state.attempts.some(a=>a.critical) ? "Clean flight." : "Mission complete."}</h1>
         <p class="dim mt" style="font-size:18px">${esc(meta.title)} flown as <b>${esc(callsign.displayFull)}</b> (${store.realism === "real" ? "real-world pace" : "guided"}${state.tngCount ? ` · ${state.tngCount} touch-and-go${state.tngCount > 1 ? "s" : ""}, then a full stop` : ""}).</p>
 
         <div class="rd-stats">
@@ -1573,7 +1594,7 @@ function startMission(meta) {
             <span class="label">Average call score</span>
             <b>${avgScore}%</b>
           </div>
-          <div class="rd-stat ${state.incursions === 0 ? "ok" : "warn"}">
+          <div class="rd-stat ${state.incursions === 0 && !state.attempts.some(a=>a.critical) ? "ok" : "warn"}">
             <span class="label">Safety alerts</span>
             <b>${state.incursions}</b>
           </div>
@@ -1585,7 +1606,7 @@ function startMission(meta) {
 
         <div class="rd-card">
           <span class="label">Radio notes</span>
-          <p class="rd-score-note">A call scores 100% only when it has every expected element (who you're calling, who you are, where you are, what you want, and the airport name again on a CTAF) with no phraseology slips. 75% or better with nothing critical missing passes.</p>
+          <p class="rd-score-note">A call scores 100% only when it has every expected element (who you're calling, who you are, where you are, what you want, and the airport name again on a CTAF) with no phraseology slips. All critical items are required. You can continue with one minor omission. Transcript corrections replace the original score.</p>
           ${tips.length
             ? `<ul class="rd-tips-list">${tips.map((t) => `<li>${termify(t, seenT)}</li>`).join("")}</ul>`
             : `<p style="margin:0;color:var(--ink2)">No safety flags and clean readbacks. Try a random flight at real-world pace next.</p>`

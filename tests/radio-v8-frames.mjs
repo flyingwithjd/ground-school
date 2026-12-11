@@ -2,12 +2,12 @@
 // Usage: node tests/radio-v8-frames.mjs [ipad|iphone] [traffic|pattern]
 import { createRequire } from "module";
 import fs from "fs";
-const { chromium } = createRequire("/workspace/pgs-build/")("playwright-core");
+const { chromium } = createRequire(import.meta.url)("playwright-core");
 const dev = process.argv[2] === "iphone" ? { w: 390, h: 844, tag: "iphone" } : { w: 744, h: 1133, tag: "ipad" };
 const which = process.argv[3] || "traffic";
-const OUT = "/workspace/shots/radio-v8/frames";
+const OUT = "/tmp/sqs-shots/radio-v8/frames";
 fs.mkdirSync(OUT, { recursive: true });
-const b = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+const b = await chromium.launch({ executablePath: process.env.CHROME_PATH || (process.platform==="darwin"?"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome":"/usr/bin/google-chrome"), args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 const ctx = await b.newContext({ viewport: { width: dev.w, height: dev.h }, hasTouch: true, isMobile: true });
 const pg = await ctx.newPage();
 await pg.addInitScript(() => {
@@ -20,7 +20,7 @@ const errs = [];
 pg.on("pageerror", (e) => errs.push(e.message));
 const snap = async (name) => { await pg.screenshot({ path: `${OUT}/${which}_${dev.tag}_${name}.png` }); console.log("shot", name); };
 async function start(id) {
-  await pg.goto("http://localhost:8765/radio/");
+  await pg.goto("http://127.0.0.1:8765/radio/");
   await pg.waitForSelector(".rd-mcard");
   await pg.locator(`[data-mission="${id}"] h3`).click();
   await pg.waitForFunction(() => window.__rd && window.__rd.step);

@@ -1,14 +1,14 @@
-import { whenUnlocked } from "./gate.js?v=30b165f8be";
-import { initPopovers } from "./core/rich.js?v=30b165f8be";
-import { destroyAll } from "./viz/index.js?v=30b165f8be";
-import * as pages from "./views/pages.js?v=30b165f8be";
-import { lessonView } from "./views/lesson.js?v=30b165f8be";
-import { figures } from "./views/figview.js?v=30b165f8be";
-import { oral } from "./views/oral.js?v=30b165f8be";
-import { acs } from "./views/acs.js?v=30b165f8be";
-import { accidents } from "./views/accidents.js?v=30b165f8be";
-import { ktest } from "./views/ktest.js?v=30b165f8be";
-import { procedures } from "./views/procedures.js?v=30b165f8be";
+import { whenUnlocked } from "./gate.js?v=463312f5e3";
+import { initPopovers } from "./core/rich.js?v=463312f5e3";
+import { destroyAll } from "./viz/index.js?v=463312f5e3";
+import * as pages from "./views/pages.js?v=463312f5e3";
+import { lessonView } from "./views/lesson.js?v=463312f5e3";
+import { figures } from "./views/figview.js?v=463312f5e3";
+import { oral } from "./views/oral.js?v=463312f5e3";
+import { acs } from "./views/acs.js?v=463312f5e3";
+import { accidents } from "./views/accidents.js?v=463312f5e3";
+import { ktest } from "./views/ktest.js?v=463312f5e3";
+import { procedures } from "./views/procedures.js?v=463312f5e3";
 const main = document.getElementById("main");
 const VIZ_HOST = ".viz, .figv, .hero172";
 function blockVizSelect(e) { if (e.target && e.target.closest && e.target.closest(VIZ_HOST)) e.preventDefault(); }

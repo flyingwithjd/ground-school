@@ -341,6 +341,29 @@ test("every pilot you hear is placed in the scene where the call says", () => {
   assert.equal(e.spawn.x, 540); assert.equal(e.spawn.z, 0); assert.ok(Math.abs(e.spawn.y - (4500 - AIRPORTS.KSQF.elevation) / 22) < 1);
 });
 
+test("real voice transcript, registration boundaries and independent CTAF bookends", () => {
+  const callsign = buildCallsign("N831FW","Skyhawk");
+  const ctx = {callsign,airport:AIRPORTS.KSQF};
+  const spec = MISSION_CATALOG.find(m=>m.id==="sqf-pattern-first").build(callsign,{},"guided").steps.find(s=>s.hint?.includes("turning right base")).evalSpec;
+  const call = "squawkfield traffic Skyhawk 1 foxtrot whiskey turning right base 30 squat field";
+  const grade = t=>evaluateTransmission(t,spec,ctx);
+  assert.equal(grade(call).perfect,true);
+  assert.equal(grade(call.replace("squawkfield traffic ","")).perfect,false);
+  assert.equal(grade(call.replace(" 1 "," 921 ")).passed,false);
+  assert.equal(grade(call.replace("30","12")).passed,false);
+  assert.equal(grade(call.replace("right base","left base right base")).passed,false);
+});
+test("ground instructions bind each runway to its action and preserve route order",()=>{
+  const callsign = buildCallsign("N831FW","Skyhawk");
+  const run=MISSION_CATALOG.find(m=>m.id==="sqr-holdshort-hs1").build(callsign,{},"guided");
+  const grade=(text,id="readback-hs28r")=>evaluateTransmission(text+" Skyhawk 831FW",run.steps.find(s=>s.id===id).evalSpec,{callsign,airport:AIRPORTS.KSQR});
+  assert.ok(grade("Runway 28L via Bravo Foxtrot hold short 28R").perfect);
+  assert.ok(grade("Runway 28R correction 28L via Bravo Foxtrot hold short 28R").perfect);
+  assert.ok(!grade("Runway 28 right via bravo foxtrot hold short runway 28 left").passed);
+  assert.ok(!grade("Runway 28 left via foxtrot bravo hold short runway 28 right").passed);
+  assert.ok(!grade("Cross runway 28 left at foxtrot alpha to 28 right tower 118.1","readback-cross28r").passed);
+});
+
 if (!process.exitCode) {
   console.log(`radio-unit: ${passed} test suites passed (${MISSION_CATALOG.length} curated missions + 20 random flights verified).`);
 }
