@@ -67,7 +67,7 @@ await shot("hub");
 async function startMission(id) {
   await pg.goto("http://localhost:8765/radio/");
   await pg.waitForSelector(".rd-mcard");
-  await pg.locator(`[data-mission="${id}"]`).click();
+  await pg.locator(`[data-mission="${id}"] h3`).click();
   await pg.waitForFunction(() => window.__rd && window.__rd.step);
   await pg.waitForTimeout(600);
 }

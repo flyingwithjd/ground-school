@@ -172,7 +172,7 @@ function buildFieldPatternTail(cs, isTnG, { prefix = "ctaf", fromExt = false, cl
         kind: "taxi",
         tng: true,
         routeHint: ["final_30", "short_fin", "rwy_30_td", "rwy_30_rot", "upwind_30"],
-        prompt: "Touch-and-go: land on the centerline, flaps up, carb heat off, full power, lift off near 55 knots, and climb straight out on upwind.",
+        prompt: "Touch-and-go: land on the centerline, flaps up and carb heat off (if your airplane has it) as your POH says, full power, lift off near 55 knots, and climb straight out on upwind.",
         choices: [
           {
             label: "Touch and go on Runway 30",
@@ -1022,7 +1022,7 @@ export const MISSION_CATALOG = [
             id: "inbound-approach",
             kind: "transmit",
             freqKey: "approach",
-            prompt: `You're 10 miles east of Squawk Regional at 5,500 ft with ATIS Information ${w.atisWord}, inbound for ${intent}. Call Squawk Approach (124.6) before entering Class C!`,
+            prompt: `You're 10 miles east of Squawk Regional at 5,500 ft with ATIS Information ${w.atisWord}, inbound to land. Say your intentions (full stop or touch and go) and call Squawk Approach (124.6) before entering Class C!`,
             hint: `Squawk Approach, ${cs.fullSpoken}, 10 miles east at 5,500 with information ${w.atisWord}, inbound Squawk Regional ${intent}.`,
             evalSpec: {
               facility: ["squawk approach", "squawk approach", "approach"],
@@ -1455,7 +1455,7 @@ export const MISSION_CATALOG = [
             id: "st-call1",
             kind: "transmit",
             freqKey: "approach",
-            prompt: `You're 10 miles east of Squawk Regional at 5,500 ft approaching the 5 NM Class C inner ring (purple circle on GPS) with ATIS Information ${w.atisWord}, inbound for ${intent}. Call Squawk Approach (124.6).`,
+            prompt: `You're 10 miles east of Squawk Regional at 5,500 ft approaching the 5 NM Class C inner ring (purple circle on GPS) with ATIS Information ${w.atisWord}, inbound to land. Say your intentions (full stop or touch and go) and call Squawk Approach (124.6).`,
             hint: `Squawk Approach, ${cs.fullSpoken}, 10 miles east at 5,500 with information ${w.atisWord}, inbound Squawk Regional ${intent}.`,
             evalSpec: {
               facility: ["squawk approach", "squawk approach", "approach"],
@@ -2476,7 +2476,7 @@ export function generateRandomMission(scope = "any") {
               id: "ra-in",
               kind: "transmit",
               freqKey: "tower",
-              prompt: `You're 10 miles east of Squawk Regional at ${inboundAlt.toLocaleString()} ft with ATIS Information ${w.atisWord}, inbound for ${intent}. Call Squawk Tower (118.1) — include your altitude!`,
+              prompt: `You're 10 miles east of Squawk Regional at ${inboundAlt.toLocaleString()} ft with ATIS Information ${w.atisWord}, inbound to land. Say your intentions (full stop or touch and go) and call Squawk Tower (118.1) — include your altitude!`,
               hint: `Squawk Tower, ${cs.fullSpoken}, 10 miles east at ${inboundAlt.toLocaleString()} with information ${w.atisWord}, inbound ${intent}.`,
               evalSpec: {
                 facility: ["squawk tower", "tower"],

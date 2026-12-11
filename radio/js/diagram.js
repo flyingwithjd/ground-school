@@ -464,6 +464,30 @@ export function createAirportDiagram(host, airport, { compact = false } = {}) {
     renderTrafficAndSpeaker();
   }
 
+  // The pattern is drawn larger than true scale so the legs stay readable, while far nodes sit at
+  // 90 units per NM. Interpolate between the airport's own labelled nodes so the live GPS readout
+  // always agrees with the distances the prompts state.
+  const distTable = (() => {
+    const pts = Object.values(airport.nodes || {})
+      .filter((n) => n && n.ground === false && n.distNm != null)
+      .map((n) => [Math.hypot(n.x - airportCenter.x, n.z - airportCenter.z), n.distNm])
+      .sort((p, q) => p[0] - q[0]);
+    const out = [[0, 0]];
+    for (const [u, nm] of pts) {
+      const last = out[out.length - 1];
+      if (u > last[0] + 1 && nm >= last[1]) out.push([u, nm]);
+    }
+    return out;
+  })();
+  function unitsToNm(u) {
+    for (let i = 1; i < distTable.length; i++) {
+      const [u1, n1] = distTable[i];
+      if (u <= u1) { const [u0, n0] = distTable[i - 1]; return n0 + ((u - u0) / (u1 - u0)) * (n1 - n0); }
+    }
+    const [uL, nL] = distTable[distTable.length - 1];
+    return distTable.length > 1 ? nL + (u - uL) / 90 : u / 90;
+  }
+
   function getGpsInfo(x, z, onGround, exactDistNm = null) {
     const dx = airportCenter.x - x;
     const dz = airportCenter.z - z;
@@ -472,7 +496,7 @@ export function createAirportDiagram(host, airport, { compact = false } = {}) {
       ? 0
       : exactDistNm != null
         ? +Number(exactDistNm).toFixed(1)
-        : Math.max(0.1, +(distUnits / 90).toFixed(1));
+        : Math.max(0.1, +unitsToNm(distUnits).toFixed(1));
     const brg = Math.round(((Math.atan2(dx, -dz) * 180) / Math.PI + 360) % 360) || 360;
     return { distNm, brg };
   }

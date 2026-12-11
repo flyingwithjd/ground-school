@@ -195,7 +195,7 @@ function renderHub() {
       <section class="rd-hero">
         <span class="label">Squawk School · Radio Trainer · ${completedCount}/${MISSION_CATALOG.length} missions flown</span>
         <h1 class="ul">Talk the pattern.</h1>
-        <p>${termify("Practice real radio calls in a 3D airport. Start at a quiet non-towered field where you talk on the CTAF, then move to a towered airport with ATIS, Ground, Tower and Approach. Say your intentions out loud, like \"touch and go\" or \"full stop\". Nothing is pre-selected.")}</p>
+        <p>${termify("Practice real radio calls in a 3D airport. Start at a quiet non-towered field where you talk on the CTAF, then move to a towered airport with ATIS, Ground, Tower and Approach. Say your intentions out loud (touch and go or full stop) as part of the call. Nothing is pre-selected.")}</p>
         <p class="rd-fict">Both airports are fictional practice fields. Always check the real airport's Chart Supplement and ask your CFI how your airport works.</p>
       </section>
 
@@ -609,7 +609,17 @@ function startMission(meta) {
       fullDiagInstance.updateOwnship(s.x, s.z, s.hdg, s.onGround);
     }
 
-    const node = airport.nodes[state.nodeId];
+    let node = airport.nodes[state.nodeId];
+    // While flying a leg, caption the GPS with the nearest point on the path being flown.
+    if (state.moving && state.movePath && state.movePath.length) {
+      let best = Infinity;
+      for (const id of state.movePath) {
+        const n = airport.nodes[id];
+        if (!n || !n.area) continue;
+        const d = Math.hypot(n.x - s.x, n.z - s.z);
+        if (d < best) { best = d; node = n; }
+      }
+    }
     const altFt = computeDisplayAlt(s);
     const hdgStr = String(Math.round(((s.hdg % 360) + 360) % 360) || 360).padStart(3, "0");
     const exactDistNm = !s.moving && node && node.distNm != null ? node.distNm : null;
@@ -1057,6 +1067,7 @@ function startMission(meta) {
     if (fullDiagInstance) fullDiagInstance.setActiveSpeaker(null);
 
     state.moving = true;
+    state.movePath = choice.path || [];
     state.feedback = null;
     renderDock();
 

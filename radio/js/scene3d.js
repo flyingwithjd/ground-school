@@ -337,12 +337,13 @@ function buildAirportGeometry(airport, glows) {
       new THREE.SpriteMaterial({
         map: tex,
         transparent: true,
-        opacity: op,
+        // Daytime scene: lights read as small points, not night-time halos.
+        opacity: op * 0.6,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       })
     );
-    sp.scale.set(size, size, 1);
+    sp.scale.set(size * 0.7, size * 0.7, 1);
     sp.position.set(x, y, z);
     return sp;
   };
@@ -1043,9 +1044,9 @@ export function createAirportScene(container, airport, weather = null) {
     const orbCount = isAir ? 6 : 5;
     for (let i = 0; i < orbCount; i++) {
       const sp = new THREE.Sprite(
-        new THREE.SpriteMaterial({ map: glows.blue, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false })
+        new THREE.SpriteMaterial({ map: glows.blue, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false })
       );
-      const sz = isAir ? 5.6 : 3.8;
+      const sz = isAir ? 4.2 : 3.0;
       sp.scale.set(sz, sz, 1);
       routeGroup.add(sp);
       routeDots.push({ sp, offset: i / orbCount });
@@ -1702,13 +1703,16 @@ export function createAirportScene(container, airport, weather = null) {
           const dist = Math.hypot(tx, tz);
           const facing = dist > 1 ? (tx * fwd.x + tz * fwd.z) / dist : 0;
           if (dist > 240 && facing > 0.2) {
-            const w = clamp((dist - 240) / 500, 0, 0.6) * facing;
-            const lookX = state.x + (tx / dist) * Math.min(dist, 320);
-            const lookZ = state.z + (tz / dist) * Math.min(dist, 320);
+            // Steer the view toward the field but keep the pitch level so the airplane stays
+            // in the middle of the screen (never hidden behind the bottom dock).
+            const w = clamp((dist - 240) / 500, 0, 0.5) * facing;
+            const lookX = state.x + (tx / dist) * Math.min(dist, 260);
+            const lookZ = state.z + (tz / dist) * Math.min(dist, 260);
             targetCamLook.x += (lookX - targetCamLook.x) * w;
             targetCamLook.z += (lookZ - targetCamLook.z) * w;
-            targetCamLook.y += (0 - targetCamLook.y) * w * 0.5;
-            targetCamPos.y += 10 * w;
+            targetCamLook.y = state.y - 9 - 22 * (w / 0.5);
+            targetCamPos.x -= fwd.x * 14 * w;
+            targetCamPos.z -= fwd.z * 14 * w;
           }
         }
       }
