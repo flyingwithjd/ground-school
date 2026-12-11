@@ -51,7 +51,7 @@ ok((await pg.locator("[data-landing]").count()) === 0, "no Full Stop / Touch-and
 const hubText = await pg.evaluate(() => document.body.innerText);
 ok(!/boise|caldwell|silverhawk|kboi|keul|jackson jet/i.test(hubText), "hub has no real airport names");
 ok(/Squawk Field \(KSQF\)/i.test(hubText) && /Squawk Regional \(KSQR\)/i.test(hubText), "hub groups by airport");
-await pg.locator(".rd-prefs summary").first().click();
+await pg.locator(".rd-prefs:has(#lighting) summary").first().click();
 await pg.locator("#rd-voice-test").click();
 await pg.waitForTimeout(400);
 ok(await pg.evaluate(() => window.__spoken.some((t) => /cleared for takeoff/.test(t))), "Test voice sends speech after the tap (unlock + speak)");

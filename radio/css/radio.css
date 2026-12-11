@@ -1219,3 +1219,22 @@ body.in-sim .rd-top {
 .rd-review audio{width:100%;margin-block:8px}
 .rd-settings input[type=range]{accent-color:var(--acc);width:110px}
 .rd-settings input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
+
+/* Runway controls */
+.rd-runways summary .mono,.rd-axis output{color:#91beff;font:500 14px var(--mono)}
+.rd-runway-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,38%);gap:24px;align-items:center;padding-bottom:8px}
+.rd-axis{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line2)}
+.rd-axis label{font-weight:600}
+.rd-axis output{text-align:right}
+.rd-axis input{width:100%;min-width:0;accent-color:var(--acc);height:44px;cursor:pointer;margin:0}
+.rd-runways .rd-mini-btn{min-height:40px}
+.rd-field-info{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;color:var(--ink2);font-size:14px}
+.rd-rwy-preview{background:radial-gradient(ellipse at center,#14253d,#090e17);border:1px solid var(--line2);border-radius:16px;text-align:center;padding:8px 8px 14px}
+#rwy-map svg{width:100%;height:198px;display:block}
+.rd-rwy-preview .label{color:#91beff}
+@media(max-width:720px){
+  .rd-runway-layout{grid-template-columns:minmax(0,1fr);gap:12px}
+  #rwy-map svg{height:148px}
+  .rd-axis{gap:4px 8px}
+  .rd-axis output{font-size:13px}
+}

@@ -1,6 +1,6 @@
 // Basic VFR weather minimums (14 CFR 91.155): pick the airspace and day or night; the cloud-clearance box and visibility redraw.
-import { chips } from "./base.js?v=1d32835d8c";
-import { pxScene, T, L, R, P, C, planeTop, ACC, INK, GRAY, DIM, ACCF, ACCM } from "./kit.js?v=1d32835d8c";
+import { chips } from "./base.js?v=b1db6f04e2";
+import { pxScene, T, L, R, P, C, planeTop, ACC, INK, GRAY, DIM, ACCF, ACCM } from "./kit.js?v=b1db6f04e2";
 // [vis SM, below ft, above ft, horizontal label, clearOfClouds]
 const M = {
   B: { n: "Class B", day: [3, 0, 0, "", true] },

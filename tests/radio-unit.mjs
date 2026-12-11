@@ -1,10 +1,11 @@
+import {runwayPlan,reciprocal} from "../radio/data/runways.js";
 // Unit & integrity tests for Squawk School Radio Trainer (/radio/ — KSQR & KSQF).
 // Verifies callsigns, parallel runway parsing (28R/28L), bank direction math, AIM spoken checklist order,
 // strict altitude/hold-short checks, choreographed trafficMoves node validity, and all 9 curated + 20 random flights.
 
 import assert from "node:assert/strict";
-import { AIRPORTS, randomWeather } from "../radio/data/airports.js";
-import { MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../radio/data/missions.js";
+import { AIRPORTS, createAirport, randomWeather, FEET_PER_UNIT } from "../radio/data/airports.js";
+import { MISSION_CATALOG, secondLeg, generateRandomMission, pickAmbientChatter } from "../radio/data/missions.js";
 import { buildCallsign, randomTail, sanitizeTail, speakFreq, speakRunway } from "../radio/js/callsign.js";
 import { evaluateTransmission, detectIntent, repairTranscript } from "../radio/js/evaluator.js";
 
@@ -126,11 +127,11 @@ test("KSQR parallel runway hold-short (28R) & slang frequency ('point seven')", 
 
 const HINT_IMPERFECT = [];
 
-function verifyMissionMeta(meta, cs, realism, opts = {}) {
-  const ap = AIRPORTS[meta.airportId];
+function verifyMissionMeta(meta, cs, realism, opts = {}, selection) {
+  const ap = selection ? createAirport(meta.airportId,selection) : AIRPORTS[meta.airportId];
   assert.ok(ap, `Airport ${meta.airportId} exists`);
-  const w = randomWeather(meta.airportId);
-  const run = meta.build(cs, w, realism, opts);
+  const w = randomWeather(meta.airportId,ap);
+  const run = runwayPlan(meta.airportId,selection).scenario(meta.build(cs, w, realism, opts));
   assert.ok(ap.nodes[run.startNode], `${meta.id}: startNode ${run.startNode} exists`);
   const ids = run.steps.map((s) => s.id);
   const dup = ids.filter((id, i) => ids.indexOf(id) !== i);
@@ -182,6 +183,30 @@ function verifyMissionMeta(meta, cs, realism, opts = {}) {
     }
   }
 }
+
+test("all 36 runway orientations keep reciprocal signs, pattern heights, headings and calls in sync",()=>{
+  const cs=buildCallsign("N831FW");
+  for(let n=1;n<=36;n++) {
+    const selection={field:n,tower:n};
+    for(const id of Object.keys(AIRPORTS)) {
+      const ap=createAirport(id,selection);
+      const field=id==="KSQF";
+      assert.equal(ap.elevation,0);
+      assert.equal(ap.tpa,1000);
+      assert.equal(ap.nodes[field?"dw_30":"dw_mid"].altFt,1000);
+      assert.equal(ap.nodes[field?"rwy_30_lu":"rwy_28r_lu"].hdg,n*10);
+      assert.deepEqual(ap.runways[0].ends,[reciprocal(n)+(field?"":"L"),n+(field?"":"R")]);
+      assert.equal(ap.activeRunway,ap.runways[0].ends[1]);
+      if(field) assert.equal(ap.nodes.midfield_over.altFt,1500);
+      for(const node of Object.values(ap.nodes)) {
+        assert.equal(Math.round(node.y*FEET_PER_UNIT),node.altFt);
+        if(node.ground) assert.equal(node.altFt,0);
+      }
+    }
+    for(const meta of [...MISSION_CATALOG,secondLeg,generateRandomMission(n%2?"towered":"nontowered")])
+      verifyMissionMeta(meta,cs,"guided",{},selection);
+  }
+});
 
 test("all 9 KSQR/KSQF curated missions + 20 generated random flights pass end-to-end & traffic choreography checks", () => {
   const tails = [

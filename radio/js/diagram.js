@@ -39,7 +39,7 @@ function matchesSpeaker(traffic, info) {
   return tokens.some((tok) => spk.includes(tok));
 }
 
-export function createAirportDiagram(host, airport, { compact = false } = {}) {
+export function createAirportDiagram(host, airport, { compact = false, preview = false } = {}) {
   host.innerHTML = "";
   const isTowered = airport.type === "towered";
   const isClassB = airport.airspace==="Class B";
@@ -48,9 +48,12 @@ export function createAirportDiagram(host, airport, { compact = false } = {}) {
   const towerBldg = (airport.buildings || []).find((b) => b.type === "tower") || null;
 
   // Ground viewBox auto-fitted cleanly to the airport's rotated runways + aprons
-  const VB_GROUND = isTowered
-    ? { x: -305, y: -230, w: 620, h: 390 }
-    : { x: -265, y: -205, w: 540, h: 335 };
+  const vertical=Math.abs(Math.sin(airport.rotDeg*Math.PI/180))>.53;
+  const VB_GROUND = preview
+    ? {x:-350,y:-320,w:700,h:640}
+    : vertical
+      ? (isTowered ? {x:-320,y:-310,w:640,h:620} : {x:-250,y:-250,w:500,h:500})
+      : (isTowered ? {x:-305,y:-230,w:620,h:390} : {x:-265,y:-205,w:540,h:335});
 
   const svg = el("svg", {
     viewBox: `${VB_GROUND.x} ${VB_GROUND.y} ${VB_GROUND.w} ${VB_GROUND.h}`,
@@ -208,6 +211,16 @@ export function createAirportDiagram(host, airport, { compact = false } = {}) {
       "font-weight": 800,
     }, svg);
     end2.textContent = rwy.ends[1];
+    if (preview) {
+      for(const [i,t] of [end1,end2].entries()) {
+        const sign=i?1:-1;
+        t.dataset.dyn="1";
+        t.setAttribute("x",(i?rwy.x2:rwy.x1)+sign*ux*49);
+        t.setAttribute("y",(i?rwy.z2:rwy.z1)+sign*uz*49+13);
+        t.setAttribute("font-size",isTowered?39:48);
+        t.setAttribute("fill",i?"#91beff":"#fff");
+      }
+    }
   }
 
   // Hold-short bars (exact arbitrary rotation!)

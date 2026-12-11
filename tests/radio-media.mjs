@@ -21,7 +21,7 @@ try {
   });
   await p.goto("http://127.0.0.1:8765/radio/");
   const click=s=>p.locator(s).first().click();
-  await click(".rd-prefs summary");
+  await click(".rd-prefs:has(#lighting) summary");
   await p.selectOption("#lighting","day");
   await p.check("#record");
   await click("[data-tab='4']");
@@ -43,7 +43,7 @@ try {
   assert.match(await p.getAttribute("audio","src"),/^blob:/);
   await p.evaluate(()=>document.querySelector("audio").play());
   await click("#rd-back-hub");
-  await click(".rd-prefs summary");
+  await click(".rd-prefs:has(#lighting) summary");
   await p.selectOption("#lighting","night");
   await click("[data-mission='international-arrival'] h3");
   await p.waitForSelector("#fs-canvas canvas");

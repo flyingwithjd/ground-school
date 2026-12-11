@@ -1,9 +1,10 @@
-import { lessons } from "../data/decisions.js?v=1d32835d8c";
-import { questions,startDrill,identificationRound,phoneticRound } from "./drills.js?v=1d32835d8c";
-import { esc } from "../../js/core/util.js?v=1d32835d8c";
-import { createAirportDiagram } from "./diagram.js?v=1d32835d8c";
-import { AIRPORTS } from "../data/airports.js?v=1d32835d8c";
-import { MISSION_CATALOG } from "../data/missions.js?v=1d32835d8c";
+import {runwayPlan} from "../data/runways.js?v=b1db6f04e2";
+import { lessons } from "../data/decisions.js?v=b1db6f04e2";
+import { questions,startDrill,identificationRound,phoneticRound } from "./drills.js?v=b1db6f04e2";
+import { esc } from "../../js/core/util.js?v=b1db6f04e2";
+import { createAirportDiagram } from "./diagram.js?v=b1db6f04e2";
+import { createAirport } from "../data/airports.js?v=b1db6f04e2";
+import { MISSION_CATALOG } from "../data/missions.js?v=b1db6f04e2";
 
 const ordered = [...MISSION_CATALOG].sort((a,b)=>a.order-b.order);
 const find = id=>ordered.find(m=>m.id===id);
@@ -18,11 +19,27 @@ export function welcome(store) {
     <h1 class="ul">Talk the pattern.</h1>
     <p>Listen to traffic, make the call and see what happens from the cockpit.</p>
     <div class="rd-upnext"><span class="label">${resume?"In progress · Step "+(store.resume.stepIdx+1):mission.duration+" · "+mission.airportId}</span>
-    <h2>${esc(mission.title)}</h2>
+    <h2 id="next-title">${esc(mission.title)}</h2>
     <div class="btns"><button class="btn pri arrow" id="launch">${resume?"Resume flight":"Start flight"}</button>
     <button class="btn" data-drill="${review?"review":"mix"}">${review?"Review "+review+" missed":"Quick drill"}</button></div></div></div>
     <div id="chart-preview"><span class="label">${mission.airportId} · ${mission.kind==="towered"?"Tower":"CTAF"}</span></div>
   </section>
+  <details class="rd-prefs rd-runways">
+    <summary>Runways <span id="rwy-summary" class="mono"></span></summary>
+    <div class="rd-runway-layout">
+      <div class="rd-controls">
+        ${["field","tower"].map(key=>`<div class="rd-axis">
+          <label for="runway-${key}">${key==="field"?"Non-towered":"Towered"}</label>
+          <output id="ends-${key}" for="runway-${key}"></output>
+          <input type="range" id="runway-${key}" min="1" max="36" value="${store.runways[key]}" step="1">
+          <button type="button" class="rd-mini-btn" id="random-${key}" aria-label="Randomize ${key==="field"?"non-towered":"towered"} runway">Randomize</button>
+        </div>`).join("")}
+        <div class="rd-field-info"><span>Field 0 ft MSL<br>Pattern 1,000 ft MSL</span><button class="rd-mini-btn" id="runway-reset">Reset</button></div>
+        ${resume?'<p class="dim">Changes apply to new flights. Resume keeps your original runways.</p>':""}
+      </div>
+      <div class="rd-rwy-preview"><div id="rwy-map"></div><span class="label" id="rwy-bearing"></span></div>
+    </div>
+  </details>
   <details class="rd-prefs"><summary>Aircraft &amp; audio <span class="mono" id="profile"></span></summary>`;
 }
 
@@ -54,14 +71,53 @@ export function library(store) {
   <section id="single-list" hidden><h2>Practice one call</h2><p class="dim">Jump directly to a transmission or readback. Your saved flight stays in place.</p></section>`;
 }
 
-export function bindTraining({main,store,audio,save,launch,home,hub,recognizer,singles}) {
+export function bindTraining({main,store,audio,save,launch,home,hub,recognizer,singles,onRunwayChange}) {
   const el = id=>main.querySelector("#"+id);
   const mission=next(store);
-  const ap=AIRPORTS[mission.airportId];
-  const map=createAirportDiagram(el("chart-preview"),ap);
-  const node=ap.nodes[mission.kind==="towered"?"inbound_e":"dw_30"];
-  map.updateOwnship(node.x,node.z,node.hdg,false);
-  if (mission.kind==="nontowered") map.setRouteHint(["dw_30","dw_30_ext","base_30","final_30","short_fin"]);
+  const saved=mission.id===store.resume?.id;
+  function preview(key) {
+    const selected=saved ? store.resume.runways || {} : store.runways;
+    const ap=createAirport(mission.airportId,selected);
+    el("next-title").textContent=runwayPlan(ap.id,selected).text(mission.title);
+    const map=createAirportDiagram(el("chart-preview"),ap);
+    const node=ap.nodes[mission.kind==="towered"?"inbound_e":"dw_30"];
+    map.updateOwnship(node.x,node.z,node.hdg,false);
+    if (mission.kind==="nontowered") map.setRouteHint(["dw_30","dw_30_ext","base_30","final_30","short_fin"]);
+    const field=runwayPlan("KSQF",store.runways), tower=runwayPlan("KSQR",store.runways);
+    el("rwy-summary").textContent=field.number+" · "+tower.number+"L/R";
+    el("runway-field").setAttribute("aria-valuetext","Runway "+field.number+", heading "+field.heading+" degrees");
+    el("runway-tower").setAttribute("aria-valuetext","Runways "+tower.number+" left and right, heading "+tower.heading+" degrees");
+    el("ends-field").textContent=field.number+" / "+field.other;
+    el("ends-tower").textContent=tower.number+"L/R ↔ "+tower.other+"R/L";
+    const id=key==="field"?"KSQF":"KSQR";
+    const sample=createAirport(id,store.runways);
+    const diagram=createAirportDiagram(el("rwy-map"),sample,{preview:true});
+    const threshold=sample.nodes[key==="field"?"rwy_30_lu":"rwy_28r_lu"];
+    diagram.updateOwnship(threshold.x,threshold.z,threshold.hdg,true);
+    el("rwy-bearing").textContent="RWY "+sample.activeRunway+" · "+runwayPlan(id,store.runways).heading+"° magnetic";
+  }
+  function change(key) {
+    store.runways[key]=Number(el("runway-"+key).value);
+    preview(key);
+    save(store);
+    onRunwayChange();
+  }
+  for(const key of ["field","tower"]) {
+    const input=el("runway-"+key);
+    input.oninput=()=>change(key);
+    input.onfocus=()=>preview(key);
+    el("random-"+key).onclick=()=>{
+      input.value=(Number(input.value)+Math.floor(Math.random()*35))%36+1;
+      change(key);
+    };
+  }
+  el("runway-reset").onclick=()=>{
+    store.runways.tower=28;
+    el("runway-tower").value=28;
+    el("runway-field").value=30;
+    change("field");
+  };
+  preview(mission.kind==="towered"?"tower":"field");
   el("launch").onclick=()=>{audio.unlock();launch(mission,mission.id===store.resume?.id?store.resume:null)};
   const tabs=main.querySelectorAll("[data-tab]");
   function select(n) {

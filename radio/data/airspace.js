@@ -43,7 +43,7 @@ function arrival(cs,bravo) {
   steps.push(
     response("entry","tower","Acknowledge the pattern entry and reporting point.","Right downwind runway 28 right, report midfield",cs,
       {...runway,keywords:[keyword("Right downwind","right downwind"),keyword("Reporting point","midfield")]}),
-    maneuver("pattern","Join the assigned pattern at 3,800 feet.","Join right downwind",["dw_entry","dw_mid"]),
+    maneuver("pattern","Join the assigned pattern at 1,000 feet.","Join right downwind",["dw_entry","dw_mid"]),
     response("report","tower","Make your midfield report.",tower+"|midfield right downwind runway 28 right",cs,
       {...runway,keywords:[keyword("Midfield","midfield"),keyword("Right downwind","right downwind")]},
       heard("tower",short+", runway two eight right, continue. Traffic departing."),true),

@@ -3,7 +3,7 @@
 // real-world slang ("nineteen one", "point niner", "wilco"), mandatory readbacks (AIM 4-4-7),
 // and returns a full item-by-item checklist for crisp retryable feedback.
 
-import { PHONETIC, speakRunway } from "./callsign.js?v=1d32835d8c";
+import { PHONETIC, speakRunway } from "./callsign.js?v=b1db6f04e2";
 
 const WORD_TO_DIGIT = {
   zero: "0", oh: "0", o: "0",
@@ -226,6 +226,8 @@ export function normalizeAviationText(raw) {
     .replace(/(\d)\s*\.\s*(\d)/g, "$1.$2")
     .replace(/\.\s+(\d)/g, ".$1");
 
+  digitText = digitText.replace(/\b\d{1,2}\s*(?:left|right|l|r) correction (?:runway )?(\d{1,2}\s*(?:left|right|l|r))\b/g,"$1");
+
   // Compact phonetic + digit stream for tail matching ("8 3 1 f w" or "831 fw" -> "831fw")
   const compactTokens = words.map((w,i) => {
     if (isPreposition(w,i)) return w;
@@ -272,7 +274,7 @@ function runwayInstruction(norm, action, runway) {
   if (!match) return false;
   const value = norm.digitText.slice(match.index+match[0].length).trim()
     .match(/^(?:of )?(?:the )?(?:runway )?(\d{1,2})(?:\s*(left|right|center|l|r|c))?\b/);
-  return !!value && value[1]+(value[2]?.[0] || "") === runway.toLowerCase();
+  return !!value && String(+value[1])+(value[2]?.[0] || "") === runway.toLowerCase();
 }
 
 function matchesRunway(norm, rwy) {
@@ -490,9 +492,12 @@ export function evaluateTransmission(rawText, spec, ctx) {
   // 4b. Runway assignment / readback
   if (spec.runway) {
     const assigned = spec.holdShort ? norm.digitText.replace(/\bhold(?:ing)? short (?:of )?(?:the )?(?:runway )?\d+(?:\s*(?:left|right|center|l|r|c))?\b/g,"") : norm.digitText;
-    const ok = matchesRunway({digitText:assigned,text:assigned}, spec.runway)
+    // Isolate numbers used for positions and abbreviated registrations from runway calls.
+    const runwayText = assigned.replace(/\b\d+ (?:miles?|nm)\b/g,"")
+      .replace(/\b(?:skyhawk|cessna|archer|piper|november|cherokee|bonanza) \d+[a-z]{0,2}\b/g,"");
+    const ok = matchesRunway({digitText:runwayText,text:runwayText}, spec.runway)
       && ![...assigned.matchAll(/\brunway (\d{1,2})\s*(left|right|center|l|r|c)?\b/g)]
-        .some(m=>m[1]+(m[2]?.[0]||"")!==spec.runway.toLowerCase());
+        .some(m=>String(+m[1])+(m[2]?.[0]||"")!==spec.runway.toLowerCase());
     checkItem(ok, `Runway ${spec.runway}`, Boolean(spec.runwayCritical));
   }
 
@@ -501,7 +506,8 @@ export function evaluateTransmission(rawText, spec, ctx) {
   for (const rwy of new Set([spec.runway,spec.holdShort,spec.crossRunway,spec.destination].filter(Boolean))) {
     const digits = String(rwy).match(/^\d{2}/)?.[0];
     if (!digits) continue;
-    const grouped = {"30":"thirty","28":"twenty eight","12":"twelve"}[digits];
+    const tens=Object.keys(COMPOUND_NUMS).find(k=>COMPOUND_NUMS[k]===(+digits<20?digits:digits[0]+"0"));
+    const grouped=+digits>=20 && digits[1]!=="0" ? tens+" "+speakRunway(digits[1]) : tens;
     const tip = 'Say each digit separately in “runway '+speakRunway(rwy)+'”.';
     const side = {L:" left",R:" right",C:" center"}[String(rwy).at(-1)] || "";
     if (grouped && new RegExp("\\b(?:runway|taking|departing|base|downwind|final|cross|hold short) "+grouped+side+"\\b").test(norm.text)) {
@@ -563,7 +569,7 @@ export function evaluateTransmission(rawText, spec, ctx) {
     checkItem(hasPhrase("at "+spot) || hasPhrase("at "+spec.crossAt),"Cross at "+PHONETIC[spec.crossAt],true);
   }
   if (spec.destination) {
-    const continuation=normalizeAviationText(norm.text.replace(/\bto (?=(?:runway )?(?:\d|two eight))/g,"to runway ")).digitText.split(/\b(?:cross|crossing)\b/).at(-1).replace(/^\s*(?:runway )?\d+\s*(?:left|right|l|r)?/,"");
+    const continuation=normalizeAviationText(norm.text.replace(/\bto (?=(?:runway )?(?:\d|one|two|three|four|five|six|seven|eight|nine))/g,"to runway ")).digitText.split(/\b(?:cross|crossing)\b/).at(-1).replace(/^\s*(?:runway )?\d+\s*(?:left|right|l|r)?/,"");
     checkItem(matchesRunway({digitText:continuation,text:continuation},spec.destination),"Continue to "+spec.destination,true);
   }
   if ((spec.holdShort || spec.crossRunway || spec.taxiCritical || spec.runwayCritical) &&

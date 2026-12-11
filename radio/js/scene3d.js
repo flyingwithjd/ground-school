@@ -6,7 +6,7 @@
 // - Silky 1.3s smootherstep cinematic camera dolly transitions between your aircraft, speaking traffic, and the Control Tower.
 
 import * as THREE from "three";
-import { buildAircraftModel } from "./aircraft-models.js?v=1d32835d8c";
+import { buildAircraftModel } from "./aircraft-models.js?v=b1db6f04e2";
 
 const BG = 0x0a0b0e;
 // Dusk palette (Squawk School Dark Ink). Fog colour = the horizon haze so the ground, the
@@ -676,7 +676,7 @@ function buildAirportGeometry(airport, glows, lighting) {
         rGroup.add(bar);
       }
 
-      const isActiveEnd = ec.label === airport.activeRunway || (airport.id === "KSQR" && ec.label === "28L");
+      const isActiveEnd = ec.label === rwy.ends[1];
       for (let tx = -w / 2 + 2; tx <= w / 2 - 2; tx += 4.4) {
         rGroup.add(makeLight(isActiveEnd ? glows.green : glows.red, tx, 1.15, ec.zSign * (len / 2 - 0.5), 4.0, 0.9));
       }

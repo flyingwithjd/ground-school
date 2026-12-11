@@ -1,4 +1,4 @@
-import {airspaceMissions,normalPattern,enroute} from "./airspace.js?v=1d32835d8c";
+import {airspaceMissions,normalPattern,enroute} from "./airspace.js?v=b1db6f04e2";
 // 9 Generic Aviation Radio Missions + Dynamic Random Flight Generator.
 // - 5 Towered Class C missions at KSQR (Squawk Regional, Squawk Regional ID)
 // - 4 Non-Towered CTAF missions at KSQF (Squawk Field Airport, Squawk Field ID — Right Traffic Rwy 30!)
@@ -10,7 +10,7 @@ import {
   speakRunway,
   speakFreq,
   speakAltimeter,
-} from "../js/callsign.js?v=1d32835d8c";
+} from "../js/callsign.js?v=b1db6f04e2";
 
 function wrongAtisWord(currentWord) {
   const pool = ["Alfa", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Kilo", "Mike", "Romeo", "Tango"];
@@ -100,7 +100,7 @@ function buildFieldPatternTail(cs, isTnG, { prefix = "ctaf", fromExt = false, cl
       choices: [
         {
           label: "Fly to the base turn point",
-          detail: "Start descending from 3,400 ft and look along final for traffic",
+          detail: "Start descending from 1,000 ft and look along final for traffic",
           correct: true,
           path: ["dw_30_ext"],
         },
@@ -130,7 +130,7 @@ function buildFieldPatternTail(cs, isTnG, { prefix = "ctaf", fromExt = false, cl
       lap,
       kind: "taxi",
       routeHint: ["dw_30_ext", "base_30"],
-      prompt: "Fly right base: flaps 20°, keep descending toward about 3,000 ft, and look up final before you turn.",
+      prompt: "Fly right base: flaps 20°, keep descending toward about 600 ft, and look up final before you turn.",
       choices: [
         {
           label: "Fly right base to the final turn",
@@ -183,7 +183,7 @@ function buildFieldPatternTail(cs, isTnG, { prefix = "ctaf", fromExt = false, cl
         lap,
         kind: "transmit",
         freqKey: "ctaf",
-        prompt: "Past the end of the runway and within 300 ft of pattern altitude (about 3,100 ft), you're turning right crosswind. Make your crosswind call.",
+        prompt: "Past the end of the runway and within 300 ft of pattern altitude (about 700 ft), you're turning right crosswind. Make your crosswind call.",
         hint: `Squawk Field traffic, ${cs.abbrevSpoken}, turning right crosswind Runway 30, remaining in the pattern, Squawk Field.`,
         ref: "AC 90-66C",
         evalSpec: ctafSpec([
@@ -203,11 +203,11 @@ function buildFieldPatternTail(cs, isTnG, { prefix = "ctaf", fromExt = false, cl
         lap,
         kind: "taxi",
         routeHint: ["upwind_30", "cross_30", "dw_30"],
-        prompt: "Level off at 3,400 ft (pattern altitude) and turn right onto downwind.",
+        prompt: "Level off at 1,000 ft (pattern altitude) and turn right onto downwind.",
         choices: [
           {
             label: "Fly crosswind, then turn right downwind",
-            detail: "Level at 3,400 ft, about 1/2 to 1 mile from the runway",
+            detail: "Level at 1,000 ft, about 1/2 to 1 mile from the runway",
             correct: true,
             path: ["cross_30", "dw_30"],
           },
@@ -300,7 +300,7 @@ function buildRegionalLandingTail(cs, w, realism, isTnG, { prefix = "rgn", fromN
         kind: "taxi",
         tng: true,
         routeHint: [fromNode, ...lead, "base_28r", "final_28r", "short_fin", "rwy_28r_td", "rwy_28r_rot", "upwind_28r", "crosswind", "dw_mid"],
-        prompt: "Touch-and-go on Runway 28R: touch down, flaps up, full power, lift off, and fly right closed traffic back to midfield downwind at 3,800 ft.",
+        prompt: "Touch-and-go on Runway 28R: touch down, flaps up, full power, lift off, and fly right closed traffic back to midfield downwind at 1,000 ft.",
         choices: [
           {
             label: "Touch and go, right closed traffic",
@@ -658,7 +658,7 @@ export const MISSION_CATALOG = [
               text: real
                 ? `${cs.abbrevSpoken}, Squawk Tower, wind ${w.windDir} at ${w.windSpd}, Runway 28 Right cleared for takeoff, straight out approved.`
                 : `${cs.abbrevSpoken}, Squawk Tower, wind ${w.windDir} at ${w.windSpd}, Runway 28 Right, cleared for takeoff, make straight-out departure.`,
-              tts: `${cs.abbrevTts}, Squawk Tower, wind ${String(w.windDir).split("").join(" ")} at ${w.windSpd}, runway two eight right, cleared for takeoff, straight out approved.`,
+              tts: `${cs.abbrevTts}, Squawk Tower, wind ${String(w.windDir).padStart(3,"0").split("").join(" ")} at ${w.windSpd}, runway two eight right, cleared for takeoff, straight out approved.`,
               setsAbbrev: true,
             },
           },
@@ -1098,11 +1098,11 @@ export const MISSION_CATALOG = [
             id: "fly-midfield",
             kind: "taxi",
             routeHint: ["outside", "dw_entry", "dw_mid"],
-            prompt: "Descend to pattern altitude (3,800 ft MSL) and join midfield right downwind Runway 28R.",
+            prompt: "Descend to pattern altitude (1,000 ft MSL) and join midfield right downwind Runway 28R.",
             choices: [
               {
                 label: "Fly to Midfield Right Downwind (Runway 28R)",
-                detail: "Descend smoothly to 3,800 ft north of Runway 28R",
+                detail: "Descend smoothly to 1,000 ft north of Runway 28R",
                 correct: true,
                 path: ["dw_entry", "dw_mid"],
               },
@@ -1160,7 +1160,7 @@ export const MISSION_CATALOG = [
             choices: [
               {
                 label: "Extend Right Downwind & Watch Cherokee 412M Land",
-                detail: "Maintain 3,800 ft while Cherokee touches down and exits onto Charlie",
+                detail: "Maintain 1,000 ft while Cherokee touches down and exits onto Charlie",
                 correct: true,
                 path: ["dw_ext"],
                 // Choreographed: Cherokee 412M actually lands on 28R, rolls out, and turns off onto Charlie!
@@ -1574,7 +1574,7 @@ export const MISSION_CATALOG = [
             id: "st-fly-dw",
             kind: "taxi",
             routeHint: ["outside", "dw_entry", "dw_mid"],
-            prompt: "Descend to 3,800 ft and enter right downwind Runway 28R while Mooney 77X turns base and lands ahead of you.",
+            prompt: "Descend to 1,000 ft and enter right downwind Runway 28R while Mooney 77X turns base and lands ahead of you.",
             choices: [
               {
                 label: "Enter Right Downwind Runway 28R",
@@ -1661,7 +1661,7 @@ export const MISSION_CATALOG = [
             lap: 0,
             kind: "transmit",
             freqKey: "ctaf",
-            prompt: "You're on right downwind for Runway 30 at 3,400 ft (pattern altitude). At a non-towered field nobody answers: you tell other pilots where you are. Say who you're talking to, who you are, where you are, and end with the airport name.",
+            prompt: "You're on right downwind for Runway 30 at 1,000 ft (pattern altitude). At a non-towered field nobody answers: you tell other pilots where you are. Say who you're talking to, who you are, where you are, and end with the airport name.",
             hint: `Squawk Field traffic, ${cs.fullSpoken}, right downwind Runway 30, Squawk Field.`,
             ref: "AIM 4-1-9",
             evalSpec: {
@@ -1718,7 +1718,7 @@ export const MISSION_CATALOG = [
             broadcast: buildAtisBroadcast({ name: "Squawk Field", shortName: "Squawk Field", type: "nontowered", activeRunway: "30", freqs: { awos: { freq: "118.325" } } }, w, realism),
             nextLabel: "Switch to Squawk Field CTAF (122.8)",
             autoTuneNext: "122.8",
-            coaching: "KSQF Runway 30 uses RIGHT traffic (north/east of the field) to stay clear of the helicopter training area to the southwest!",
+            coaching: "KSQF Runway 30 uses RIGHT traffic (northeast of the field) to stay clear of the helicopter training area to the southwest!",
           },
           {
             id: "ctaf-taxi",
@@ -1849,7 +1849,7 @@ export const MISSION_CATALOG = [
             id: "fly-to-45",
             kind: "taxi",
             routeHint: ["inbound_ne", "entry_45", "dw_30"],
-            prompt: "Descend to pattern altitude (3,400 ft MSL) and fly the 45° entry into midfield Right Downwind Runway 30.",
+            prompt: "Descend to pattern altitude (1,000 ft MSL) and fly the 45° entry into midfield Right Downwind Runway 30.",
             choices: [
               { label: "Join 45° Entry → Right Downwind Runway 30", detail: "Standard AC 90-66C right-traffic pattern entry at KSQF", correct: true, path: ["entry_45", "dw_30"] },
             ],
@@ -1858,7 +1858,7 @@ export const MISSION_CATALOG = [
             id: "ctaf-downwind",
             kind: "transmit",
             freqKey: "ctaf",
-            prompt: `You're entering right downwind Runway 30 at 3,400 ft. Announce entering right downwind — include "Squawk Field" at the end!`,
+            prompt: `You're entering right downwind Runway 30 at 1,000 ft. Announce entering right downwind — include "Squawk Field" at the end!`,
             hint: `Squawk Field traffic, ${cs.abbrevSpoken}, entering right downwind Runway 30, Squawk Field.`,
             evalSpec: {
               facility: ["squawk field"],
@@ -2018,7 +2018,7 @@ export const MISSION_CATALOG = [
     badge: "Non-towered · Entry",
     level: "Non-towered 5",
     title: "Arriving from the wrong side: midfield crossing",
-    short: "Arrive from the southwest, cross midfield 500 ft above pattern altitude (3,900 ft), teardrop back to the 45°, and fly the pattern.",
+    short: "Arrive from the southwest, cross midfield 500 ft above pattern altitude (1,500 ft), teardrop back to the 45°, and fly the pattern.",
     duration: "6 min",
     skills: ["Midfield crossing", "TPA + 500 ft", "Teardrop to the 45°"],
     order: 5,
@@ -2037,8 +2037,8 @@ export const MISSION_CATALOG = [
             id: "td-8mi",
             kind: "transmit",
             freqKey: "ctaf",
-            prompt: "You're 8 miles southwest of Squawk Field at 4,500 ft — on the OPPOSITE side from Right Traffic Runway 30! Announce inbound to overfly midfield at 3,900 ft (TPA + 500) for the teardrop.",
-            hint: `Squawk Field traffic, ${cs.fullSpoken}, 8 miles southwest at 4,500, inbound to overfly midfield at 3,900 for right downwind Runway 30, Squawk Field.`,
+            prompt: "You're 8 miles southwest of Squawk Field at 4,500 ft — on the OPPOSITE side from Right Traffic Runway 30! Announce inbound to overfly midfield at 1,500 ft (TPA + 500) for the teardrop.",
+            hint: `Squawk Field traffic, ${cs.fullSpoken}, 8 miles southwest at 4,500, inbound to overfly midfield at 1,500 for right downwind Runway 30, Squawk Field.`,
             evalSpec: {
               facility: ["squawk field"],
               facilityLabel: "Squawk Field traffic",
@@ -2064,10 +2064,10 @@ export const MISSION_CATALOG = [
             id: "td-fly-mid",
             kind: "taxi",
             routeHint: ["inbound_sw", "midfield_over"],
-            prompt: "AC 90-66C: Cross midfield at least 500 ft ABOVE traffic pattern altitude (3,900 ft) while Skyhawk 512K flies right downwind below!",
+            prompt: "AC 90-66C: Cross midfield at least 500 ft ABOVE traffic pattern altitude (1,500 ft) while Skyhawk 512K flies right downwind below!",
             choices: [
               {
-                label: "Overfly Midfield at 3,900 ft (TPA + 500)",
+                label: "Overfly Midfield at 1,500 ft (TPA + 500)",
                 detail: "Stay safely 500 ft above Skyhawk 512K in the pattern",
                 correct: true,
                 path: ["midfield_over"],
@@ -2096,8 +2096,8 @@ export const MISSION_CATALOG = [
             id: "td-call-mid",
             kind: "transmit",
             freqKey: "ctaf",
-            prompt: "Announce crossing midfield at 3,900 ft to teardrop onto the 45° for Right Downwind Runway 30.",
-            hint: `Squawk Field traffic, ${cs.abbrevSpoken}, overflying midfield at 3,900, teardrop for right downwind Runway 30, Squawk Field.`,
+            prompt: "Announce crossing midfield at 1,500 ft to teardrop onto the 45° for Right Downwind Runway 30.",
+            hint: `Squawk Field traffic, ${cs.abbrevSpoken}, overflying midfield at 1,500, teardrop for right downwind Runway 30, Squawk Field.`,
             evalSpec: {
               facility: ["squawk field"],
               facilityLabel: "Squawk Field traffic",
@@ -2111,7 +2111,7 @@ export const MISSION_CATALOG = [
             builder: [
               { label: "Start", opts: ["Squawk Field traffic"] },
               { label: "Callsign", opts: [cs.abbrevSpoken, cs.fullSpoken] },
-              { label: "Position", opts: ["overflying midfield at 3,900, teardrop for right downwind Runway 30", "turning final Runway 30"] },
+              { label: "Position", opts: ["overflying midfield at 1,500, teardrop for right downwind Runway 30", "turning final Runway 30"] },
               { label: "End", opts: ["Squawk Field", ""] },
             ],
           },
@@ -2119,10 +2119,10 @@ export const MISSION_CATALOG = [
             id: "td-fly-tear",
             kind: "taxi",
             routeHint: ["midfield_over", "teardrop_out", "entry_45", "dw_30"],
-            prompt: "Fly ~2 miles northeast clear of the pattern, descend to 3,400 ft, and bank smoothly onto the 45° for Right Downwind 30 while Skyhawk 512K lands and clears!",
+            prompt: "Fly ~2 miles northeast clear of the pattern, descend to 1,000 ft, and bank smoothly onto the 45° for Right Downwind 30 while Skyhawk 512K lands and clears!",
             choices: [
               {
-                label: "Fly Teardrop → Descend to 3,400 ft → 45° Right Downwind 30",
+                label: "Fly Teardrop → Descend to 1,000 ft → 45° Right Downwind 30",
                 detail: "Watch Skyhawk 512K land and exit Runway 30 onto Alpha",
                 correct: true,
                 path: ["teardrop_out", "entry_45", "dw_30"],
@@ -2230,7 +2230,7 @@ export function pickAmbientChatter(airportId, freqKey, excludeLabels = []) {
     };
   }
   if (airportId === "KSQF" && freqKey === "ctaf") {
-    // 6 NM east (90 scene units per NM east of the field centre), 4,500 ft = 2,100 ft above the 2,400 ft field.
+    // 6 NM east (90 scene units per NM east of the field centre), 4,500 ft above the sea-level field.
     return {
       ...base,
       role: "ambient",
@@ -2238,7 +2238,7 @@ export function pickAmbientChatter(airportId, freqKey, excludeLabels = []) {
       text: `Squawk Field traffic, ${actor.call}, 6 miles east at 4,500, inbound right downwind Runway 30, Squawk Field.`,
       tts: `Squawk Field traffic, ${actor.spoken}, six miles east at four thousand five hundred, inbound right downwind runway three zero, Squawk Field.`,
       cue: `${actor.call} is 6 miles east, inbound for the same right downwind. Look for it, and if it gets to downwind ahead of you, follow it.`,
-      spawn: { id: trafficId, label: actor.call, model: actor.model, role: "ambient", x: 540, y: 95, z: 0, hdg: 270, path: [{ x: 300, y: 80, z: -150, hdg: 300 }, "entry_45"], durationMs: 60000 },
+      spawn: { id: trafficId, label: actor.call, model: actor.model, role: "ambient", x: 540, y: 4500/22, z: 0, hdg: 270, path: [{ x: 300, y: 2500/22, z: -150, hdg: 300 }, "entry_45"], durationMs: 60000 },
     };
   }
   return null;
@@ -2735,7 +2735,7 @@ export function generateRandomMission(scope = "any") {
             id: "rk-45",
             kind: "taxi",
             routeHint: ["inbound_ne", "entry_45", "dw_30"],
-            prompt: `Descend to 3,400 ft and join the 45° entry to Right Downwind Runway 30 while ${actorB.call} departs north!`,
+            prompt: `Descend to 1,000 ft and join the 45° entry to Right Downwind Runway 30 while ${actorB.call} departs north!`,
             choices: [
               {
                 label: "45° Entry → Right Downwind Runway 30",

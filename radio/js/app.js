@@ -1,6 +1,7 @@
-import {localClips} from "./voice.js?v=1d32835d8c";
-import {welcome,library,bindTraining} from "./training.js?v=1d32835d8c";
-import {createMapScene} from "./map-scene.js?v=1d32835d8c";
+import {runwayPlan,runwayNumber} from "../data/runways.js?v=b1db6f04e2";
+import {localClips} from "./voice.js?v=b1db6f04e2";
+import {welcome,library,bindTraining} from "./training.js?v=b1db6f04e2";
+import {createMapScene} from "./map-scene.js?v=b1db6f04e2";
 // Squawk School Radio Trainer — v3 Full-Screen Glass Cockpit Controller.
 // Hub: Callsign setup, natural multi-voice selector, Random Flight Generator, smooth in-place filtering,
 //      and research-backed Real-World Slang Decoder.
@@ -8,16 +9,16 @@ import {createMapScene} from "./map-scene.js?v=1d32835d8c";
 //      moving map (with magenta Direct-To line + Class D ring), floating ATC subtitle, and an ALWAYS-VISIBLE
 //      bottom thumb dock (Hold-to-Talk PTT, compact Tap-to-Build drawer, Type bar, Retry Call & Continue).
 
-import { whenUnlocked } from "../../js/gate.js?v=1d32835d8c";
-import { esc } from "../../js/core/util.js?v=1d32835d8c";
-import { AIRPORTS, randomWeather } from "../data/airports.js?v=1d32835d8c";
-import { journey,secondLeg,MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=1d32835d8c";
-import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail, speakRunway } from "./callsign.js?v=1d32835d8c";
-import { createRadioAudio } from "./audio.js?v=1d32835d8c";
-import { interpretAirport,evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=1d32835d8c";
-import { createAirportScene } from "./scene3d.js?v=1d32835d8c";
-import { createAirportDiagram } from "./diagram.js?v=1d32835d8c";
-import { termify, initTermPopovers } from "./terms.js?v=1d32835d8c";
+import { whenUnlocked } from "../../js/gate.js?v=b1db6f04e2";
+import { esc } from "../../js/core/util.js?v=b1db6f04e2";
+import { createAirport, FEET_PER_UNIT, randomWeather } from "../data/airports.js?v=b1db6f04e2";
+import { journey,secondLeg,MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=b1db6f04e2";
+import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail, speakRunway } from "./callsign.js?v=b1db6f04e2";
+import { createRadioAudio } from "./audio.js?v=b1db6f04e2";
+import { interpretAirport,evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=b1db6f04e2";
+import { createAirportScene } from "./scene3d.js?v=b1db6f04e2";
+import { createAirportDiagram } from "./diagram.js?v=b1db6f04e2";
+import { termify, initTermPopovers } from "./terms.js?v=b1db6f04e2";
 
 const STORE_KEY = "sqs.radio.v1";
 
@@ -58,8 +59,8 @@ const HUB_GROUPS = [
   {
     kind: "nontowered",
     title: "1 · Non-towered airport · Squawk Field (KSQF)",
-    sub: "CTAF/UNICOM 122.8 · AWOS 118.325 · Rwy 30 right traffic · TPA 3,400 ft",
-    desc: "No tower: pilots announce their own position on the CTAF. Runway 30 uses right traffic here (published), so every leg call says \"right\". Start with the first one.",
+    sub: "CTAF/UNICOM 122.8 · AWOS 118.325 · Right traffic · TPA 1,000 ft",
+    desc: "No tower: pilots announce their own position on the CTAF. The selected runway uses right traffic here (published), so every leg call says \"right\". Start with the first one.",
   },
   {
     kind: "towered",
@@ -75,6 +76,7 @@ function loadStore() {
     if (raw) {
       const parsed = JSON.parse(raw);
       return {
+        runways:{field:runwayNumber(parsed.runways?.field,30),tower:runwayNumber(parsed.runways?.tower,28)},
         tail: sanitizeTail(parsed.tail || "N172SP"),
         type: parsed.type || "Skyhawk",
         realism: parsed.realism === "real" ? "real" : "guided",
@@ -90,6 +92,7 @@ function loadStore() {
     }
   } catch (e) {}
   return {
+    runways:{field:30,tower:28},
     tail: "N172SP",
     type: "Skyhawk",
     realism: "guided",
@@ -279,8 +282,9 @@ function renderHub() {
     for (const meta of [...MISSION_CATALOG.filter(m=>m!==journey),secondLeg].sort((a,b)=>a.order-b.order)) {
       const group=document.createElement("details");
       group.className="rd-prefs";
-      group.innerHTML="<summary>"+esc(meta.title)+"</summary>";
-      const run=meta.build(cs,randomWeather(meta.airportId),store.realism);
+      const plan=runwayPlan(meta.airportId,store.runways);
+      group.innerHTML="<summary>"+esc(plan.text(meta.title))+"</summary>";
+      const run=plan.scenario(meta.build(cs,randomWeather(meta.airportId),store.realism));
       for(const step of run.steps.filter(s=>s.evalSpec && s.hint && (!meta.arrival || ["following","transponder","traffic","release"].includes(s.id)))) {
         const btn=document.createElement("button");
         btn.className="rd-answer";
@@ -291,7 +295,7 @@ function renderHub() {
       host.append(group);
     }
   }
-  bindTraining({main,store,audio,save:saveStore,launch:startMission,home:renderHub,hub:hubBtn,recognizer,singles});
+  bindTraining({main,store,audio,save:saveStore,launch:startMission,home:renderHub,hub:hubBtn,recognizer,singles,onRunwayChange:()=>{renderMissionGrid();if(!main.querySelector("#single-list").hidden) singles(main.querySelector("#single-list"));}});
   const tailInput = main.querySelector("#rd-cs-tail");
   const typeSelect = main.querySelector("#rd-cs-type");
   const randBtn = main.querySelector("#rd-cs-rand");
@@ -321,7 +325,7 @@ function renderHub() {
     audio.unlock();
     const c = buildCallsign(store.tail, store.type);
     audio.speak({
-      text: `${c.abbrevTts}, Squawk Tower, runway two eight right, cleared for takeoff.`,
+      text: `${c.abbrevTts}, Squawk Tower, runway ${speakRunway(store.runways.tower)} right, cleared for takeoff.`,
       role: "tower",
       realism: store.realism, speed:store.rate, clean:store.clean,
     });
@@ -348,6 +352,7 @@ function renderHub() {
     main.querySelectorAll(".rd-missions[data-group]").forEach((grid) => {
       const list = MISSION_CATALOG.filter((m) => m.kind === grid.dataset.group).sort((x, y) => (x.order || 99) - (y.order || 99));
       grid.innerHTML = list.map((m) => {
+        const plan=runwayPlan(m.airportId,store.runways);
         const hist = store.missions[m.id];
         const statTxt = hist?.done ? `Flown · best ${hist.bestScore}%` : `${m.duration}`;
         return `
@@ -356,10 +361,10 @@ function renderHub() {
               <span class="tag ${m.level === "Start here" ? "acc" : ""}">${esc(m.level)}</span>
               <span class="mono faint">${esc(m.airportId)}</span>
             </div>
-            <h3>${esc(m.title)}</h3>
-            <p>${termify(m.short)}</p>
+            <h3>${esc(plan.text(m.title))}</h3>
+            <p>${termify(plan.text(m.short))}</p>
             <div class="rd-skills">
-              ${m.skills.map((sk) => `<span class="rd-skill">${esc(sk)}</span>`).join("")}
+              ${m.skills.map((sk) => `<span class="rd-skill">${esc(plan.text(sk))}</span>`).join("")}
             </div>
             <div class="rd-mfoot">
               <span class="rd-mstat ${hist?.done ? "done" : ""}">${esc(statTxt)}</span>
@@ -380,24 +385,23 @@ function renderHub() {
       card.addEventListener("click", go);
       card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(e); } });
     });
+    main.querySelectorAll("[data-mission]").forEach(card=>{
+      const link=document.createElement("a");
+      link.href="?flight="+encodeURIComponent(card.dataset.mission);
+      link.className="rd-mini-btn";
+      link.textContent="Link";
+      link.title="Copy a link to this flight";
+      link.onclick=async e=>{
+        e.stopPropagation();e.preventDefault();
+        try {await navigator.clipboard.writeText(link.href);showToast("Flight link copied")} catch {window.prompt("Flight link",link.href)}
+      };
+      card.querySelector(".rd-mfoot").append(link);
+    });
   }
 
   refreshCallsignPreview();
   refreshRealismDesc();
   renderMissionGrid();
-  main.querySelectorAll("[data-mission]").forEach(card=>{
-    const link=document.createElement("a");
-    link.href="?flight="+encodeURIComponent(card.dataset.mission);
-    link.className="rd-mini-btn";
-    link.textContent="Link";
-    link.title="Copy a link to this flight";
-    link.onclick=async e=>{
-      e.stopPropagation();e.preventDefault();
-      try {await navigator.clipboard.writeText(link.href);showToast("Flight link copied")} catch {window.prompt("Flight link",link.href)}
-    };
-    card.querySelector(".rd-mfoot").append(link);
-  });
-
   tailInput.addEventListener("input", () => {
     const raw = tailInput.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
     tailInput.value = raw;
@@ -465,8 +469,8 @@ function skillReport(attempts) {
 }
 
 function spokenExample(text) {
-  return String(text || "").replace(/\b(?:28[LR]|30|12)\b/gi, (rwy,offset,line) =>
-    /runway $/i.test(line.slice(0,offset)) || /[LR]$/i.test(rwy) ? speakRunway(rwy) : rwy);
+  return String(text || "").replace(/\b(runway )?(\d{1,2})([LR]| (?:left|right|center))?\b/gi,
+    (match,prefix,n,side)=>prefix || side ? (prefix||"")+speakRunway(n+(side?.trim()[0]||"")) : match);
 }
 
 function startMission(meta, resume=null, single=null, carry=null) {
@@ -476,9 +480,11 @@ function startMission(meta, resume=null, single=null, carry=null) {
   clearActive();
   if (!meta) return renderHub();
 
-  const airport = AIRPORTS[meta.airportId];
+  const runways=resume ? (resume.runways || {field:30,tower:28}) : carry?.runways || {...store.runways};
+  const plan=runwayPlan(meta.airportId,runways);
+  const airport=createAirport(meta.airportId,runways);
   const callsign = buildCallsign(store.tail, store.type);
-  const weather = resume?.weather || randomWeather(meta.airportId);
+  const weather = resume?.weather || randomWeather(meta.airportId,airport);
   // Builds are re-run when the pilot SAYS a different intention (touch and go / full stop) for a circuit.
   // A seeded Math.random keeps any randomized parts of a mission identical between rebuilds.
   const runSeed = resume?.seed ?? ((Math.random() * 2 ** 31) | 0);
@@ -492,13 +498,17 @@ function startMission(meta, resume=null, single=null, carry=null) {
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
     try {
-      return meta.build(callsign, weather, store.realism, { intents, unable });
+      return plan.scenario(meta.build(callsign, weather, store.realism, { intents, unable }));
     } finally {
       Math.random = orig;
     }
   }
   const replayLap=Number(single?.match(/-l(\d+)-/)?.[1] || 0);
   const run = buildRun(resume?.intents || Array(replayLap).fill("tng"));
+  for (const [key,ft] of Object.entries(run.altitudeOverride || {})) {
+    airport.nodes[key].altFt=ft;
+    airport.nodes[key].y=ft/FEET_PER_UNIT;
+  }
   let previousMessage=null;
   if (single) {
     const selected=run.steps.find(s=>s.id===single);
@@ -514,13 +524,13 @@ function startMission(meta, resume=null, single=null, carry=null) {
   }
 
   document.body.classList.add("in-sim");
-  document.title = `${meta.title} · Radio · Squawk School`;
+  document.title = `${plan.text(meta.title)} · Radio · Squawk School`;
 
   const CAM_ORDER = ["chase","cockpit","overhead","orbit",...(airport.towerPos?["tower"]:[])];
   const CAM_LABELS = { chase: "Chase", cockpit: "Cockpit", overhead: "Overhead",orbit:"Orbit",tower:"Tower" };
 
   const state = {
-    stepIdx: 0,
+    runways, stepIdx: 0,
     nodeId: run.startNode,
     activeFreq: run.startFreq,
     abbrevAllowed: false,
@@ -723,7 +733,7 @@ function startMission(meta, resume=null, single=null, carry=null) {
       if (node.altFt != null) return node.altFt;
       if (node.ground) return airport.elevation;
     }
-    return sceneState.onGround ? airport.elevation : Math.round(airport.elevation + sceneState.y * 22);
+    return sceneState.onGround ? airport.elevation : Math.round(airport.elevation + sceneState.y * FEET_PER_UNIT);
   }
 
   function syncHud() {
@@ -807,7 +817,7 @@ function startMission(meta, resume=null, single=null, carry=null) {
           <div class="rd-kb-cell"><label for="kb-atis">ATIS</label><input id="kb-atis" maxlength="6" value="${esc(state.kb.atis)}" placeholder="${airport.type === "towered" ? "B" : "AWOS"}"></div>
           <div class="rd-kb-cell"><label for="kb-rwy">RWY</label><input id="kb-rwy" maxlength="5" value="${esc(state.kb.rwy)}" placeholder="${esc(airport.activeRunway)}"></div>
           <div class="rd-kb-cell"><label for="kb-taxi">TAXI</label><input id="kb-taxi" maxlength="10" value="${esc(state.kb.taxi)}" placeholder="${airport.type === "towered" ? "B, F" : "A"}"></div>
-          <div class="rd-kb-cell"><label for="kb-hold">HOLD</label><input id="kb-hold" maxlength="6" value="${esc(state.kb.hold)}" placeholder="${airport.type === "towered" ? "28R" : "30"}"></div>
+          <div class="rd-kb-cell"><label for="kb-hold">HOLD</label><input id="kb-hold" maxlength="6" value="${esc(state.kb.hold)}" placeholder="${airport.activeRunway}"></div>
           <div class="rd-kb-cell"><label for="kb-freq">NEXT</label><input id="kb-freq" maxlength="7" value="${esc(state.kb.freq)}" placeholder="${airport.type === "towered" ? "118.1" : "122.8"}"></div>
         </div>
         <p class="dim" style="font-size:13.5px;margin:12px 0 0">Jot clearances here just like on a cockpit kneeboard — saved for this flight.</p>
@@ -914,7 +924,7 @@ function startMission(meta, resume=null, single=null, carry=null) {
     beginSpeakerVisualFocus(msg);
     const muted = audio.isMuted();
     return audio.speak({
-      text: msg.tts || msg.text,
+      text: msg.tts || spokenExample(msg.text),
       role: msg.voiceRole || msg.role || "ground",
       realism: store.realism, speed:slow ? .75 : store.rate, clean:store.clean,
       volume:/traffic|ambient/.test(msg.voiceRole||msg.role)?store.trafficVolume:store.radioVolume,
@@ -999,7 +1009,7 @@ function startMission(meta, resume=null, single=null, carry=null) {
     const step = currentStep();
     if (!single && !meta.isRandom) {
       const {nodeId,activeFreq,abbrevAllowed,attempts,incursions,radioLog,kb,intents,tngCount,lastAtc}=state;
-      store.resume=JSON.parse(JSON.stringify({id:meta.id,arrival:!!meta.arrival,unable,seed:runSeed,weather,stepIdx:idx,nodeId,activeFreq,abbrevAllowed,attempts,incursions,radioLog,kb,intents,tngCount,lastAtc,tips:[...state.tipsCollected],traffic:scene3d.getTrafficPositions().map(t=>({...t,model:t.kind}))}));
+      store.resume=JSON.parse(JSON.stringify({id:meta.id,runways,arrival:!!meta.arrival,unable,seed:runSeed,weather,stepIdx:idx,nodeId,activeFreq,abbrevAllowed,attempts,incursions,radioLog,kb,intents,tngCount,lastAtc,tips:[...state.tipsCollected],traffic:scene3d.getTrafficPositions().map(t=>({...t,model:t.kind}))}));
       saveStore(store);
     }
     updateRouteHint();
@@ -1263,7 +1273,17 @@ function startMission(meta, resume=null, single=null, carry=null) {
     }
     if (!step.arrivalAtc && (store.realism === "real" || meta.isRandom) && Math.random() < 0.55) {
       const fk = getFreqKeyByFreq(state.activeFreq);
-      const chatter = fk ? pickAmbientChatter(airport.id, fk, (run.initialTraffic || []).map((t) => t.label)) : null;
+      const chatter = fk ? plan.scenario(pickAmbientChatter(airport.id, fk, (run.initialTraffic || []).map((t) => t.label))) : null;
+      if (chatter?.spawn?.x != null && plan.delta) {
+        const rad=plan.delta*Math.PI/180;
+        for(const pos of [chatter.spawn,...chatter.spawn.path]) {
+          if(typeof pos!=="object") continue;
+          const {x,z}=pos;
+          pos.x=x*Math.cos(rad)-z*Math.sin(rad);
+          pos.z=x*Math.sin(rad)+z*Math.cos(rad);
+          pos.hdg=(pos.hdg+plan.delta+360)%360;
+        }
+      }
       if (chatter) {
         setTimeout(() => {
           if (!state.moving || audio.isTransmitting()) return;
@@ -1772,7 +1792,7 @@ function startMission(meta, resume=null, single=null, carry=null) {
       <div class="rd-debrief">
         <span class="label rd-debrief-label">${esc(airport.id)} · ${esc(meta.badge)} · Debrief</span>
         <h1 class="ul rd-debrief-h">${single?"Call complete.":state.incursions === 0 && !state.attempts.some(a=>a.critical) ? "Clean flight." : "Mission complete."}</h1>
-        <p class="dim mt" style="font-size:18px">${esc(meta.title)} flown as <b>${esc(callsign.displayFull)}</b> (${store.realism === "real" ? "real-world pace" : "guided"}${state.tngCount ? ` · ${state.tngCount} touch-and-go${state.tngCount > 1 ? "s" : ""}, then a full stop` : ""}).</p>
+        <p class="dim mt" style="font-size:18px">${esc(plan.text(meta.title))} flown as <b>${esc(callsign.displayFull)}</b> (${store.realism === "real" ? "real-world pace" : "guided"}${state.tngCount ? ` · ${state.tngCount} touch-and-go${state.tngCount > 1 ? "s" : ""}, then a full stop` : ""}).</p>
 
         <div class="rd-stats">
           <div class="rd-stat ${avgScore >= 85 ? "ok" : ""}">
@@ -1813,7 +1833,7 @@ function startMission(meta, resume=null, single=null, carry=null) {
         <div class="btns mt" style="margin-top:28px">
           ${single ? `<button class="btn pri" id="repeat-single">Repeat call</button>` : meta.isRandom
             ? `<button type="button" class="btn pri arrow" id="rd-next-rand">Generate another random flight</button>`
-            : `<button type="button" class="btn pri arrow" id="rd-next-m">Next: ${esc(nextMeta.title)}</button>`
+            : `<button type="button" class="btn pri arrow" id="rd-next-m">Next: ${esc(runwayPlan(nextMeta.airportId,store.runways).text(nextMeta.title))}</button>`
           }
           <button type="button" class="btn" id="rd-replay-m">Fly again (new weather)</button>
           <button type="button" class="btn ghost" id="rd-back-hub">All missions</button>
@@ -1844,7 +1864,7 @@ function startMission(meta, resume=null, single=null, carry=null) {
   }
 
   // Read-only hook for automated tests (tests/radio-v7.mjs).
-  window.__rd = { get step() { return currentStep(); }, state, run, meta, scene: scene3d };
+  window.__rd = { get step() { return currentStep(); }, state, run, meta, airport, scene: scene3d };
   enterStep(resume?.stepIdx || 0);
   if (resume?.lastAtc && currentStep().kind!=="listen") renderAtcPill();
   if (single && previousMessage && currentStep().kind==="readback") playBroadcast(previousMessage);
