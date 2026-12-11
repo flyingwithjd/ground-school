@@ -100,7 +100,12 @@ const VOCAB = ["downwind", "crosswind", "upwind", "final", "runway", "taxiway", 
   "whiskey", "yankee", "uniform", "victor", "sierra", "quebec", "juliet", "hotel", "india", "oscar", "tango",
   "romeo", "bravo", "delta", "alpha", "thousand", "hundred", "entering", "turning", "overflying", "teardrop",
   "crossing", "extending", "number", "sequence", "altimeter", "contact", "frequency", "student", "pilot", "miles",
-  "north", "south", "east", "west", "northeast", "northwest", "southeast", "southwest", "niner"];
+  "north", "south", "east", "west", "northeast", "northwest", "southeast", "southwest", "niner",
+  // common radio words: listed so they are never "corrected" into something else
+  "around", "going", "unable", "standby", "request", "requesting", "following", "follow", "extend", "looking",
+  "sight", "wilco", "roger", "affirmative", "negative", "altitude", "descending", "climbing", "leaving", "report",
+  "straight", "touchdown", "abeam", "numbers", "minutes", "please", "advise", "active", "taxiing", "takeoff",
+  "zero", "three", "seven", "eight", "point", "decimal", "thirty", "twenty", "forty", "fifty", "sixty", "ninety", "eighteen"];
 
 function editDistance(a, b) {
   if (Math.abs(a.length - b.length) > 2) return 9;

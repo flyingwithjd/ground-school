@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { AIRPORTS, randomWeather } from "../radio/data/airports.js";
 import { MISSION_CATALOG, generateRandomMission } from "../radio/data/missions.js";
 import { buildCallsign, randomTail, sanitizeTail, speakFreq, speakRunway } from "../radio/js/callsign.js";
-import { evaluateTransmission } from "../radio/js/evaluator.js";
+import { evaluateTransmission, detectIntent, repairTranscript } from "../radio/js/evaluator.js";
 
 let passed = 0;
 function test(name, fn) {
@@ -195,8 +195,8 @@ test("all 9 KSQR/KSQF curated missions + 20 generated random flights pass end-to
     const cs = buildCallsign(tail, type);
     for (const realism of ["guided", "real"]) {
       for (const m of MISSION_CATALOG) {
-        for (const landingType of ["full_stop", "touch_and_go"]) {
-          verifyMissionMeta(m, cs, realism, { landingType });
+        for (const intents of [[], ["tng", "full"], ["tng", "tng"]]) {
+          verifyMissionMeta(m, cs, realism, { intents });
         }
       }
     }
@@ -206,58 +206,123 @@ test("all 9 KSQR/KSQF curated missions + 20 generated random flights pass end-to
   for (let i = 0; i < 20; i++) {
     const scope = i % 3 === 0 ? "towered" : i % 3 === 1 ? "nontowered" : "any";
     const rm = generateRandomMission(scope);
-    for (const landingType of ["full_stop", "touch_and_go"]) {
-      verifyMissionMeta(rm, csRand, i % 2 === 0 ? "guided" : "real", { landingType });
+    for (const intents of [[], ["tng"]]) {
+      verifyMissionMeta(rm, csRand, i % 2 === 0 ? "guided" : "real", { intents });
     }
   }
   assert.equal(HINT_IMPERFECT.length, 0, `Hints must score a flawless 100%:\n${[...new Set(HINT_IMPERFECT)].slice(0, 12).join("\n")}`);
 });
 
-test("strict 100%: missing closing 'Squawk Field' or landing intent can never be perfect", () => {
+test("speech repair: mis-heard aviation words pass, wrong leg or side never does", () => {
+  const cs = buildCallsign("N172SP", "Skyhawk");
+  const w = { atisCode: "M", atisWord: "Mike", altimeter: "30.05", windDir: 300, windSpd: 9 };
+  const ctx = { callsign: cs, weather: w, airport: AIRPORTS.KSQF, abbrevAllowed: true };
+  const spec = (label, any) => ({ facility: ["squawk field"], callsign: true, allowAbbrev: true, runway: "30", runwayCritical: true, ctafClosing: true, keywords: [{ any, label, critical: true }] });
+  const dw = spec("Right downwind", ["right downwind", "downwind"]);
+  const say = (t, sp) => evaluateTransmission(t, sp, ctx);
+  assert.equal(say("Squawk Field traffic, Skyhawk two sierra papa, right down when runway three zero, Squawk Field", dw).perfect, true, "down when -> downwind");
+  assert.equal(say("squawk field traffic skyhawk 2 sierra papa right down wind runway tree zero squawk field", dw).perfect, true, "down wind + tree");
+  assert.equal(say("Squawk Field traffic, Skyhawk 2SP, downwind runway 30, Squawk Field", dw).passed, false, "side is required");
+  const lb = say("Squawk Field traffic, Skyhawk 2SP, left downwind runway 30, Squawk Field", dw);
+  assert.equal(lb.passed, false, "wrong side fails");
+  assert.ok(lb.polishTips.some((t) => /left downwind/.test(t)), "wrong-side coaching");
+  const rb = spec("Right base", ["right base"]);
+  assert.equal(say("Squawk Field traffic, Skyhawk 2SP, turning right bass runway 30, Squawk Field", rb).perfect, true, "bass -> base");
+  assert.equal(say("Squawk Field traffic, Skyhawk 2SP, turning left base runway 30, Squawk Field", rb).passed, false, "left base != right base");
+  assert.equal(say("Squawk Field traffic, Skyhawk 2SP, right downwind runway 30, Squawk Field", rb).passed, false, "downwind != base");
+  assert.equal(repairTranscript("cross when"), "crosswind");
+  assert.equal(repairTranscript("finals"), "final");
+  assert.equal(detectIntent("final runway 30 touching go"), "tng");
+  assert.equal(detectIntent("final runway 30 full-stop"), "full");
+  assert.equal(detectIntent("final runway 30 fool stop"), "full");
+  assert.equal(detectIntent("final runway 30"), null);
+});
+
+test("intentions are spoken on final; missing intent can't be 100%; closing name still scored", () => {
   const cs = buildCallsign("N831FW", "Skyhawk");
   const w = { atisCode: "M", atisWord: "Mike", altimeter: "30.05", windDir: 300, windSpd: 9 };
   const ctx = { callsign: cs, weather: w, airport: AIRPORTS.KSQF, abbrevAllowed: false };
-  const run = MISSION_CATALOG.find((x) => x.id === "sqf-inbound").build(cs, w, "guided", { landingType: "full_stop" });
+  const run = MISSION_CATALOG.find((x) => x.id === "sqf-inbound").build(cs, w, "guided", { intents: [] });
   const base = run.steps.find((s) => s.id === "ctaf-base");
-  assert.ok(base, "ctaf-base exists");
-
-  const full = evaluateTransmission(base.hint, base.evalSpec, ctx);
-  assert.equal(full.perfect, true, `hint should be perfect: ${base.hint} -> ${full.summary}`);
-
+  const fin = run.steps.find((s) => s.id === "ctaf-final");
+  assert.ok(base && fin && fin.decide, "base + deciding final exist");
+  assert.ok(!base.evalSpec.keywords.some((k) => k.intent), "no intent required on base");
+  assert.equal(evaluateTransmission(base.hint, base.evalSpec, ctx).perfect, true, base.hint);
   const noClose = evaluateTransmission(base.hint.replace(/,?\s*Squawk Field\.?\s*$/i, ""), base.evalSpec, ctx);
   assert.equal(noClose.perfect, false);
-  assert.ok(noClose.score < 100, `score ${noClose.score}`);
-  assert.ok(noClose.checklist.some((c) => c.label === "Closing (Squawk Field)" && !c.ok), JSON.stringify(noClose.checklist));
-
-  const noIntent = evaluateTransmission(base.hint.replace(/,?\s*full stop/i, ""), base.evalSpec, ctx);
-  assert.equal(noIntent.perfect, false);
-  assert.ok(noIntent.score < 100, `score ${noIntent.score}`);
-  assert.ok(noIntent.checklist.some((c) => c.label === "Full stop" && !c.ok), JSON.stringify(noIntent.checklist));
+  assert.ok(noClose.checklist.some((c) => c.label === "Closing (Squawk Field)" && !c.ok));
+  const full = evaluateTransmission(fin.hint, fin.evalSpec, ctx);
+  assert.equal(full.perfect, true, fin.hint);
+  assert.equal(full.intent, "full");
+  const tng = evaluateTransmission(fin.hint.replace("full stop", "touch and go"), fin.evalSpec, ctx);
+  assert.equal(tng.perfect, true);
+  assert.equal(tng.intent, "tng");
+  const none = evaluateTransmission(fin.hint.replace(/,?\s*full stop/i, ""), fin.evalSpec, ctx);
+  assert.equal(none.passed, true, "still passes");
+  assert.equal(none.perfect, false, "but not 100%");
+  assert.ok(none.score < 100);
+  assert.equal(none.intent, null);
 });
 
-test("pattern calls are prompted at the START of each turn; touch-and-go flies the full circuit", () => {
+// Mirrors app.js: when a deciding call is passed with an intention, rebuild with that intention for its lap.
+function decide(meta, cs, w, intents, stepId, intent) {
+  const next = intents.slice();
+  const run0 = meta.build(cs, w, "guided", { intents });
+  const step = run0.steps.find((s) => s.id === stepId);
+  const decides = (x) => x.decide || (x.evalSpec?.keywords || []).some((k) => k && k.intent && !k.optional);
+  assert.ok(step && decides(step), `${stepId} decides`);
+  next.length = step.lap || 0;
+  next[step.lap || 0] = intent;
+  const run1 = meta.build(cs, w, "guided", { intents: next });
+  const i0 = run0.steps.findIndex((s) => s.id === stepId);
+  const i1 = run1.steps.findIndex((s) => s.id === stepId);
+  assert.equal(i0, i1, "steps before the decision are unchanged");
+  assert.deepEqual(run0.steps.slice(0, i0).map((s) => s.id), run1.steps.slice(0, i1).map((s) => s.id));
+  return { intents: next, run: run1 };
+}
+
+test("touch-and-go loop: circuits repeat until the pilot says full stop (non-towered and towered)", () => {
   const cs = buildCallsign("N831FW", "Skyhawk");
-  const w = randomWeather("KSQF");
-  const lastNode = (step) => {
-    const ch = (step.choices || []).find((c) => c.correct);
-    return ch && ch.path ? ch.path[ch.path.length - 1] : null;
-  };
-  for (const landingType of ["full_stop", "touch_and_go"]) {
-    const run = MISSION_CATALOG.find((x) => x.id === "sqf-inbound").build(cs, w, "guided", { landingType });
-    const iBase = run.steps.findIndex((s) => s.id === "ctaf-base");
-    const iFinal = run.steps.findIndex((s) => s.id === "ctaf-final");
-    assert.equal(lastNode(run.steps[iBase - 1]), "dw_30_ext", "base call begins at the base turn");
-    assert.equal(lastNode(run.steps[iFinal - 1]), "base_30", "final call begins at the final turn");
-    if (landingType === "touch_and_go") {
-      const ids = run.steps.map((s) => s.id);
-      assert.ok(ids.includes("ctaf-tng-crosswind") && ids.includes("ctaf-tng-dw"), ids.join(","));
-      const tng = run.steps.find((s) => s.id === "ctaf-tng-runway");
-      const path = tng.choices.find((c) => c.correct).path;
-      for (const n of ["rwy_30_td", "rwy_30_rot", "upwind_30"]) assert.ok(path.includes(n), `T&G path includes ${n}`);
-    }
-  }
+  const wf = randomWeather("KSQF");
+  const pf = MISSION_CATALOG.find((x) => x.id === "sqf-pattern-first");
+  let st = { intents: [], run: pf.build(cs, wf, "guided", { intents: [] }) };
+  let ids = st.run.steps.map((s) => s.id);
+  assert.equal(ids[ids.length - 1], "pf-clear", "default ends with full-stop landing and clear call");
+  st = decide(pf, cs, wf, st.intents, "pf-final", "tng");
+  ids = st.run.steps.map((s) => s.id);
+  for (const id of ["pf-tng-runway", "pf-tng-crosswind", "pf-tng-rejoin", "pf-l1-downwind", "pf-l1-base", "pf-l1-final", "pf-l1-clear"]) assert.ok(ids.includes(id), `${id} in ${ids.join(",")}`);
+  const tngPath = st.run.steps.find((s) => s.id === "pf-tng-runway").choices[0].path;
+  for (const n of ["rwy_30_td", "rwy_30_rot", "upwind_30"]) assert.ok(tngPath.includes(n), `T&G path includes ${n}`);
+  st = decide(pf, cs, wf, st.intents, "pf-l1-final", "tng");
+  assert.ok(st.run.steps.some((s) => s.id === "pf-l2-final"), "third circuit");
+  st = decide(pf, cs, wf, st.intents, "pf-l2-final", "full");
+  ids = st.run.steps.map((s) => s.id);
+  assert.equal(ids[ids.length - 1], "pf-l2-clear");
+  assert.equal(ids.filter((x) => /tng-runway/.test(x)).length, 2, "two touch-and-goes then a full stop");
+  // Base/final prompts start at the turn
+  const lastNode = (step) => (step.choices || []).find((c) => c.correct)?.path?.slice(-1)[0];
+  const iB = ids.indexOf("pf-l1-base"), iF = ids.indexOf("pf-l1-final");
+  assert.equal(lastNode(st.run.steps[iB - 1]), "dw_30_ext");
+  assert.equal(lastNode(st.run.steps[iF - 1]), "base_30");
+
+  const wt = randomWeather("KSQR");
+  const arr = MISSION_CATALOG.find((x) => x.id === "sqr-arrival");
+  const run0 = arr.build(cs, wt, "guided", { intents: [] });
+  const dec0 = run0.steps.find((s) => (s.evalSpec?.keywords || []).some((k) => k && k.intent && !k.optional));
+  assert.ok(dec0, "towered arrival has a deciding call");
+  let t = decide(arr, cs, wt, [], dec0.id, "tng");
+  ids = t.run.steps.map((s) => s.id);
+  assert.ok(ids.includes("arr-l1-midfield") && ids.includes("arr-l1-rb-clr"), ids.join(","));
+  const mid = t.run.steps.find((s) => s.id === "arr-l1-midfield");
+  assert.match(mid.atcReply.text, /cleared to land/);
+  t = decide(arr, cs, wt, t.intents, "arr-l1-midfield", "tng");
+  const mid2 = t.run.steps.find((s) => s.id === "arr-l1-midfield");
+  assert.match(mid2.atcReply.text, /cleared touch and go, make right closed traffic/);
+  const rb = t.run.steps.find((s) => s.id === "arr-l1-rb-clr");
+  const rbOk = evaluateTransmission(rb.hint, rb.evalSpec, { callsign: cs, weather: wt, airport: AIRPORTS.KSQR, abbrevAllowed: true });
+  assert.equal(rbOk.perfect, true, rb.hint);
 });
 
 if (!process.exitCode) {
-  console.log(`radio-unit: ${passed} test suites passed (${MISSION_CATALOG.length} KSQR/KSQF curated + 20 random flights verified).`);
+  console.log(`radio-unit: ${passed} test suites passed (${MISSION_CATALOG.length} curated missions + 20 random flights verified).`);
 }

@@ -977,7 +977,8 @@ function startMission(meta) {
 
     // Spoken intentions pick what happens next: rebuild the rest of the flight for this circuit.
     let liveStep = step;
-    if (step.decide) {
+    const decides = step.decide || (step.evalSpec?.keywords || []).some((k) => k && k.intent && !k.optional);
+    if (decides) {
       const lap = step.lap || 0;
       const want = res.intent === "tng" ? "tng" : "full";
       if ((state.intents[lap] || "full") !== want) {

@@ -1122,7 +1122,7 @@ export const MISSION_CATALOG = [
               allowAbbrev: true,
               runway: "28R",
               keywords: [
-                { any: ["midfield", "downwind"], label: "Midfield downwind report", critical: true },
+                { any: ["midfield right downwind", "right downwind"], label: "Midfield right downwind", critical: true },
                 intentSpec(isTnG, false),
               ],
             },
@@ -1269,7 +1269,7 @@ export const MISSION_CATALOG = [
               callsign: true,
               allowAbbrev: true,
               runway: "28R",
-              keywords: [{ any: ["option", "touch and go", "downwind", "midfield"], label: "Midfield downwind / request option" }],
+              keywords: [{ any: ["midfield right downwind", "right downwind"], label: "Midfield right downwind", critical: true }, { any: ["option", "touch and go"], label: "Request the option" }],
             },
             builder: [
               { label: "Callsign", opts: [cs.abbrevSpoken, cs.fullSpoken] },
@@ -1836,7 +1836,7 @@ export const MISSION_CATALOG = [
               ctafClosing: true,
               keywords: [
                 { any: ["10 miles", "northeast", "inbound"], label: "Position (10 miles northeast)", critical: true },
-                { any: ["right downwind", "downwind", "45", "full stop", "touch and go", "landing"], label: "Intentions (right downwind 30)", critical: true },
+                { any: ["right downwind"], label: "Inbound for right downwind Runway 30", critical: true },
               ],
             },
             builder: [
@@ -2047,7 +2047,7 @@ export const MISSION_CATALOG = [
               ctafClosing: true,
               keywords: [
                 { any: ["8 miles", "southwest", "inbound"], label: "Position (8 miles southwest)", critical: true },
-                { any: ["midfield", "overfly", "teardrop", "downwind"], label: "Midfield overflight / right downwind 30", critical: true },
+                { any: ["midfield", "overfly", "overflying", "crossing midfield"], label: "Crossing midfield", critical: true }, { any: ["right downwind", "teardrop"], label: "Joining right downwind (teardrop)" },
               ],
             },
             builder: [
@@ -2688,7 +2688,7 @@ export function generateRandomMission(scope = "any") {
               ctafClosing: true,
               keywords: [
                 { any: ["10 miles", "northeast", "inbound"], label: "Position (10 miles northeast)", critical: true },
-                { any: ["right downwind", "downwind", "45"], label: "Intentions (right downwind 30)", critical: true },
+                { any: ["right downwind"], label: "Inbound for right downwind Runway 30", critical: true },
               ],
             },
             builder: [
