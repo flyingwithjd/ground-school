@@ -63,6 +63,7 @@ await pg.mouse.click(5, 5);
 let mf = await minFont();
 ok(mf.min >= 11, `hub min font ${mf.min}px (${mf.where})`);
 await shot("hub");
+{ const a = await pg.evaluate(() => window.__rdFrames || 0); await pg.waitForTimeout(1200); const c = await pg.evaluate(() => window.__rdFrames || 0); ok(c - a === 0, `hub renders 0 3D frames (${c - a})`); }
 
 async function startMission(id) {
   await pg.goto("http://localhost:8765/radio/");

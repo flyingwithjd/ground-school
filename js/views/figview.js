@@ -2,11 +2,11 @@
 // The viewer is a native scroll box: at Fit the figure fills the box exactly, so a one-finger swipe scrolls the page; zoomed
 // in, the box scrolls in both directions and hands the swipe back to the page at its edges (no scroll trap). Two-finger pinch,
 // Ctrl+wheel, double-click/double-tap and the − / + / Fit buttons zoom about a point. Nothing animates: 0 frames when idle.
-import { h, esc } from "../core/util.js?v=f44bd53654";
-import { FIGS, GROUPS, SUPP, credit, figLink } from "../../data/figures.js?v=f44bd53654";
-import { QUESTIONS, LESSONS } from "../../data/index.js?v=f44bd53654";
-import { session } from "./quiz.js?v=f44bd53654";
-import { autoTerms } from "../core/rich.js?v=f44bd53654";
+import { h, esc } from "../core/util.js?v=30b165f8be";
+import { FIGS, GROUPS, SUPP, credit, figLink } from "../../data/figures.js?v=30b165f8be";
+import { QUESTIONS, LESSONS } from "../../data/index.js?v=30b165f8be";
+import { session } from "./quiz.js?v=30b165f8be";
+import { autoTerms } from "../core/rich.js?v=30b165f8be";
 const STEPS = [1, 1.5, 2, 3, 4, 6];
 export function figViewer(nums, { compact = false } = {}) {
   nums = [].concat(nums).filter((n) => FIGS[n]); const wrap = h("div", { class: "figv" + (compact ? " compact" : "") });

@@ -3,7 +3,7 @@
 // real-world slang ("nineteen one", "point niner", "wilco"), mandatory readbacks (AIM 4-4-7),
 // and returns a full item-by-item checklist for crisp retryable feedback.
 
-import { PHONETIC } from "./callsign.js?v=f44bd53654";
+import { PHONETIC } from "./callsign.js?v=30b165f8be";
 
 const WORD_TO_DIGIT = {
   zero: "0", oh: "0", o: "0",
