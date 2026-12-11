@@ -1099,3 +1099,7 @@ body.in-sim .rd-top {
   .fs-gps-telem { letter-spacing: 0; gap: 4px; white-space: nowrap; }
   .fs-sidebtn.pri { font-size: 14px; padding: 0 10px; }
 }
+@media (max-width: 680px) {
+  .fs-freq { padding: 0 8px; }
+  .fs-com { gap: 4px; }
+}

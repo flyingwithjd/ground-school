@@ -1842,7 +1842,7 @@ export function createAirportScene(container, airport, weather = null) {
       const d = Math.hypot(camera.position.x - aptCenter.x, camera.position.z - aptCenter.z);
       aptTag.visible = d > 300 && state.camMode !== "cockpit" && !speakerFocus;
       if (aptTag.visible) {
-        const k = clamp(d / 300, 1, 3.6);
+        const k = clamp(d / 300, 1, 3.6) * (isPhone ? 1.45 : 1.15);
         aptTag.scale.set(22 * k, 3.2 * k, 1);
         aptTag.position.y = 30 + d * 0.05;
       }
