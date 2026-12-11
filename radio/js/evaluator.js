@@ -3,7 +3,7 @@
 // real-world slang ("nineteen one", "point niner", "wilco"), mandatory readbacks (AIM 4-4-7),
 // and returns a full item-by-item checklist for crisp retryable feedback.
 
-import { PHONETIC } from "./callsign.js?v=92b6a62952";
+import { PHONETIC } from "./callsign.js?v=fc90544045";
 
 const WORD_TO_DIGIT = {
   zero: "0", oh: "0", o: "0",
@@ -369,7 +369,32 @@ export function evaluateTransmission(rawText, spec, ctx) {
     }
   }
 
-  // Common real-world CTAF anti-patterns
+  // Common real-world pilot habit coaching (AIM 4-1-9, 4-2-4, JO 7110.65 §4-3-1)
+  if (/\bready for takeoff\b/.test(norm.text)) {
+    polishTips.push(
+      `FAA JO 7110.65 §4-3-1: Say "ready for departure" instead of "ready for takeoff" — reserve the word "takeoff" strictly for takeoff clearances.`
+    );
+  }
+  if (/\bwith you\b/.test(norm.text)) {
+    polishTips.push(
+      `Trim filler: skip "with you" — ATC knows you're talking to them when you call their facility name.`
+    );
+  }
+  if (/\broger\s+wilco\b/.test(norm.text)) {
+    polishTips.push(
+      `"Wilco" already means "received and will comply" — no need to say "Roger" before it.`
+    );
+  }
+  if (/\bover\b$/.test(norm.text)) {
+    polishTips.push(
+      `Skip "over" on VHF aviation radio — unkeying the mic tells everyone you're done talking.`
+    );
+  }
+  if (/\bstudent pilot\b/.test(norm.text)) {
+    polishTips.push(
+      `Smart move (AIM 4-2-4): saying "student pilot" tells controllers to slow down and give extra clarity.`
+    );
+  }
   if (airport && airport.type === "nontowered") {
     if (/\bthe active\b|\bactive runway\b/.test(norm.text)) {
       polishTips.push(

@@ -1,7 +1,7 @@
 // The lesson progress header (one thin bar, "12 / 28 | page title", a chevron that opens a list of every page).
 // Used by the lesson view and the Review blind spots lesson. The caller hands update() the whole state each time, so this file
 // knows nothing about lessons: rows = [{ i, ic, t, st, tag, cls, on }], i is the caller's own step index passed back to onGo.
-import { h, esc } from "../core/util.js?v=92b6a62952";
+import { h, esc } from "../core/util.js?v=fc90544045";
 let UID = 0;
 export function progressMenu({ label = "Lesson", listLabel = "All pages", onGo }) {
   const id = "prog-menu-" + ++UID;

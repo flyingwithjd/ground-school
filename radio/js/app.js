@@ -1,50 +1,52 @@
-// Squawk School Radio Trainer — Main Application Controller (v2).
-// Features: smooth in-place mission filtering (no scroll jump), Random Flight Generator,
-// natural multi-voice ATC/traffic selector, element-by-element evaluation checklist,
-// Retry Call button on every call, exact HUD altitudes, and ambient frequency chatter.
+// Squawk School Radio Trainer — v3 Full-Screen Glass Cockpit Controller.
+// Hub: Callsign setup, natural multi-voice selector, Random Flight Generator, smooth in-place filtering,
+//      and research-backed Real-World Slang Decoder.
+// Active Flight: True 100dvh full-screen 3D cockpit with floating COM1 bar, G1000/ForeFlight-style GPS
+//      moving map (with magenta Direct-To line + Class D ring), floating ATC subtitle, and an ALWAYS-VISIBLE
+//      bottom thumb dock (Hold-to-Talk PTT, compact Tap-to-Build drawer, Type bar, Retry Call & Continue).
 
-import { whenUnlocked } from "../../js/gate.js?v=92b6a62952";
-import { esc } from "../../js/core/util.js?v=92b6a62952";
-import { AIRPORTS, randomWeather } from "../data/airports.js?v=92b6a62952";
-import { MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=92b6a62952";
-import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail } from "./callsign.js?v=92b6a62952";
-import { createRadioAudio } from "./audio.js?v=92b6a62952";
-import { evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=92b6a62952";
-import { createAirportScene } from "./scene3d.js?v=92b6a62952";
-import { createAirportDiagram } from "./diagram.js?v=92b6a62952";
+import { whenUnlocked } from "../../js/gate.js?v=fc90544045";
+import { esc } from "../../js/core/util.js?v=fc90544045";
+import { AIRPORTS, randomWeather } from "../data/airports.js?v=fc90544045";
+import { MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=fc90544045";
+import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail } from "./callsign.js?v=fc90544045";
+import { createRadioAudio } from "./audio.js?v=fc90544045";
+import { evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=fc90544045";
+import { createAirportScene } from "./scene3d.js?v=fc90544045";
+import { createAirportDiagram } from "./diagram.js?v=fc90544045";
 
 const STORE_KEY = "sqs.radio.v1";
 
 const SLANG_REFERENCE = [
   {
-    hear: `"Contact ground point niner"`,
-    mean: `Shorthand for 121.9 MHz. Ground frequencies almost always start with 121, so Tower often drops "one two one".`,
-    reply: `Good reply: "Ground point niner, Skyhawk 2SP" (or "121.9, 2SP")`,
+    hear: `"Contact ground point niner" / "Tower nineteen-one"`,
+    mean: `Shorthand for 121.9 MHz and 119.1 MHz. Ground usually drops "121", Tower often drops the leading "1" and "point".`,
+    reply: `Good reply: "Ground point niner, Skyhawk 2SP" or "119.1, 2SP"`,
   },
   {
-    hear: `"Contact tower nineteen-one"`,
-    mean: `Shorthand for 119.1 MHz — drops the leading "one" and "point". Very common at busy Class D/C airports.`,
-    reply: `Good reply: "Tower nineteen-one, 2SP" — tune 119.1 before calling.`,
+    hear: `"Aircraft calling, standby" vs. "Skyhawk 2SP, standby"`,
+    mean: `14 CFR 91.129 Class D rule: hearing YOUR callsign establishes two-way comms (you may enter). "Aircraft calling, standby" does NOT — stay outside the 4 NM ring!`,
+    reply: `Action: Orbit outside Class D until ATC says your callsign.`,
   },
   {
-    hear: `"Cleared for the option"`,
-    mean: `Tower lets you choose touch-and-go, stop-and-go, low approach, full stop, or missed approach — super handy for pattern training.`,
-    reply: `Good reply: "Runway 27, cleared for the option, 2SP"`,
+    hear: `"Ready for departure" (NOT "ready for takeoff")`,
+    mean: `FAA JO 7110.65 §4-3-1 reserves the word "takeoff" strictly for takeoff clearances and cancellations so nobody mishears it.`,
+    reply: `Good call: "Holding short Runway 27 at Alpha, ready for departure."`,
   },
   {
-    hear: `"Extend downwind, I'll call your base"`,
-    mean: `Keep flying downwind past your normal base turn so Tower can sequence traffic ahead of you. Do NOT turn base until told.`,
-    reply: `Good reply: "Extend downwind, 2SP" (add "traffic in sight" or "looking")`,
+    hear: `"Cleared for the option" / "Make short approach"`,
+    mean: `"The option" lets you do touch-and-go, stop-and-go, low approach, or full stop. "Short approach" = turn base early; always say "Unable" if uncomfortable!`,
+    reply: `Good reply: "Runway 27, cleared for the option, 2SP" (or "Unable short approach")`,
   },
   {
-    hear: `"No delay across Runway 18"`,
-    mean: `Don't dawdle — keep moving steadily across the runway because traffic is inbound or waiting. Still look both ways!`,
-    reply: `Good reply: "Cross Runway 18, no delay, 2SP"`,
+    hear: `"Traffic 11 o'clock, 2 miles" / "Right 360 for spacing"`,
+    mean: `Tower is pointing out nearby aircraft or spacing you behind landing traffic. Never just say "Roger" to a traffic advisory.`,
+    reply: `Good reply: "Traffic in sight" or "Negative contact, looking" · "Right 360, 2SP"`,
   },
   {
-    hear: `"Clear of the active" / "With the numbers"`,
-    mean: `Real-world pilot slang you'll hear on CTAF & Ground — avoid copying it! Always say the actual runway number and ATIS letter.`,
-    reply: `Better habit: "Clear of Runway 32" and "with Information Bravo"`,
+    hear: `"Clear of the active" / "With the numbers" / "With you"`,
+    mean: `Common real-world pilot habits to hear and recognize — but avoid copying! Always state the runway number, ATIS letter, and skip filler words.`,
+    reply: `Sharp habit: "Clear of Runway 32", "with Information Bravo", add "student pilot" anytime for slower pace.`,
   },
 ];
 
@@ -57,7 +59,7 @@ function loadStore() {
         tail: sanitizeTail(parsed.tail || "N172SP"),
         type: parsed.type || "Skyhawk",
         realism: parsed.realism === "real" ? "real" : "guided",
-        inputMode: parsed.inputMode === "voice" ? "voice" : "builder",
+        inputMode: parsed.inputMode || "ptt", // "ptt" | "builder" | "type"
         filter: parsed.filter || "all",
         voice: parsed.voice || "auto",
         missions: parsed.missions || {},
@@ -68,7 +70,7 @@ function loadStore() {
     tail: "N172SP",
     type: "Skyhawk",
     realism: "guided",
-    inputMode: "builder",
+    inputMode: "ptt",
     filter: "all",
     voice: "auto",
     missions: {},
@@ -76,9 +78,7 @@ function loadStore() {
 }
 
 function saveStore(st) {
-  try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(st));
-  } catch (e) {}
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(st)); } catch (e) {}
 }
 
 function shuffleWithSeed(arr, seedStr) {
@@ -106,6 +106,10 @@ const audio = createRadioAudio();
 const recognizer = createSpeechRecognizer();
 const store = loadStore();
 audio.setPreferredVoice(store.voice);
+// Default gracefully to Tap-to-Build only if voice recognition isn't supported and user hasn't picked
+if (!recognizer.supported && store.inputMode === "ptt") {
+  store.inputMode = "builder";
+}
 
 let activeCleanup = null;
 let toastTimer = null;
@@ -115,7 +119,7 @@ function showToast(msg) {
   toastEl.textContent = msg;
   toastEl.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+  toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2400);
 }
 
 function setMutedUI() {
@@ -136,6 +140,7 @@ brandLink.addEventListener("click", (e) => {
 });
 
 function clearActive() {
+  document.body.classList.remove("in-sim");
   audio.stop();
   recognizer.stop();
   if (activeCleanup) {
@@ -152,13 +157,15 @@ function renderHub() {
   window.scrollTo({ top: 0, behavior: "instant" });
 
   const completedCount = MISSION_CATALOG.filter((m) => store.missions[m.id]?.done).length;
+  const twrCount = MISSION_CATALOG.filter((m) => m.kind === "towered").length;
+  const ntCount = MISSION_CATALOG.filter((m) => m.kind === "nontowered").length;
 
   main.innerHTML = `
     <div class="rd-hub">
       <section class="rd-hero">
         <span class="label">Squawk School · Radio Trainer · ${completedCount}/${MISSION_CATALOG.length} missions flown</span>
         <h1 class="ul">Talk the taxiways.</h1>
-        <p>Practice real-world aviation radio calls across towered and non-towered airports — taxi in 3D, tune COM1, copy clearances, read back hold-short instructions, and hear what frequencies actually sound like.</p>
+        <p>Full-screen 3D aviation radio simulator for towered and non-towered airports — fly every leg on live GPS, tune COM1, copy clearances, read back hold-short instructions, and hear real-world ATC &amp; CTAF phraseology.</p>
       </section>
 
       <div class="rd-setup">
@@ -192,7 +199,7 @@ function renderHub() {
         <div class="rd-gen-copy">
           <span class="label acc">Dynamic scenario generator</span>
           <h3>Generate a random live flight</h3>
-          <p>Unscripted ATIS, randomized inbound altitudes, surprise hold-short or go-around twists, and multi-voice pattern traffic — different every single run.</p>
+          <p>Unscripted ATIS, randomized inbound altitudes, surprise hold-short or go-around twists, every single pattern leg called, and multi-voice traffic.</p>
         </div>
         <div class="rd-gen-acts">
           <button type="button" class="btn pri" data-gen="any">Surprise Me →</button>
@@ -204,10 +211,10 @@ function renderHub() {
       <div class="rd-filterbar">
         <div class="chips" role="group" aria-label="Filter missions">
           <button type="button" class="chip ${store.filter === "all" ? "on" : ""}" data-filter="all">All (${MISSION_CATALOG.length})</button>
-          <button type="button" class="chip ${store.filter === "towered" ? "on" : ""}" data-filter="towered">Towered · KSQK (4)</button>
-          <button type="button" class="chip ${store.filter === "nontowered" ? "on" : ""}" data-filter="nontowered">Non-Towered · KCDC (3)</button>
+          <button type="button" class="chip ${store.filter === "towered" ? "on" : ""}" data-filter="towered">Towered · KSQK (${twrCount})</button>
+          <button type="button" class="chip ${store.filter === "nontowered" ? "on" : ""}" data-filter="nontowered">Non-Towered · KCDC (${ntCount})</button>
         </div>
-        <span class="mono faint">Voice PTT + Tap-to-Build · Works on phone, tablet &amp; desktop</span>
+        <span class="mono faint">Full-screen HUD · Voice PTT + Tap-to-Build · Live GPS</span>
       </div>
 
       <div class="rd-missions" id="rd-missions-grid"></div>
@@ -215,7 +222,7 @@ function renderHub() {
       <section class="rd-slang-sec">
         <div class="list-head">
           <span class="label">Real-world radio decoder · What you'll actually hear</span>
-          <span class="pct">AIM + Cockpit reality</span>
+          <span class="pct">AIM · AC 90-66C · JO 7110.65</span>
         </div>
         <div class="rd-slang-grid">
           ${SLANG_REFERENCE.map((s) => `
@@ -248,9 +255,7 @@ function renderHub() {
     }
   }
   populateVoices();
-  audio.onVoicesReady(() => {
-    if (main.contains(voiceSel)) populateVoices();
-  });
+  audio.onVoicesReady(() => { if (main.contains(voiceSel)) populateVoices(); });
 
   voiceSel.addEventListener("change", () => {
     store.voice = voiceSel.value;
@@ -280,11 +285,10 @@ function renderHub() {
   function refreshRealismDesc() {
     realismDesc.textContent =
       store.realism === "real"
-        ? `Faster multi-voice ATC & traffic chatter, shorthand frequencies ("nineteen-one", "point niner"), hidden transcript until you tap Show text, and no blue taxi guide.`
-        : `Calm ATC cadence, full spoken frequencies, live transcript shown on screen, and glowing blue taxi guidance path on the 3D airport and diagram.`;
+        ? `Faster multi-voice ATC & traffic chatter, shorthand frequencies ("nineteen-one", "point niner"), hidden transcript until you tap Show, and no blue taxi guide.`
+        : `Calm ATC cadence, full spoken frequencies, live transcript shown on screen, and a single clean blue guidance path on the 3D airport & GPS.`;
   }
 
-  // Smooth in-place mission grid update (ZERO page refresh, ZERO scroll jump!)
   function renderMissionGrid() {
     const filtered = MISSION_CATALOG.filter((m) =>
       store.filter === "all" ? true : m.kind === store.filter
@@ -365,7 +369,6 @@ function renderHub() {
     });
   });
 
-  // In-place filter update — preserves scroll position seamlessly!
   main.querySelectorAll("[data-filter]").forEach((btn) => {
     btn.addEventListener("click", () => {
       store.filter = btn.dataset.filter;
@@ -375,7 +378,6 @@ function renderHub() {
     });
   });
 
-  // Dynamic Random Flight Generator buttons
   main.querySelectorAll("[data-gen]").forEach((btn) => {
     btn.addEventListener("click", () => {
       audio.unlock();
@@ -387,7 +389,7 @@ function renderHub() {
   });
 }
 
-// ==================== ACTIVE MISSION COCKPIT ====================
+// ==================== FULL-SCREEN GLASS COCKPIT ====================
 function startMission(meta) {
   clearActive();
   if (!meta) return renderHub();
@@ -397,21 +399,23 @@ function startMission(meta) {
   const weather = randomWeather(meta.airportId);
   const run = meta.build(callsign, weather, store.realism);
 
-  hubBtn.hidden = false;
+  document.body.classList.add("in-sim");
   document.title = `${meta.title} · Radio · Squawk School`;
-  window.scrollTo({ top: 0, behavior: "instant" });
+
+  const CAM_ORDER = ["chase", "cockpit", "overhead"];
+  const CAM_LABELS = { chase: "Chase", cockpit: "Cockpit", overhead: "Overhead" };
 
   const state = {
     stepIdx: 0,
     nodeId: run.startNode,
     activeFreq: run.startFreq,
     abbrevAllowed: false,
-    viewMode: "chase",
+    camMode: "chase",
     showTranscript: store.realism !== "real",
     showHint: false,
     lastAtc: null,
     atcAlert: false,
-    feedback: null, // { kind, title, body, checklist, tips }
+    feedback: null,
     radioLog: [],
     selectedSlots: {},
     voiceDraft: "",
@@ -423,101 +427,93 @@ function startMission(meta) {
     freqWarning: null,
     waitingForContinue: false,
     pendingAtcReply: null,
+    modal: null, // null | "diagram" | "kneeboard" | "log"
+    kb: { atis: "", rwy: "", taxi: "", hold: "", freq: "" },
   };
 
   const freqEntries = Object.entries(airport.freqs);
+
   main.innerHTML = `
-    <div class="rd-sim">
-      <div class="rd-left">
-        <div class="rd-combar" aria-label="COM1 Radio">
-          <div class="rd-com-left">
-            <span class="rd-com-led" id="rd-led"></span>
-            <span class="rd-com-active" id="rd-com-active">COM1 ${esc(state.activeFreq)}</span>
-          </div>
-          <div class="rd-freqs" id="rd-freqs">
-            ${freqEntries.map(([key, f]) => `
-              <button type="button" class="rd-freq-btn ${f.freq === state.activeFreq ? "on" : ""}" data-freq="${esc(f.freq)}" data-fkey="${esc(key)}">
-                <span>${esc(f.short)}</span><b>${esc(f.freq)}</b>
-              </button>
-            `).join("")}
-          </div>
+    <div class="fs-app" id="fs-app">
+      <!-- Layer 0: Full-bleed 3D World -->
+      <div class="fs-canvas" id="fs-canvas"></div>
+
+      <!-- Layer 1: Slim Floating Top Bar -->
+      <div class="fs-top">
+        <div class="fs-pillrow">
+          <button type="button" class="fs-iconbtn" id="fs-exit" title="Back to Missions">← <span class="fs-desk-only">Missions</span></button>
+          <span class="fs-iconbtn" id="fs-step-pill" style="pointer-events:none">1/${run.steps.length}</span>
         </div>
 
-        <div class="rd-stagewrap" id="rd-stagewrap">
-          <div class="rd-stage3d" id="rd-stage3d"></div>
-          <div class="rd-stagediag" id="rd-stagediag" hidden></div>
-
-          <div class="rd-hud-tl">
-            <span class="rd-hud-apt">${esc(airport.id)} · ${esc(airport.name)} · ${esc(callsign.displayFull)}</span>
-            <span class="rd-hud-pos" id="rd-hud-pos"></span>
-          </div>
-          <div class="rd-hud-tr" id="rd-hud-tr"></div>
-
-          <div class="rd-hud-bl" role="group" aria-label="Camera view">
-            <button type="button" class="rd-cam-btn on" data-cam="chase">3D Chase</button>
-            <button type="button" class="rd-cam-btn" data-cam="cockpit">Cockpit</button>
-            <button type="button" class="rd-cam-btn" data-cam="overhead">Overhead</button>
-            <button type="button" class="rd-cam-btn" data-cam="diagram">Diagram</button>
-          </div>
-
-          <div class="rd-minidiag" id="rd-minidiag" title="Tap to open full airport diagram"></div>
+        <div class="fs-com" aria-label="COM1 Radio">
+          <span class="rd-com-led" id="fs-led"></span>
+          ${freqEntries.map(([key, f]) => `
+            <button type="button" class="fs-freq ${f.freq === state.activeFreq ? "on" : ""}" data-freq="${esc(f.freq)}" data-fkey="${esc(key)}">
+              <span>${esc(f.short)}</span><b>${esc(f.freq)}</b>
+            </button>
+          `).join("")}
         </div>
 
-        <div class="rd-progstrip">
-          <div class="rd-progbar"><i id="rd-progfill" style="width:0%"></i></div>
-          <span class="rd-progtxt" id="rd-progtxt">Step 1 / ${run.steps.length}</span>
+        <div class="fs-pillrow">
+          <button type="button" class="fs-iconbtn" id="fs-cam-btn" title="Cycle camera (C)">Chase</button>
+          <button type="button" class="fs-iconbtn" id="fs-kb-btn" title="Kneeboard scratchpad">KB</button>
+          <button type="button" class="fs-iconbtn" id="fs-log-btn" title="Radio log">Log</button>
+          <button type="button" class="fs-iconbtn muted" id="fs-mute-btn" aria-pressed="${audio.isMuted() ? "true" : "false"}" title="Toggle VHF audio">${audio.isMuted() ? "Muted" : "Audio"}</button>
         </div>
       </div>
 
-      <div class="rd-right">
-        <div class="rd-card rd-atc" id="rd-atc-box" hidden></div>
-        <div class="rd-card" id="rd-task-box"></div>
+      <!-- Layer 2: Floating ForeFlight/G1000-style GPS Moving Map -->
+      <div class="fs-gps" id="fs-gps" role="button" tabindex="0" title="Tap to expand Airport Diagram / GPS">
+        <div class="fs-gps-head">
+          <span>${esc(airport.id)} · ${esc(callsign.displayShort)}</span>
+          <span id="fs-gps-mode">GPS</span>
+        </div>
+        <div class="fs-gps-map" id="fs-gps-map"></div>
+        <div class="fs-gps-telem" id="fs-gps-telem">HDG ---° · --- FT</div>
+        <div class="fs-gps-loc" id="fs-gps-loc"></div>
+      </div>
 
-        <details class="rd-drawer" id="rd-kb-drawer">
-          <summary><span>Kneeboard scratchpad</span><span class="faint">ATIS · RWY · TAXI · HOLD</span></summary>
-          <div class="rd-drawer-body">
-            <div class="rd-kb-grid">
-              <div class="rd-kb-cell"><label for="kb-atis">ATIS</label><input id="kb-atis" maxlength="6" placeholder="${airport.type === "towered" ? "B" : "AWOS"}"></div>
-              <div class="rd-kb-cell"><label for="kb-rwy">RWY</label><input id="kb-rwy" maxlength="5" placeholder="${esc(airport.activeRunway)}"></div>
-              <div class="rd-kb-cell"><label for="kb-taxi">TAXI</label><input id="kb-taxi" maxlength="10" placeholder="A"></div>
-              <div class="rd-kb-cell"><label for="kb-hold">HOLD</label><input id="kb-hold" maxlength="6" placeholder="18"></div>
-              <div class="rd-kb-cell"><label for="kb-freq">NEXT</label><input id="kb-freq" maxlength="7" placeholder="${airport.type === "towered" ? "119.1" : "122.8"}"></div>
-            </div>
-          </div>
-        </details>
+      <!-- Layer 3: Floating ATC Live Radio Subtitle -->
+      <div class="fs-atc" id="fs-atc" hidden></div>
 
-        <details class="rd-drawer" id="rd-log-drawer">
-          <summary><span>Radio log</span><span id="rd-log-count" class="faint">0 calls</span></summary>
-          <div class="rd-drawer-body">
-            <div class="rd-loglist" id="rd-loglist"></div>
+      <!-- Layer 4: Always-Visible Bottom Cockpit Dock -->
+      <div class="fs-dock" id="fs-dock"></div>
+
+      <!-- Layer 5: Floating Modal Sheet (Full GPS Diagram / Kneeboard / Radio Log) -->
+      <div class="fs-modal-bg" id="fs-modal-bg" hidden>
+        <div class="fs-modal" id="fs-modal">
+          <div class="fs-modal-head">
+            <span class="label" id="fs-modal-title">Airport Diagram</span>
+            <button type="button" class="rd-mini-btn" id="fs-modal-close">Close ✕</button>
           </div>
-        </details>
+          <div class="fs-modal-body" id="fs-modal-body"></div>
+        </div>
       </div>
     </div>
   `;
 
-  const stage3dEl = main.querySelector("#rd-stage3d");
-  const stageDiagEl = main.querySelector("#rd-stagediag");
-  const miniDiagEl = main.querySelector("#rd-minidiag");
-  const hudPosEl = main.querySelector("#rd-hud-pos");
-  const hudTrEl = main.querySelector("#rd-hud-tr");
-  const ledEl = main.querySelector("#rd-led");
-  const comActiveEl = main.querySelector("#rd-com-active");
-  const progFillEl = main.querySelector("#rd-progfill");
-  const progTxtEl = main.querySelector("#rd-progtxt");
-  const atcBoxEl = main.querySelector("#rd-atc-box");
-  const taskBoxEl = main.querySelector("#rd-task-box");
-  const logListEl = main.querySelector("#rd-loglist");
-  const logCountEl = main.querySelector("#rd-log-count");
+  const canvasHost = main.querySelector("#fs-canvas");
+  const gpsMapHost = main.querySelector("#fs-gps-map");
+  const gpsTelemEl = main.querySelector("#fs-gps-telem");
+  const gpsLocEl = main.querySelector("#fs-gps-loc");
+  const gpsModeEl = main.querySelector("#fs-gps-mode");
+  const stepPillEl = main.querySelector("#fs-step-pill");
+  const ledEl = main.querySelector("#fs-led");
+  const atcEl = main.querySelector("#fs-atc");
+  const dockEl = main.querySelector("#fs-dock");
+  const camBtn = main.querySelector("#fs-cam-btn");
+  const fsMuteBtn = main.querySelector("#fs-mute-btn");
+  const modalBg = main.querySelector("#fs-modal-bg");
+  const modalTitle = main.querySelector("#fs-modal-title");
+  const modalBody = main.querySelector("#fs-modal-body");
 
-  const scene3d = createAirportScene(stage3dEl, airport, weather);
-  const fullDiag = createAirportDiagram(stageDiagEl, airport);
-  const miniDiag = createAirportDiagram(miniDiagEl, airport);
+  const scene3d = createAirportScene(canvasHost, airport, weather);
+  const miniGps = createAirportDiagram(gpsMapHost, airport, { compact: true });
+  let fullDiagInstance = null;
 
   scene3d.placeAtNode(state.nodeId);
   scene3d.setTraffic(run.initialTraffic || []);
-  fullDiag.setTraffic(run.initialTraffic || []);
-  miniDiag.setTraffic(run.initialTraffic || []);
+  miniGps.setTraffic(run.initialTraffic || []);
 
   function computeDisplayAlt(sceneState) {
     const node = airport.nodes[state.nodeId];
@@ -531,37 +527,97 @@ function startMission(meta) {
     return sceneState.onGround ? airport.elevation : Math.round(airport.elevation + sceneState.y * 22);
   }
 
-  const syncInterval = setInterval(() => {
+  function syncHud() {
     const s = scene3d.getState();
-    fullDiag.updateOwnship(s.x, s.z, s.hdg);
-    miniDiag.updateOwnship(s.x, s.z, s.hdg);
+    miniGps.updateOwnship(s.x, s.z, s.hdg, s.onGround);
+    if (fullDiagInstance) fullDiagInstance.updateOwnship(s.x, s.z, s.hdg, s.onGround);
+
     const altFt = computeDisplayAlt(s);
     const hdgStr = String(Math.round(((s.hdg % 360) + 360) % 360) || 360).padStart(3, "0");
-    hudTrEl.textContent = `HDG ${hdgStr}° · ${altFt.toLocaleString()} FT`;
-  }, 110);
+    const gps = miniGps.getGpsInfo(s.x, s.z, s.onGround);
 
-  function updateNodeHud() {
-    const n = airport.nodes[state.nodeId];
-    hudPosEl.textContent = n ? n.area : "";
-    const s = scene3d.getState();
-    fullDiag.updateOwnship(s.x, s.z, s.hdg);
-    miniDiag.updateOwnship(s.x, s.z, s.hdg);
+    gpsModeEl.textContent = s.onGround ? "TAXI MAP" : "GPS DIRECT";
+    if (!s.onGround) {
+      gpsTelemEl.innerHTML = `<em>${gps.distNm.toFixed(1)} NM · ${String(gps.brg).padStart(3, "0")}°</em><span>${altFt.toLocaleString()} FT</span>`;
+    } else {
+      gpsTelemEl.innerHTML = `<span>HDG ${hdgStr}°</span><span>${altFt.toLocaleString()} FT</span>`;
+    }
+    const node = airport.nodes[state.nodeId];
+    gpsLocEl.textContent = node ? node.area : "";
   }
-  updateNodeHud();
+  syncHud();
+  const syncInterval = setInterval(syncHud, 120);
 
-  function setView(mode) {
-    state.viewMode = mode;
-    const isDiag = mode === "diagram";
-    stageDiagEl.hidden = !isDiag;
-    miniDiagEl.hidden = isDiag;
-    if (!isDiag) scene3d.setCamMode(mode);
-    main.querySelectorAll("[data-cam]").forEach((b) => b.classList.toggle("on", b.dataset.cam === mode));
-  }
-  main.querySelectorAll("[data-cam]").forEach((b) => {
-    b.addEventListener("click", () => setView(b.dataset.cam));
+  // Top bar actions
+  main.querySelector("#fs-exit").addEventListener("click", () => renderHub());
+  fsMuteBtn.addEventListener("click", () => {
+    audio.unlock();
+    audio.setMuted(!audio.isMuted());
+    const m = audio.isMuted();
+    fsMuteBtn.textContent = m ? "Muted" : "Audio";
+    fsMuteBtn.setAttribute("aria-pressed", m ? "true" : "false");
+    setMutedUI();
   });
-  miniDiagEl.addEventListener("click", () => setView("diagram"));
 
+  camBtn.addEventListener("click", () => {
+    const nextIdx = (CAM_ORDER.indexOf(state.camMode) + 1) % CAM_ORDER.length;
+    state.camMode = CAM_ORDER[nextIdx];
+    scene3d.setCamMode(state.camMode);
+    camBtn.textContent = CAM_LABELS[state.camMode];
+  });
+
+  // Modals: Full GPS Diagram, Kneeboard, Radio Log
+  function openModal(kind) {
+    state.modal = kind;
+    modalBg.hidden = false;
+    fullDiagInstance = null;
+
+    if (kind === "diagram") {
+      modalTitle.textContent = `${airport.id} · ${airport.name} — GPS & Airport Diagram`;
+      modalBody.innerHTML = `<div class="fs-modal-diag" id="fs-modal-diag"></div>`;
+      fullDiagInstance = createAirportDiagram(modalBody.querySelector("#fs-modal-diag"), airport, { compact: false });
+      fullDiagInstance.setTraffic(run.initialTraffic || []);
+      const step = currentStep();
+      const showGuide = store.realism === "guided" && step && step.routeHint;
+      fullDiagInstance.setRouteHint(showGuide ? step.routeHint : []);
+      const s = scene3d.getState();
+      fullDiagInstance.updateOwnship(s.x, s.z, s.hdg, s.onGround);
+    } else if (kind === "kneeboard") {
+      modalTitle.textContent = "Kneeboard Scratchpad";
+      modalBody.innerHTML = `
+        <div class="rd-kb-grid">
+          <div class="rd-kb-cell"><label for="kb-atis">ATIS</label><input id="kb-atis" maxlength="6" value="${esc(state.kb.atis)}" placeholder="${airport.type === "towered" ? "B" : "AWOS"}"></div>
+          <div class="rd-kb-cell"><label for="kb-rwy">RWY</label><input id="kb-rwy" maxlength="5" value="${esc(state.kb.rwy)}" placeholder="${esc(airport.activeRunway)}"></div>
+          <div class="rd-kb-cell"><label for="kb-taxi">TAXI</label><input id="kb-taxi" maxlength="10" value="${esc(state.kb.taxi)}" placeholder="A"></div>
+          <div class="rd-kb-cell"><label for="kb-hold">HOLD</label><input id="kb-hold" maxlength="6" value="${esc(state.kb.hold)}" placeholder="18"></div>
+          <div class="rd-kb-cell"><label for="kb-freq">NEXT</label><input id="kb-freq" maxlength="7" value="${esc(state.kb.freq)}" placeholder="${airport.type === "towered" ? "119.1" : "122.8"}"></div>
+        </div>
+        <p class="dim" style="font-size:13.5px;margin:12px 0 0">Jot clearances here just like on a cockpit kneeboard — saved for this flight.</p>
+      `;
+      ["atis", "rwy", "taxi", "hold", "freq"].forEach((k) => {
+        const inp = modalBody.querySelector(`#kb-${k}`);
+        inp.addEventListener("input", () => { state.kb[k] = inp.value; });
+      });
+    } else if (kind === "log") {
+      modalTitle.textContent = `Radio Log (${state.radioLog.length})`;
+      modalBody.innerHTML = state.radioLog.length
+        ? `<div class="rd-loglist">${state.radioLog.map((item) => `<div class="rd-logitem ${esc(item.kind)}"><span class="rd-logwho">${esc(item.who)}</span>${esc(item.text)}</div>`).join("")}</div>`
+        : `<p class="dim" style="margin:0">No radio transmissions logged yet.</p>`;
+    }
+  }
+  function closeModal() {
+    state.modal = null;
+    modalBg.hidden = true;
+    fullDiagInstance = null;
+  }
+
+  main.querySelector("#fs-gps").addEventListener("click", () => openModal("diagram"));
+  main.querySelector("#fs-kb-btn").addEventListener("click", () => openModal("kneeboard"));
+  main.querySelector("#fs-log-btn").addEventListener("click", () => openModal("log"));
+  main.querySelector("#fs-modal-close").addEventListener("click", closeModal);
+  modalBg.addEventListener("click", (e) => { if (e.target === modalBg) closeModal(); });
+
+  // Frequency tuning
   function getFreqMeta(freq) {
     return Object.values(airport.freqs).find((f) => f.freq === freq);
   }
@@ -574,26 +630,22 @@ function startMission(meta) {
     state.activeFreq = freq;
     state.freqWarning = null;
     const fm = getFreqMeta(freq);
-    comActiveEl.innerHTML = `COM1 ${esc(freq)} <small>${esc(fm ? fm.short : "")}</small>`;
-    main.querySelectorAll(".rd-freq-btn").forEach((b) => {
+    main.querySelectorAll(".fs-freq").forEach((b) => {
       b.classList.toggle("on", b.dataset.freq === freq);
       b.classList.remove("need");
     });
     if (!quiet) {
       audio.playKeyDown();
-      showToast(`COM1 tuned to ${freq} (${fm ? fm.label : ""})`);
+      showToast(`COM1 ${freq} · ${fm ? fm.label : ""}`);
     }
     const step = currentStep();
     if (step && step.kind === "listen" && airport.freqs[step.freqKey]?.freq === freq && !state.lastAtc) {
       playBroadcast(step.broadcast);
     }
-    renderTask();
+    renderDock();
   }
-  main.querySelectorAll(".rd-freq-btn").forEach((b) => {
-    b.addEventListener("click", () => {
-      audio.unlock();
-      tuneFreq(b.dataset.freq);
-    });
+  main.querySelectorAll(".fs-freq").forEach((b) => {
+    b.addEventListener("click", () => { audio.unlock(); tuneFreq(b.dataset.freq); });
   });
 
   function currentStep() {
@@ -602,10 +654,6 @@ function startMission(meta) {
 
   function addLog(who, text, kind = "atc") {
     state.radioLog.unshift({ who, text, kind });
-    logCountEl.textContent = `${state.radioLog.length} call${state.radioLog.length === 1 ? "" : "s"}`;
-    logListEl.innerHTML = state.radioLog
-      .map((item) => `<div class="rd-logitem ${esc(item.kind)}"><span class="rd-logwho">${esc(item.who)}</span>${esc(item.text)}</div>`)
-      .join("");
   }
 
   function playBroadcast(msg, { alert = false } = {}) {
@@ -614,7 +662,7 @@ function startMission(meta) {
     state.atcAlert = alert;
     if (msg.setsAbbrev) state.abbrevAllowed = true;
     addLog(msg.speaker, msg.text, alert ? "warn" : "atc");
-    renderAtcBox();
+    renderAtcPill();
     return audio.speak({
       text: msg.tts || msg.text,
       role: msg.role || "ground",
@@ -624,33 +672,33 @@ function startMission(meta) {
     });
   }
 
-  function renderAtcBox() {
+  function renderAtcPill() {
     if (!state.lastAtc) {
-      atcBoxEl.hidden = true;
+      atcEl.hidden = true;
       return;
     }
-    atcBoxEl.hidden = false;
-    atcBoxEl.className = `rd-card rd-atc${state.atcAlert ? " alert" : ""}`;
-    atcBoxEl.innerHTML = `
-      <div class="rd-atc-head">
-        <span class="rd-atc-spk">● ${esc(state.lastAtc.speaker)}</span>
-        <div class="rd-atc-btns">
-          <button type="button" class="rd-mini-btn" id="rd-sayagain">Say again</button>
-          <button type="button" class="rd-mini-btn" id="rd-toggle-txt">${state.showTranscript ? "Hide text" : "Show text"}</button>
+    atcEl.hidden = false;
+    atcEl.className = `fs-atc${state.atcAlert ? " alert" : ""}`;
+    atcEl.innerHTML = `
+      <div class="fs-atc-head">
+        <span class="fs-atc-spk">● ${esc(state.lastAtc.speaker)}</span>
+        <div class="fs-atc-acts">
+          <button type="button" class="rd-mini-btn" id="fs-sayagain" title="Say again (R)">↻ Say again</button>
+          <button type="button" class="rd-mini-btn" id="fs-toggletxt">${state.showTranscript ? "Hide" : "Show"}</button>
         </div>
       </div>
       ${state.showTranscript
-        ? `<p class="rd-atc-text">"${esc(state.lastAtc.text)}"</p>`
-        : `<div class="rd-atc-hidden">Real-World ear training: transcript hidden. Tap <b>Say again</b> to replay or <b>Show text</b> to peek.</div>`
+        ? `<p class="fs-atc-txt">"${esc(state.lastAtc.text)}"</p>`
+        : `<div class="fs-atc-hid">Real-World ear training · tap <b>Show</b> to peek</div>`
       }
     `;
-    atcBoxEl.querySelector("#rd-sayagain").addEventListener("click", () => {
+    atcEl.querySelector("#fs-sayagain").addEventListener("click", () => {
       audio.unlock();
       playBroadcast(state.lastAtc, { alert: state.atcAlert });
     });
-    atcBoxEl.querySelector("#rd-toggle-txt").addEventListener("click", () => {
+    atcEl.querySelector("#fs-toggletxt").addEventListener("click", () => {
       state.showTranscript = !state.showTranscript;
-      renderAtcBox();
+      renderAtcPill();
     });
   }
 
@@ -658,8 +706,8 @@ function startMission(meta) {
     const step = currentStep();
     const showGuide = store.realism === "guided" && step && step.routeHint;
     scene3d.setRouteHint(showGuide ? step.routeHint : []);
-    fullDiag.setRouteHint(showGuide ? step.routeHint : []);
-    miniDiag.setRouteHint(showGuide ? step.routeHint : []);
+    miniGps.setRouteHint(showGuide ? step.routeHint : []);
+    if (fullDiagInstance) fullDiagInstance.setRouteHint(showGuide ? step.routeHint : []);
   }
 
   function enterStep(idx) {
@@ -672,9 +720,7 @@ function startMission(meta) {
     state.waitingForContinue = false;
     state.pendingAtcReply = null;
 
-    const pct = Math.round((idx / run.steps.length) * 100);
-    progFillEl.style.width = `${pct}%`;
-    progTxtEl.textContent = `Step ${Math.min(idx + 1, run.steps.length)} / ${run.steps.length}`;
+    stepPillEl.textContent = `${Math.min(idx + 1, run.steps.length)}/${run.steps.length}`;
 
     if (idx >= run.steps.length) {
       finishMission();
@@ -683,6 +729,7 @@ function startMission(meta) {
 
     const step = currentStep();
     updateRouteHint();
+    syncHud();
 
     if (step.kind === "listen" && step.broadcast) {
       const needFreq = airport.freqs[step.freqKey]?.freq;
@@ -691,7 +738,7 @@ function startMission(meta) {
       }
     }
 
-    renderTask();
+    renderDock();
   }
 
   function retryCurrentStep() {
@@ -701,11 +748,10 @@ function startMission(meta) {
     state.feedback = null;
     state.waitingForContinue = false;
     state.pendingAtcReply = null;
-    renderTask();
+    renderDock();
   }
 
   function proceedFromPassedStep() {
-    const step = currentStep();
     const reply = state.pendingAtcReply;
     state.pendingAtcReply = null;
     if (reply) {
@@ -723,10 +769,10 @@ function startMission(meta) {
     if (!expected || state.activeFreq === expected.freq) return true;
 
     audio.playAlert("warn");
-    state.freqWarning = `You're tuned to ${state.activeFreq}. Switch COM1 to ${expected.label} (${expected.freq}) first!`;
-    const btn = main.querySelector(`.rd-freq-btn[data-freq="${CSS.escape(expected.freq)}"]`);
+    state.freqWarning = `Tuned to ${state.activeFreq} — switch COM1 to ${expected.label} (${expected.freq})!`;
+    const btn = main.querySelector(`.fs-freq[data-freq="${CSS.escape(expected.freq)}"]`);
     if (btn) btn.classList.add("need");
-    renderTask();
+    renderDock();
     return false;
   }
 
@@ -734,7 +780,7 @@ function startMission(meta) {
     const step = currentStep();
     if (!step || (step.kind !== "transmit" && step.kind !== "readback")) return;
     if (!rawText || !rawText.trim()) {
-      showToast("Build or speak your call first.");
+      showToast("Speak or build your call first.");
       return;
     }
     if (!checkCorrectFreq(step)) return;
@@ -744,11 +790,11 @@ function startMission(meta) {
       state.feedback = {
         kind: "warn",
         title: "Stepped on transmission!",
-        body: "Another aircraft was still transmitting on 122.8. Wait for the squelch tail before keying your mic (AIM 4-2-2).",
+        body: "Wait for the squelch tail on 122.8 before keying your mic (AIM 4-2-2).",
         checklist: [],
         tips: [],
       };
-      renderTask();
+      renderDock();
       return;
     }
 
@@ -771,7 +817,7 @@ function startMission(meta) {
         checklist: [],
         tips: [],
       };
-      renderTask();
+      renderDock();
       if (state.lastAtc) playBroadcast(state.lastAtc);
       return;
     }
@@ -788,7 +834,7 @@ function startMission(meta) {
         checklist: res.checklist,
         tips: res.polishTips,
       };
-      renderTask();
+      renderDock();
       if (step.readbackChallenge) {
         playBroadcast(step.readbackChallenge, { alert: true });
       }
@@ -804,38 +850,34 @@ function startMission(meta) {
         checklist: res.checklist,
         tips: res.polishTips,
       };
-      renderTask();
+      renderDock();
       return;
     }
 
-    // Passed! Show exact checklist + BOTH "Continue" and "Retry call" so pilots can drill for 100%!
     const reply = step.atcReply || step.atcConfirm || null;
     state.feedback = {
       kind: res.perfect ? "ok" : "warn",
-      title: res.perfect ? "100% — Sharp radio call" : `Passed (${res.score}%) — room to polish`,
+      title: res.perfect ? "100% — Sharp call" : `Passed (${res.score}%) — polish available`,
       body: res.summary,
       checklist: res.checklist,
       tips: res.polishTips,
     };
     state.waitingForContinue = true;
 
-    // If perfect and ATC has a reply, play ATC reply right away (while STILL letting them click Retry if they want!)
     if (reply && res.perfect) {
       state.pendingAtcReply = null;
-      renderTask();
+      renderDock();
       setTimeout(() => {
         playBroadcast(reply).then(() => {
           const next = run.steps[state.stepIdx + 1];
-          // Auto-advance only on mandatory readback prompts when 100% nailed; otherwise keep Continue + Retry visible
           if (next && next.kind === "readback" && state.waitingForContinue) {
             enterStep(state.stepIdx + 1);
           }
         });
-      }, 280);
+      }, 260);
     } else {
-      // Defer ATC reply until they hit Continue, so they can freely Retry for 100% first!
       state.pendingAtcReply = reply;
-      renderTask();
+      renderDock();
     }
   }
 
@@ -854,43 +896,37 @@ function startMission(meta) {
       if (choice.lesson) state.tipsCollected.add(choice.lesson);
       state.feedback = {
         kind: "bad",
-        title: choice.incursion ? "RUNWAY / TRAFFIC SAFETY ALERT" : "Wrong taxiway",
-        body: choice.lesson || "Double-check your clearance and airport diagram before moving.",
+        title: choice.incursion ? "SAFETY / AIRSPACE ALERT" : "Wrong taxiway",
+        body: choice.lesson || "Check your clearance and GPS diagram before moving.",
         checklist: [],
         tips: [],
       };
-      renderTask();
-      if (choice.atcScold) {
-        playBroadcast(choice.atcScold, { alert: true });
-      }
+      renderDock();
+      if (choice.atcScold) playBroadcast(choice.atcScold, { alert: true });
       return;
     }
 
     state.moving = true;
     state.feedback = null;
-    renderTask();
+    renderDock();
 
     const step = currentStep();
-
-    // Occasional live multi-voice ambient traffic chatter while rolling/flying (in Real-World or Random Flights!)
     if (!step.arrivalAtc && (store.realism === "real" || meta.isRandom) && Math.random() < 0.55) {
       const fk = getFreqKeyByFreq(state.activeFreq);
       const chatter = fk ? pickAmbientChatter(airport.id, fk) : null;
       if (chatter) {
         setTimeout(() => {
-          if (state.moving && !audio.isTransmitting()) {
-            playBroadcast(chatter);
-          }
+          if (state.moving && !audio.isTransmitting()) playBroadcast(chatter);
         }, 550);
       }
     }
 
     scene3d.animateToNodes(choice.path, {
-      durationMs: choice.durationMs || 2800,
+      durationMs: choice.durationMs || 2600,
       onDone: () => {
         state.moving = false;
         state.nodeId = choice.path[choice.path.length - 1];
-        updateNodeHud();
+        syncHud();
         if (step.arrivalAtc) {
           playBroadcast(step.arrivalAtc).then(() => {
             if (activeCleanup) enterStep(state.stepIdx + 1);
@@ -904,74 +940,124 @@ function startMission(meta) {
 
   function getAssembledBuilderText(step) {
     if (!step.builder) return "";
-    return step.builder
-      .map((_, i) => state.selectedSlots[i])
-      .filter(Boolean)
-      .join(", ");
+    return step.builder.map((_, i) => state.selectedSlots[i]).filter(Boolean).join(", ");
   }
 
-  function renderTask() {
+  function renderDock() {
     const step = currentStep();
     if (!step) return;
-
-    const kindLabels = {
-      listen: "Listen · Copy Info",
-      transmit: "Radio Call · Transmit",
-      readback: "Mandatory Readback",
-      taxi: airport.nodes[state.nodeId]?.ground ? "Taxi · Surface Movement" : "Fly · Pattern Maneuver",
-    };
 
     const freqNeeded = step.freqKey ? airport.freqs[step.freqKey] : null;
     const wrongFreq = freqNeeded && state.activeFreq !== freqNeeded.freq;
 
-    let bodyHtml = "";
+    const kindTags = {
+      listen: "LISTEN",
+      transmit: "TRANSMIT",
+      readback: "MANDATORY READBACK",
+      taxi: airport.nodes[state.nodeId]?.ground ? "TAXI" : "FLY LEG",
+    };
 
-    if (state.freqWarning || wrongFreq) {
-      const msg =
-        state.freqWarning ||
-        `Tune COM1 to ${freqNeeded.label} (${freqNeeded.freq}) to continue.`;
-      bodyHtml += `
-        <div class="rd-fb warn">
-          <div><b>Wrong frequency:</b> ${esc(msg)}</div>
-          <div class="rd-action-row" style="margin-top:4px">
-            <button type="button" class="rd-mini-btn" id="rd-autotune">Tune ${esc(freqNeeded.freq)} now</button>
+    let html = "";
+
+    // 1. Compact Feedback Strip (if any)
+    if (state.feedback) {
+      const checksHtml = state.feedback.checklist && state.feedback.checklist.length
+        ? `<div class="rd-checks">${state.feedback.checklist.map((c) => `<span class="rd-chk ${c.ok ? "ok" : "miss"}">${c.ok ? "✓" : "✗"} ${esc(c.label)}</span>`).join("")}</div>`
+        : "";
+      html += `
+        <div class="fs-fb ${esc(state.feedback.kind)}">
+          <div><b>${esc(state.feedback.title)}</b> — ${esc(state.feedback.body)}</div>
+          ${checksHtml}
+          ${state.feedback.tips && state.feedback.tips.length
+            ? `<ul class="fs-fb-tips">${state.feedback.tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`
+            : ""}
+        </div>
+      `;
+    } else if (state.freqWarning || wrongFreq) {
+      html += `
+        <div class="fs-fb warn">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <span><b>Wrong frequency:</b> Switch COM1 to ${esc(freqNeeded.label)} (${esc(freqNeeded.freq)})</span>
+            <button type="button" class="rd-mini-btn" id="fs-autotune">Tune ${esc(freqNeeded.freq)}</button>
           </div>
         </div>
       `;
     }
 
-    if (state.feedback) {
-      const checksHtml = state.feedback.checklist && state.feedback.checklist.length
-        ? `<div class="rd-checks">${state.feedback.checklist.map((c) => `<span class="rd-chk ${c.ok ? "ok" : "miss"}">${c.ok ? "✓" : "✗"} ${esc(c.label)}</span>`).join("")}</div>`
-        : "";
-      bodyHtml += `
-        <div class="rd-fb ${esc(state.feedback.kind)}">
-          <div><b>${esc(state.feedback.title)}</b> — ${esc(state.feedback.body)}</div>
-          ${checksHtml}
-          ${state.feedback.tips && state.feedback.tips.length
-            ? `<ul>${state.feedback.tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`
-            : ""}
+    // 2. Tap-to-Build Glass Sheet (when in builder mode & actively transmitting)
+    const isComms = (step.kind === "transmit" || step.kind === "readback") && !state.waitingForContinue;
+    if (isComms && store.inputMode === "builder") {
+      const preview = getAssembledBuilderText(step);
+      html += `
+        <div class="fs-builder">
+          <div class="fs-builder-scroll">
+            ${(step.builder || []).map((slot, si) => {
+              const opts = shuffleWithSeed(slot.opts, `${meta.id}-${step.id}-${si}-${weather.atisCode}`);
+              return `
+                <div class="rd-slot">
+                  <span class="rd-slot-lab">${si + 1} · ${esc(slot.label)}</span>
+                  <div class="rd-slot-opts">
+                    ${opts.map((opt) => `
+                      <button type="button" class="rd-opt ${state.selectedSlots[si] === opt ? "on" : ""}" data-slot="${si}" data-val="${esc(opt)}">${esc(opt)}</button>
+                    `).join("")}
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+          <div class="fs-builder-foot">
+            <span class="fs-builder-prev ${preview ? "has" : ""}">${preview ? `"${esc(preview)}"` : "Tap chips above to assemble your call..."}</span>
+            <button type="button" class="rd-mini-btn" id="fs-clear-b">Clear</button>
+            <button type="button" class="btn pri" id="fs-tx-b" style="min-height:38px;padding:0 16px;font-size:14px" ${preview ? "" : "disabled"}>Transmit</button>
+          </div>
         </div>
       `;
     }
 
+    // 3. Inline Type Form (when in type mode)
+    if (isComms && store.inputMode === "type") {
+      html += `
+        <form class="fs-typeform" id="fs-type-form" autocomplete="off">
+          <input type="text" id="fs-type-in" value="${esc(state.voiceDraft)}" placeholder="Type your radio call..." aria-label="Type your radio call">
+          <button type="submit" class="btn pri">Transmit</button>
+        </form>
+      `;
+    }
+
+    // Live spoken draft bubble while using Voice PTT
+    if (isComms && store.inputMode === "ptt" && state.voiceDraft) {
+      html += `<div class="fs-draft" id="fs-draft">"${esc(state.voiceDraft)}"</div>`;
+    }
+
+    // 4. Compact 1-2 line Situational Cue
+    html += `
+      <div class="fs-cue">
+        <div class="fs-cue-top">
+          <span class="fs-cue-tag">${esc(kindTags[step.kind] || "ACTION")}${freqNeeded ? ` · ${esc(freqNeeded.short)} ${esc(freqNeeded.freq)}` : ""}</span>
+          ${step.hint && isComms ? `<button type="button" class="rd-mini-btn" id="fs-hint-btn">${state.showHint ? "Hide example" : "Example"}</button>` : ""}
+        </div>
+        <p class="fs-cue-txt">${esc(step.prompt)}</p>
+        ${state.showHint && step.hint ? `<div class="fs-hint">"${esc(step.hint)}"</div>` : ""}
+      </div>
+    `;
+
+    // 5. ALWAYS-VISIBLE Bottom Control Row
     if (step.kind === "listen") {
-      bodyHtml += `
-        ${step.coaching ? `<div class="rd-hintbox">${esc(step.coaching)}</div>` : ""}
-        <div class="rd-action-row">
-          <button type="button" class="btn pri arrow" id="rd-listen-next">${esc(step.nextLabel || "Continue")}</button>
-          <button type="button" class="btn" id="rd-listen-replay">Replay broadcast</button>
+      html += `
+        <div class="fs-controls">
+          <button type="button" class="fs-sidebtn" id="fs-listen-replay">↻ Replay</button>
+          <button type="button" class="fs-sidebtn pri" id="fs-listen-next">${esc(step.nextLabel || "Continue →")}</button>
         </div>
       `;
     } else if (step.kind === "taxi") {
       if (state.moving) {
-        bodyHtml += `<div class="rd-hintbox"><b>Aircraft moving...</b> Watch the signs, hold-short markings, lights, and traffic.</div>`;
+        html += `<div class="fs-controls"><div class="fs-sidebtn" style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--acc)">Aircraft moving — watch signs, lights &amp; traffic...</div></div>`;
       } else {
         const shuffledChoices = shuffleWithSeed(step.choices, `${meta.id}-${step.id}-${weather.atisCode}`);
-        bodyHtml += `
-          <div class="rd-taxi-list">
+        html += `
+          <div class="fs-taxi-grid">
             ${shuffledChoices.map((ch, i) => `
-              <button type="button" class="rd-taxi-btn" data-taxi-idx="${i}">
+              <button type="button" class="fs-taxi-btn" data-taxi-idx="${i}">
                 <strong>${esc(ch.label)}</strong>
                 <span>${esc(ch.detail || "")}</span>
               </button>
@@ -979,96 +1065,47 @@ function startMission(meta) {
           </div>
         `;
       }
-    } else if (step.kind === "transmit" || step.kind === "readback") {
-      if (state.waitingForContinue) {
-        bodyHtml += `
-          <div class="rd-action-row">
-            <button type="button" class="btn pri arrow" id="rd-step-next">Continue</button>
-            <button type="button" class="btn" id="rd-step-retry">Retry call</button>
-          </div>
-        `;
-      } else {
-        const preview = getAssembledBuilderText(step);
-        bodyHtml += `
-          <div class="rd-modebar">
-            <div class="rd-inseg" role="group" aria-label="Transmission input mode">
-              <button type="button" class="${store.inputMode === "builder" ? "on" : ""}" data-inmode="builder">Tap-to-Build</button>
-              <button type="button" class="${store.inputMode === "voice" ? "on" : ""}" data-inmode="voice">Voice PTT</button>
-            </div>
-            ${step.hint ? `<button type="button" class="rd-mini-btn" id="rd-hint-btn">${state.showHint ? "Hide example" : "Example call"}</button>` : ""}
-          </div>
-          ${state.showHint && step.hint ? `<div class="rd-hintbox"><b>Example:</b> "${esc(step.hint)}"</div>` : ""}
-        `;
-
-        if (store.inputMode === "builder") {
-          bodyHtml += `
-            <div class="rd-slots">
-              ${(step.builder || []).map((slot, si) => {
-                const opts = shuffleWithSeed(slot.opts, `${meta.id}-${step.id}-${si}-${weather.atisCode}`);
-                return `
-                  <div class="rd-slot">
-                    <span class="rd-slot-lab">${si + 1} · ${esc(slot.label)}</span>
-                    <div class="rd-slot-opts">
-                      ${opts.map((opt) => `
-                        <button type="button" class="rd-opt ${state.selectedSlots[si] === opt ? "on" : ""}" data-slot="${si}" data-val="${esc(opt)}">${esc(opt)}</button>
-                      `).join("")}
-                    </div>
-                  </div>
-                `;
-              }).join("")}
-            </div>
-            <div class="rd-preview ${preview ? "" : "empty"}" id="rd-preview">
-              ${preview ? `"${esc(preview)}"` : "Tap one phrase from each row above to build your radio call..."}
-            </div>
-            <div class="rd-action-row">
-              <button type="button" class="btn pri" id="rd-tx-builder" ${preview ? "" : "disabled"}>Transmit call</button>
-              <button type="button" class="btn ghost" id="rd-clear-builder">Clear</button>
-            </div>
-          `;
-        } else {
-          bodyHtml += `
-            <div class="rd-ptt-wrap">
-              <button type="button" class="rd-ptt-btn ${state.pttLive ? "live" : ""}" id="rd-ptt-btn" ${recognizer.supported ? "" : "disabled"}>
-                <span class="rd-ptt-dot"></span>
-                <span>${
-                  !recognizer.supported
-                    ? "Voice mic not supported in this browser — type below or use Tap-to-Build"
-                    : state.pttLive
-                      ? "Transmitting... Release when done"
-                      : "Hold to Talk (or hold Space)"
-                }</span>
-              </button>
-              <div class="rd-preview ${state.voiceDraft ? "" : "empty"}" id="rd-voice-preview">
-                ${state.voiceDraft ? `"${esc(state.voiceDraft)}"` : "Hold the button and speak your call naturally — or type it below."}
-              </div>
-              <form class="rd-typebox" id="rd-type-form" autocomplete="off">
-                <input type="text" id="rd-type-in" value="${esc(state.voiceDraft)}" placeholder="Or type what you'd say on the radio..." aria-label="Type your radio call">
-                <button type="submit" class="btn pri">Transmit</button>
-              </form>
-            </div>
-          `;
-        }
-      }
+    } else if (state.waitingForContinue) {
+      html += `
+        <div class="fs-controls">
+          <button type="button" class="fs-sidebtn" id="fs-retry-btn">↻ Retry call</button>
+          <button type="button" class="fs-sidebtn pri" id="fs-continue-btn">Continue →</button>
+        </div>
+      `;
+    } else {
+      // Active Radio Call — Hold-to-Talk ALWAYS right at thumb level + instant Build/Type switches!
+      html += `
+        <div class="fs-controls">
+          <button type="button" class="fs-ptt ${state.pttLive ? "live" : ""}" id="fs-ptt-btn" ${recognizer.supported ? "" : "disabled"}>
+            <span class="rd-ptt-dot"></span>
+            <span>${
+              !recognizer.supported
+                ? "Mic unavailable — use Build or Type"
+                : state.pttLive
+                  ? "Transmitting... Release"
+                  : "Hold to Talk"
+            }</span>
+          </button>
+          <button type="button" class="fs-sidebtn ${store.inputMode === "builder" ? "on" : ""}" data-inmode="builder">Build</button>
+          <button type="button" class="fs-sidebtn ${store.inputMode === "type" ? "on" : ""}" data-inmode="type">Type</button>
+        </div>
+      `;
     }
 
-    taskBoxEl.innerHTML = `
-      <div class="rd-prompt-lbl">
-        <span>${esc(kindLabels[step.kind] || "Action")}</span>
-        ${freqNeeded ? `<span class="acc">${esc(freqNeeded.short)} ${esc(freqNeeded.freq)}</span>` : ""}
-      </div>
-      <p class="rd-prompt-txt">${esc(step.prompt)}</p>
-      ${bodyHtml}
-    `;
+    dockEl.innerHTML = html;
 
-    const autoBtn = taskBoxEl.querySelector("#rd-autotune");
+    // Bind dock listeners
+    const autoBtn = dockEl.querySelector("#fs-autotune");
     if (autoBtn && freqNeeded) {
-      autoBtn.addEventListener("click", () => {
-        audio.unlock();
-        tuneFreq(freqNeeded.freq);
-      });
+      autoBtn.addEventListener("click", () => { audio.unlock(); tuneFreq(freqNeeded.freq); });
     }
 
-    const listenNext = taskBoxEl.querySelector("#rd-listen-next");
+    const hintBtn = dockEl.querySelector("#fs-hint-btn");
+    if (hintBtn) {
+      hintBtn.addEventListener("click", () => { state.showHint = !state.showHint; renderDock(); });
+    }
+
+    const listenNext = dockEl.querySelector("#fs-listen-next");
     if (listenNext) {
       listenNext.addEventListener("click", () => {
         audio.unlock();
@@ -1077,108 +1114,97 @@ function startMission(meta) {
         enterStep(state.stepIdx + 1);
       });
     }
-    const listenReplay = taskBoxEl.querySelector("#rd-listen-replay");
+    const listenReplay = dockEl.querySelector("#fs-listen-replay");
     if (listenReplay && step.broadcast) {
-      listenReplay.addEventListener("click", () => {
-        audio.unlock();
-        playBroadcast(step.broadcast);
-      });
+      listenReplay.addEventListener("click", () => { audio.unlock(); playBroadcast(step.broadcast); });
     }
 
-    const stepNext = taskBoxEl.querySelector("#rd-step-next");
-    if (stepNext) {
-      stepNext.addEventListener("click", () => {
-        audio.unlock();
-        proceedFromPassedStep();
-      });
-    }
-    const stepRetry = taskBoxEl.querySelector("#rd-step-retry");
-    if (stepRetry) {
-      stepRetry.addEventListener("click", () => {
-        audio.unlock();
-        retryCurrentStep();
-      });
-    }
+    const retryBtn = dockEl.querySelector("#fs-retry-btn");
+    if (retryBtn) retryBtn.addEventListener("click", () => { audio.unlock(); retryCurrentStep(); });
+    const contBtn = dockEl.querySelector("#fs-continue-btn");
+    if (contBtn) contBtn.addEventListener("click", () => { audio.unlock(); proceedFromPassedStep(); });
 
     if (step.kind === "taxi" && !state.moving) {
       const shuffledChoices = shuffleWithSeed(step.choices, `${meta.id}-${step.id}-${weather.atisCode}`);
-      taskBoxEl.querySelectorAll("[data-taxi-idx]").forEach((btn) => {
+      dockEl.querySelectorAll("[data-taxi-idx]").forEach((btn) => {
         btn.addEventListener("click", () => handleTaxiChoice(shuffledChoices[+btn.dataset.taxiIdx]));
       });
     }
 
-    taskBoxEl.querySelectorAll("[data-inmode]").forEach((b) => {
+    dockEl.querySelectorAll("[data-inmode]").forEach((b) => {
       b.addEventListener("click", () => {
-        store.inputMode = b.dataset.inmode;
+        const want = b.dataset.inmode;
+        store.inputMode = store.inputMode === want ? (recognizer.supported ? "ptt" : "builder") : want;
         saveStore(store);
-        renderTask();
+        renderDock();
+        if (store.inputMode === "type") {
+          setTimeout(() => dockEl.querySelector("#fs-type-in")?.focus(), 20);
+        }
       });
     });
-    const hintBtn = taskBoxEl.querySelector("#rd-hint-btn");
-    if (hintBtn) {
-      hintBtn.addEventListener("click", () => {
-        state.showHint = !state.showHint;
-        renderTask();
-      });
-    }
 
-    taskBoxEl.querySelectorAll("[data-slot]").forEach((btn) => {
+    dockEl.querySelectorAll("[data-slot]").forEach((btn) => {
       btn.addEventListener("click", () => {
         audio.unlock();
         const si = +btn.dataset.slot;
         const val = btn.dataset.val;
         state.selectedSlots[si] = state.selectedSlots[si] === val ? "" : val;
-        renderTask();
+        renderDock();
       });
     });
-    const txBuilder = taskBoxEl.querySelector("#rd-tx-builder");
-    if (txBuilder) {
-      txBuilder.addEventListener("click", () => {
+    const txB = dockEl.querySelector("#fs-tx-b");
+    if (txB) txB.addEventListener("click", () => { audio.unlock(); handlePilotTransmission(getAssembledBuilderText(step)); });
+    const clrB = dockEl.querySelector("#fs-clear-b");
+    if (clrB) clrB.addEventListener("click", () => { state.selectedSlots = {}; renderDock(); });
+
+    const typeForm = dockEl.querySelector("#fs-type-form");
+    if (typeForm) {
+      typeForm.addEventListener("submit", (e) => {
+        e.preventDefault();
         audio.unlock();
-        handlePilotTransmission(getAssembledBuilderText(step));
-      });
-    }
-    const clearBuilder = taskBoxEl.querySelector("#rd-clear-builder");
-    if (clearBuilder) {
-      clearBuilder.addEventListener("click", () => {
-        state.selectedSlots = {};
-        renderTask();
+        const val = dockEl.querySelector("#fs-type-in").value.trim();
+        state.voiceDraft = val;
+        handlePilotTransmission(val);
       });
     }
 
-    const pttBtn = taskBoxEl.querySelector("#rd-ptt-btn");
+    const pttBtn = dockEl.querySelector("#fs-ptt-btn");
     if (pttBtn && recognizer.supported) {
       const beginPtt = (e) => {
         e.preventDefault();
         if (state.pttLive) return;
         audio.unlock();
         if (!checkCorrectFreq(step)) return;
+        if (store.inputMode !== "ptt") {
+          store.inputMode = "ptt";
+          saveStore(store);
+        }
         state.pttLive = true;
         state.voiceDraft = "";
         ledEl.className = "rd-com-led tx";
         audio.playKeyDown();
         pttBtn.classList.add("live");
-        pttBtn.querySelector("span:last-child").textContent = "Transmitting... Release when done";
+        pttBtn.querySelector("span:last-child").textContent = "Transmitting... Release";
         recognizer.start({
           onInterim: (txt) => {
             state.voiceDraft = txt;
-            const prev = taskBoxEl.querySelector("#rd-voice-preview");
-            const inp = taskBoxEl.querySelector("#rd-type-in");
-            if (prev) {
-              prev.textContent = txt ? `"${txt}"` : "Listening...";
-              prev.classList.remove("empty");
+            let d = dockEl.querySelector("#fs-draft");
+            if (!d && txt) {
+              d = document.createElement("div");
+              d.id = "fs-draft";
+              d.className = "fs-draft";
+              dockEl.insertBefore(d, dockEl.querySelector(".fs-cue"));
             }
-            if (inp) inp.value = txt;
+            if (d) d.textContent = txt ? `"${txt}"` : "Listening...";
           },
           onError: (err) => {
             state.pttLive = false;
             ledEl.className = "rd-com-led";
-            showToast(err === "not-allowed" ? "Mic permission denied — use Tap-to-Build or type below." : "Didn't catch audio — try again or type below.");
-            renderTask();
+            showToast(err === "not-allowed" ? "Mic blocked — tap Build or Type." : "Didn't catch audio — try again.");
+            renderDock();
           },
         });
       };
-
       const endPtt = (e) => {
         if (e) e.preventDefault();
         if (!state.pttLive) return;
@@ -1187,44 +1213,32 @@ function startMission(meta) {
         recognizer.stop();
         audio.playSquelchTail(0.11);
         setTimeout(() => {
-          if (state.voiceDraft.trim()) {
-            handlePilotTransmission(state.voiceDraft.trim());
-          } else {
-            renderTask();
-          }
+          if (state.voiceDraft.trim()) handlePilotTransmission(state.voiceDraft.trim());
+          else renderDock();
         }, 280);
       };
-
       pttBtn.addEventListener("pointerdown", beginPtt);
       pttBtn.addEventListener("pointerup", endPtt);
       pttBtn.addEventListener("pointercancel", endPtt);
-      pttBtn.addEventListener("pointerleave", (e) => {
-        if (state.pttLive && e.buttons === 0) endPtt(e);
-      });
-    }
-
-    const typeForm = taskBoxEl.querySelector("#rd-type-form");
-    if (typeForm) {
-      typeForm.addEventListener("submit", (e) => {
-        e.preventDefault();
-        audio.unlock();
-        const val = taskBoxEl.querySelector("#rd-type-in").value.trim();
-        state.voiceDraft = val;
-        handlePilotTransmission(val);
-      });
+      pttBtn.addEventListener("pointerleave", (e) => { if (state.pttLive && e.buttons === 0) endPtt(e); });
     }
   }
 
+  // Desktop keyboard shortcuts
   const onKeyDown = (e) => {
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if (e.code === "Escape" && state.modal) { closeModal(); return; }
     if (e.code === "KeyR" && state.lastAtc) {
       e.preventDefault();
       playBroadcast(state.lastAtc, { alert: state.atcAlert });
     } else if (e.code === "KeyM") {
       e.preventDefault();
-      setView(state.viewMode === "diagram" ? "chase" : "diagram");
-    } else if (e.code === "Space" && store.inputMode === "voice" && !e.repeat) {
-      const ptt = taskBoxEl.querySelector("#rd-ptt-btn");
+      state.modal === "diagram" ? closeModal() : openModal("diagram");
+    } else if (e.code === "KeyC") {
+      e.preventDefault();
+      camBtn.click();
+    } else if (e.code === "Space" && !e.repeat) {
+      const ptt = dockEl.querySelector("#fs-ptt-btn");
       if (ptt && !ptt.disabled) {
         e.preventDefault();
         ptt.dispatchEvent(new PointerEvent("pointerdown"));
@@ -1233,7 +1247,7 @@ function startMission(meta) {
   };
   const onKeyUp = (e) => {
     if (e.code === "Space" && state.pttLive) {
-      const ptt = taskBoxEl.querySelector("#rd-ptt-btn");
+      const ptt = dockEl.querySelector("#fs-ptt-btn");
       if (ptt) {
         e.preventDefault();
         ptt.dispatchEvent(new PointerEvent("pointerup"));
@@ -1252,6 +1266,7 @@ function startMission(meta) {
 
   function finishMission() {
     clearActive();
+    hubBtn.hidden = false;
     audio.playAlert("ok");
 
     const avgScore = state.scores.length

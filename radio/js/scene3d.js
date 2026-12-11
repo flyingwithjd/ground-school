@@ -5,7 +5,7 @@
 // and full FAA nav/beacon/strobe lighting on your wireframe Cessna 172S.
 
 import * as THREE from "three";
-import { buildPlane } from "../../js/viz/c172-model.js?v=92b6a62952";
+import { buildPlane } from "../../js/viz/c172-model.js?v=fc90544045";
 
 const BG = 0x0a0a0b;
 const INK = 0xf2f1ec;
@@ -222,21 +222,56 @@ function buildAirportGeometry(airport, glows) {
     );
   }
 
-  // Distant twilight horizon lights / starfield ring (prevents flat black void on inbound approaches)
+  // Distant twilight horizon dome + faint low-poly ridge silhouette + subtle star/city lights
+  const ridgePts = [];
+  for (let i = 0; i <= 120; i++) {
+    const a = (i / 120) * Math.PI * 2;
+    const r = 740;
+    const h = 14 + Math.sin(a * 5) * 9 + Math.cos(a * 11 + 1.2) * 6 + Math.sin(a * 19) * 3.5;
+    ridgePts.push(new THREE.Vector3(Math.cos(a) * r, Math.max(2, h), Math.sin(a) * r));
+  }
+  root.add(
+    new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(ridgePts),
+      new THREE.LineBasicMaterial({ color: 0x2a3548, transparent: true, opacity: 0.55 })
+    )
+  );
+
+  // Subtle twilight horizon band behind the ridge
+  const skyBand = new THREE.Mesh(
+    new THREE.CylinderGeometry(760, 760, 140, 48, 1, true),
+    new THREE.MeshBasicMaterial({
+      map: makeCanvasTexture(64, 128, (ctx, w, h) => {
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, "rgba(10,10,11,0)");
+        g.addColorStop(0.55, "rgba(18,30,52,0.38)");
+        g.addColorStop(0.88, "rgba(30,50,86,0.5)");
+        g.addColorStop(1, "rgba(10,10,11,0.95)");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+      }),
+      side: THREE.BackSide,
+      transparent: true,
+      depthWrite: false,
+    })
+  );
+  skyBand.position.y = 58;
+  root.add(skyBand);
+
   const starPos = [];
   const starCol = [];
   for (let i = 0; i < 180; i++) {
     const a = (i / 180) * Math.PI * 2 + (i % 7) * 0.015;
     const dist = 560 + (i % 13) * 28;
     const isSky = i % 3 === 0;
-    const y = isSky ? 35 + (i % 19) * 14 : 1.5 + (i % 4) * 1.4;
+    const y = isSky ? 42 + (i % 19) * 14 : 1.5 + (i % 4) * 1.4;
     starPos.push(Math.cos(a) * dist, y, Math.sin(a) * dist);
     if (isSky) {
       starCol.push(0.75, 0.82, 0.96);
     } else if (i % 5 === 0) {
-      starCol.push(0.95, 0.72, 0.35); // distant warm amber city lights
+      starCol.push(0.95, 0.72, 0.35);
     } else {
-      starCol.push(0.45, 0.62, 0.92); // subtle cool horizon lights
+      starCol.push(0.45, 0.62, 0.92);
     }
   }
   const starGeo = new THREE.BufferGeometry();
@@ -245,7 +280,7 @@ function buildAirportGeometry(airport, glows) {
   root.add(
     new THREE.Points(
       starGeo,
-      new THREE.PointsMaterial({ size: 2.8, vertexColors: true, transparent: true, opacity: 0.55, sizeAttenuation: true })
+      new THREE.PointsMaterial({ size: 2.5, vertexColors: true, transparent: true, opacity: 0.5, sizeAttenuation: true })
     )
   );
 
@@ -605,32 +640,16 @@ function buildAirportGeometry(airport, glows) {
     }
   }
 
-  // 3D Sky Traffic Pattern Corridor (visible when airborne or in Overhead mode!)
+  // Subtle ghost traffic pattern reference (faint white hairline — never competes with the single blue active leg!)
   const patternGroup = new THREE.Group();
   if (airport.patternLoop && airport.patternLoop.length >= 2) {
     const pts = airport.patternLoop.map((p) => new THREE.Vector3(p.x, p.y, p.z));
-    const curve = new THREE.CatmullRomCurve3(pts, false, "catmullrom", 0.12);
-    const tubeGeo = new THREE.TubeGeometry(curve, 96, 0.42, 6, false);
-    const tube = new THREE.Mesh(
-      tubeGeo,
-      new THREE.MeshBasicMaterial({ color: ACC, transparent: true, opacity: 0.32, depthWrite: false })
+    const lineGeo = new THREE.BufferGeometry().setFromPoints(pts);
+    const patLine = new THREE.Line(
+      lineGeo,
+      new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.14 })
     );
-    patternGroup.add(tube);
-
-    // Subtle vertical altitude reference posts at pattern corners
-    for (let i = 1; i < pts.length - 1; i++) {
-      const p = pts[i];
-      const postGeo = new THREE.BufferGeometry().setFromPoints([
-        new THREE.Vector3(p.x, 0.2, p.z),
-        new THREE.Vector3(p.x, p.y, p.z),
-      ]);
-      patternGroup.add(
-        new THREE.Line(
-          postGeo,
-          new THREE.LineBasicMaterial({ color: ACC, transparent: true, opacity: 0.18 })
-        )
-      );
-    }
+    patternGroup.add(patLine);
   }
   patternGroup.visible = false;
   root.add(patternGroup);
@@ -654,9 +673,9 @@ export function createAirportScene(container, airport, weather = null) {
   renderer.debug.checkShaderErrors = false;
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(BG, 0.00088);
+  scene.fog = new THREE.FogExp2(BG, 0.00072);
 
-  const camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.5, 1800);
+  const camera = new THREE.PerspectiveCamera(46, 16 / 9, 0.5, 1900);
 
   const glows = {
     white: makeGlowTexture("242,241,236"),
@@ -675,9 +694,9 @@ export function createAirportScene(container, airport, weather = null) {
     ws.rotation.y = hdgToRotY(windBlowTo);
   });
 
-  // Player's wireframe Cessna 172S + authentic FAA nav/beacon/strobe lights!
+  // Player's wireframe Cessna 172S + crisp realistic FAA nav/beacon/strobe lights!
   const planeData = buildPlane(THREE);
-  const inkMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.86 });
+  const inkMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.9 });
   const accMat = new THREE.LineBasicMaterial({ color: ACC, transparent: true, opacity: 0.95 });
   const INKLESS = new Set(["fuel", "propDim", "engine"]);
 
@@ -696,7 +715,7 @@ export function createAirportScene(container, airport, weather = null) {
   planeData.root.scale.setScalar(0.24);
   planeWrap.add(planeData.root);
 
-  const addPlaneLight = (tex, x, y, z, size = 2.6, op = 0.92) => {
+  const addPlaneLight = (tex, x, y, z, size = 1.4, op = 0.88) => {
     const sp = new THREE.Sprite(
       new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false })
     );
@@ -705,13 +724,13 @@ export function createAirportScene(container, airport, weather = null) {
     planeWrap.add(sp);
     return sp;
   };
-  // Scaled C172S coords (0.24x feet: wingtips z=±4.35, y=1.65; tail fin top x=-4.4, y=2.15)
-  addPlaneLight(glows.red, 0.1, 1.65, -4.35, 2.4, 0.95);      // Left wingtip RED nav light
-  addPlaneLight(glows.green, 0.1, 1.65, 4.35, 2.4, 0.95);     // Right wingtip GREEN nav light
-  addPlaneLight(glows.white, -4.55, 1.25, 0, 1.8, 0.8);       // Tail WHITE nav light
-  const tailBeacon = addPlaneLight(glows.red, -4.25, 2.2, 0, 3.4, 0.95);
-  const strobeL = addPlaneLight(glows.white, -0.05, 1.65, -4.42, 4.2, 0.95);
-  const strobeR = addPlaneLight(glows.white, -0.05, 1.65, 4.42, 4.2, 0.95);
+  // Crisp pinpoint aviation LEDs (never oversized blobs!)
+  addPlaneLight(glows.red, 0.1, 1.65, -4.35, 1.35, 0.92);     // Left wingtip RED nav
+  addPlaneLight(glows.green, 0.1, 1.65, 4.35, 1.35, 0.92);    // Right wingtip GREEN nav
+  addPlaneLight(glows.white, -4.55, 1.25, 0, 1.05, 0.72);     // Tail WHITE nav
+  const tailBeacon = addPlaneLight(glows.red, -4.25, 2.2, 0, 1.75, 0.9);
+  const strobeL = addPlaneLight(glows.white, -0.05, 1.65, -4.42, 2.05, 0.9);
+  const strobeR = addPlaneLight(glows.white, -0.05, 1.65, 4.42, 2.05, 0.9);
 
   // Warm-blue taxi/landing light beam cone ahead of the nose
   const beamGeo = new THREE.ConeGeometry(4.8, 22, 12, 1, true);
