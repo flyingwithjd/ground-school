@@ -186,7 +186,9 @@ function buildKBOI() {
       twy_b_m:    N(225,  -96,  0, 180, { area: "Taxiway B at Mike", ground: true }),
       hs_28r:     N(225,  -72,  0, 180, { area: "Hold Short Runway 28R at Mike", ground: true, holdShort: "28R" }),
       rwy_28r_lu: N(225,  -42,  0, 270, { area: "Runway 28R — Lined Up", ground: true, onRunway: "28R" }),
+      rwy_28r_td: N(145,  -42,  0, 270, { area: "Runway 28R Touchdown Zone", ground: true, onRunway: "28R" }),
       rwy_28r_md: N(20,   -42,  0, 270, { area: "Runway 28R Rollout", ground: true, onRunway: "28R" }),
+      rwy_28r_rot: N(-45, -42,  0, 270, { area: "Runway 28R Touch-and-Go Liftoff", ground: true, onRunway: "28R" }),
       rwy_28r_ex: N(-115, -42,  0, 0,   { area: "Exiting Runway 28R at Foxtrot", ground: true, onRunway: "28R" }),
       clear_f:    N(-115, -76,  0, 0,   { area: "Clear of Runway 28R on Foxtrot", ground: true }),
       // Extra traffic rollout/exit nodes (for authentic animated traffic!)
@@ -194,15 +196,15 @@ function buildKBOI() {
       clear_c_s:  N(5,    -12,  0, 180, { area: "Clear of Runway 28R on Charlie", ground: true }),
       clear_f_s:  N(-115, -10,  0, 180, { area: "Clear of Runway 28R on Foxtrot (South)", ground: true }),
       // Airborne nodes (Right traffic 28R is north of 28R)
-      upwind_28r: N(-270, -42,  42,  270, { altFt: 3450, distNm: 1.4, area: "Upwind — Runway 28R", ground: false }),
+      upwind_28r: N(-270, -42,  44,  285, { altFt: 3500, distNm: 1.4, area: "Upwind — Runway 28R", ground: false }),
       upwind_28l: N(-250, 78,   44,  270, { altFt: 3500, distNm: 1.4, area: "Upwind — Runway 28L", ground: false }),
       dep_west:   N(-620, -42,  92,  270, { altFt: 4500, distNm: 6.2, area: "Departing Westbound (toward KEUL)", ground: false }),
-      crosswind:  N(-245, -210, 64,  0,   { altFt: 3870, distNm: 1.8, area: "Right Crosswind — Runway 28R", ground: false }),
+      crosswind:  N(-245, -210, 64,  15,  { altFt: 3870, distNm: 1.8, area: "Right Crosswind — Runway 28R", ground: false }),
       inbound_e:  N(900,  -220, 128, 256, { altFt: 5500, distNm: 10.0, area: "10 Miles East — Inbound Boise", ground: false }),
       dw_entry:   N(230,  -240, 68,  270, { altFt: 3870, distNm: 2.2, area: "Entering Right Downwind — Rwy 28R", ground: false }),
       dw_mid:     N(0,    -210, 64,  90,  { altFt: 3870, distNm: 1.1, area: "Midfield Right Downwind — Rwy 28R", ground: false }),
-      dw_ext:     N(290,  -210, 64,  90,  { altFt: 3870, distNm: 1.9, area: "Extended Right Downwind — Rwy 28R", ground: false }),
-      base_28r:   N(320,  -126, 42,  180, { altFt: 3550, distNm: 1.7, area: "Right Base — Runway 28R", ground: false }),
+      dw_ext:     N(290,  -210, 60,  125, { altFt: 3870, distNm: 1.9, area: "Turning Right Base — Runway 28R", ground: false }),
+      base_28r:   N(320,  -95,  36,  218, { altFt: 3520, distNm: 1.6, area: "Turning Final — Runway 28R", ground: false }),
       final_28r:  N(315,  -42,  22,  270, { altFt: 3250, distNm: 1.4, area: "Final — Runway 28R", ground: false }),
       final_2mi:  N(435,  -42,  36,  270, { altFt: 3480, distNm: 2.2, area: "2-Mile Final — Runway 28R", ground: false }),
       short_fin:  N(255,  -42,  10,  270, { altFt: 3050, distNm: 0.6, area: "Short Final — Runway 28R", ground: false }),
@@ -282,15 +284,15 @@ function buildKEUL() {
       { type: "segcircle", ...R.pt(25, 62) },
       { type: "windsock", ...R.pt(25, 62) },
     ],
-    // 3D glowing blue RIGHT Traffic Pattern corridor for Runway 30 (Northeast side of Runway 12/30!)
+    // 3D glowing blue RIGHT Traffic Pattern corridor for Runway 30 (Northeast side of Runway 12/30 — FAA Chart Supplement: RWY 30 RGT TFC, helicopters SW)
     patternLoop: [
       { ...R.pt(195, 0),    y: 8 },
-      { ...R.pt(-230, 0),   y: 42 },
+      { ...R.pt(-230, 0),   y: 44 },
       { ...R.pt(-205, -165), y: 62 },
       { ...R.pt(15, -165),  y: 62 },
-      { ...R.pt(255, -165), y: 62 },
-      { ...R.pt(275, -82),  y: 42 },
-      { ...R.pt(275, 0),    y: 22 },
+      { ...R.pt(260, -165), y: 58 },
+      { ...R.pt(290, -64),  y: 34 },
+      { ...R.pt(285, 0),    y: 22 },
       { ...R.pt(195, 0),    y: 8 },
     ],
     nodes: {
@@ -303,7 +305,9 @@ function buildKEUL() {
       twy_a_e:       N(195, -56,  0, 180, { area: "Taxiway A (Approach End 30)", ground: true }),
       hs_30:         N(195, -28,  0, 180, { area: "Hold Short Runway 30 on Alpha", ground: true, holdShort: "30" }),
       rwy_30_lu:     N(195, 0,    0, 270, { area: "Runway 30 — Taking the Runway", ground: true, onRunway: "30" }),
+      rwy_30_td:     N(135, 0,    0, 270, { area: "Runway 30 Touchdown Zone", ground: true, onRunway: "30" }),
       rwy_30_mid:    N(15,  0,    0, 270, { area: "Runway 30 Rollout", ground: true, onRunway: "30" }),
+      rwy_30_rot:    N(-45, 0,    0, 270, { area: "Runway 30 Touch-and-Go Liftoff", ground: true, onRunway: "30" }),
       rwy_30_ex:     N(-35, 0,    0, 0,   { area: "Exiting Runway 30 at Midfield", ground: true, onRunway: "30" }),
       clear_mid:     N(-35, -34,  0, 0,   { area: "Clear of Runway 30 on Alpha", ground: true }),
       // Extra traffic rollout/clear nodes
@@ -311,8 +315,8 @@ function buildKEUL() {
       clear_a3:      N(85,  -38,  0, 0,   { area: "Clear of Runway 30 on Alpha", ground: true }),
       clear_ramp:    N(-75, -80,  0, 0,   { area: "Taxiing to Silverhawk Ramp", ground: true }),
       // Airborne nodes (Right traffic 30 is Northeast = -v in local frame!)
-      upwind_30:     N(-230, 0,    42,  270, { altFt: 3050, distNm: 1.1, area: "Upwind — Runway 30", ground: false }),
-      cross_30:      N(-205, -165, 62,  0,   { altFt: 3430, distNm: 1.4, area: "Right Crosswind — Runway 30", ground: false }),
+      upwind_30:     N(-230, 0,    44,  285, { altFt: 3080, distNm: 1.1, area: "Upwind — Turning Right Crosswind 30", ground: false }),
+      cross_30:      N(-205, -165, 62,  15,  { altFt: 3430, distNm: 1.4, area: "Right Crosswind — Runway 30", ground: false }),
       dep_ne:        N(-420, -420, 92,  315, { altFt: 4200, distNm: 6.2, area: "Departing Pattern Northbound", ground: false }),
       // 10 miles NE (right-traffic entry side for Rwy 30!)
       inbound_ne:    N(40,   -880, 122, 180, { altFt: 4500, distNm: 10.0, area: "10 Miles Northeast — Inbound", ground: false }),
@@ -321,10 +325,12 @@ function buildKEUL() {
       midfield_over: N(0,    0,    84,  0,   { altFt: 3930, distNm: 0.1, area: "Overflying Midfield (TPA + 500 ft)", ground: false }),
       teardrop_out:  N(-65,  -305, 70,  40,  { altFt: 3650, distNm: 2.2, area: "Descending Clear of Pattern (Teardrop)", ground: false }),
       entry_45:      N(-85,  -255, 62,  135, { altFt: 3430, distNm: 1.6, area: "45° Entry to Right Downwind — Rwy 30", ground: false }),
-      dw_30:         N(15,   -165, 62,  90,  { altFt: 3430, distNm: 0.9, area: "Right Downwind — Runway 30", ground: false }),
-      dw_30_ext:     N(245,  -165, 62,  90,  { altFt: 3430, distNm: 1.5, area: "Extended Right Downwind — Rwy 30", ground: false }),
-      base_30:       N(275,  -82,  42,  180, { altFt: 3120, distNm: 1.4, area: "Right Base — Runway 30", ground: false }),
-      final_30:      N(275,  0,    22,  270, { altFt: 2820, distNm: 1.2, area: "Final — Runway 30", ground: false }),
+      dw_30:         N(15,   -165, 62,  90,  { altFt: 3430, distNm: 0.9, area: "Midfield Right Downwind — Runway 30", ground: false }),
+      // Start of Base Turn (45° past Runway 30 threshold, nose just starting right turn toward base!)
+      dw_30_ext:     N(260,  -165, 58,  125, { altFt: 3380, distNm: 1.5, area: "Turning Right Base — Runway 30", ground: false }),
+      // Start of Final Turn (on right base, just rolling into final with Runway 30 ahead!)
+      base_30:       N(290,  -64,  34,  218, { altFt: 3040, distNm: 1.4, area: "Turning Final — Runway 30", ground: false }),
+      final_30:      N(285,  0,    22,  270, { altFt: 2820, distNm: 1.2, area: "Final — Runway 30", ground: false }),
       final_3mi:     N(450,  0,    42,  270, { altFt: 3200, distNm: 3.0, area: "3-Mile Straight-In — Runway 30", ground: false }),
       short_fin:     N(225,  0,    10,  270, { altFt: 2620, distNm: 0.5, area: "Short Final — Runway 30", ground: false }),
     },

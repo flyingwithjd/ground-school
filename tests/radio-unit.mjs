@@ -124,12 +124,17 @@ test("KBOI parallel runway hold-short (28R) & slang frequency ('point seven')", 
   assert.equal(resP7.passed, true);
 });
 
-function verifyMissionMeta(meta, cs, realism) {
+const HINT_IMPERFECT = [];
+
+function verifyMissionMeta(meta, cs, realism, opts = {}) {
   const ap = AIRPORTS[meta.airportId];
   assert.ok(ap, `Airport ${meta.airportId} exists`);
   const w = randomWeather(meta.airportId);
-  const run = meta.build(cs, w, realism);
+  const run = meta.build(cs, w, realism, opts);
   assert.ok(ap.nodes[run.startNode], `${meta.id}: startNode ${run.startNode} exists`);
+  const ids = run.steps.map((s) => s.id);
+  const dup = ids.filter((id, i) => ids.indexOf(id) !== i);
+  assert.equal(dup.length, 0, `${meta.id} (${opts.landingType || "default"}): duplicate step ids ${dup.join(", ")}`);
 
   const trafficIds = new Set();
   for (const t of run.initialTraffic || []) {
@@ -172,6 +177,7 @@ function verifyMissionMeta(meta, cs, realism) {
         true,
         `${meta.id}/${step.id} (${cs.tail}, ${realism}) hint failed: "${step.hint}" -> ${res.summary}`
       );
+      if (!res.perfect) HINT_IMPERFECT.push(`${meta.id}/${step.id} [${opts.landingType || "default"}/${realism}]: "${step.hint}" -> ${res.summary}`);
       if (step.atcReply?.setsAbbrev) abbrevAllowed = true;
     }
   }
@@ -189,7 +195,9 @@ test("all 9 KBOI/KEUL curated missions + 20 generated random flights pass end-to
     const cs = buildCallsign(tail, type);
     for (const realism of ["guided", "real"]) {
       for (const m of MISSION_CATALOG) {
-        verifyMissionMeta(m, cs, realism);
+        for (const landingType of ["full_stop", "touch_and_go"]) {
+          verifyMissionMeta(m, cs, realism, { landingType });
+        }
       }
     }
   }
@@ -198,7 +206,55 @@ test("all 9 KBOI/KEUL curated missions + 20 generated random flights pass end-to
   for (let i = 0; i < 20; i++) {
     const scope = i % 3 === 0 ? "towered" : i % 3 === 1 ? "nontowered" : "any";
     const rm = generateRandomMission(scope);
-    verifyMissionMeta(rm, csRand, i % 2 === 0 ? "guided" : "real");
+    for (const landingType of ["full_stop", "touch_and_go"]) {
+      verifyMissionMeta(rm, csRand, i % 2 === 0 ? "guided" : "real", { landingType });
+    }
+  }
+  assert.equal(HINT_IMPERFECT.length, 0, `Hints must score a flawless 100%:\n${[...new Set(HINT_IMPERFECT)].slice(0, 12).join("\n")}`);
+});
+
+test("strict 100%: missing closing 'Caldwell' or landing intent can never be perfect", () => {
+  const cs = buildCallsign("N831FW", "Skyhawk");
+  const w = { atisCode: "M", atisWord: "Mike", altimeter: "30.05", windDir: 300, windSpd: 9 };
+  const ctx = { callsign: cs, weather: w, airport: AIRPORTS.KEUL, abbrevAllowed: false };
+  const run = MISSION_CATALOG.find((x) => x.id === "keul-inbound").build(cs, w, "guided", { landingType: "full_stop" });
+  const base = run.steps.find((s) => s.id === "ctaf-base");
+  assert.ok(base, "ctaf-base exists");
+
+  const full = evaluateTransmission(base.hint, base.evalSpec, ctx);
+  assert.equal(full.perfect, true, `hint should be perfect: ${base.hint} -> ${full.summary}`);
+
+  const noClose = evaluateTransmission(base.hint.replace(/,?\s*Caldwell\.?\s*$/i, ""), base.evalSpec, ctx);
+  assert.equal(noClose.perfect, false);
+  assert.ok(noClose.score < 100, `score ${noClose.score}`);
+  assert.ok(noClose.checklist.some((c) => c.label === "Closing (Caldwell)" && !c.ok), JSON.stringify(noClose.checklist));
+
+  const noIntent = evaluateTransmission(base.hint.replace(/,?\s*full stop/i, ""), base.evalSpec, ctx);
+  assert.equal(noIntent.perfect, false);
+  assert.ok(noIntent.score < 100, `score ${noIntent.score}`);
+  assert.ok(noIntent.checklist.some((c) => c.label === "Full stop" && !c.ok), JSON.stringify(noIntent.checklist));
+});
+
+test("pattern calls are prompted at the START of each turn; touch-and-go flies the full circuit", () => {
+  const cs = buildCallsign("N831FW", "Skyhawk");
+  const w = randomWeather("KEUL");
+  const lastNode = (step) => {
+    const ch = (step.choices || []).find((c) => c.correct);
+    return ch && ch.path ? ch.path[ch.path.length - 1] : null;
+  };
+  for (const landingType of ["full_stop", "touch_and_go"]) {
+    const run = MISSION_CATALOG.find((x) => x.id === "keul-inbound").build(cs, w, "guided", { landingType });
+    const iBase = run.steps.findIndex((s) => s.id === "ctaf-base");
+    const iFinal = run.steps.findIndex((s) => s.id === "ctaf-final");
+    assert.equal(lastNode(run.steps[iBase - 1]), "dw_30_ext", "base call begins at the base turn");
+    assert.equal(lastNode(run.steps[iFinal - 1]), "base_30", "final call begins at the final turn");
+    if (landingType === "touch_and_go") {
+      const ids = run.steps.map((s) => s.id);
+      assert.ok(ids.includes("ctaf-tng-crosswind") && ids.includes("ctaf-tng-dw"), ids.join(","));
+      const tng = run.steps.find((s) => s.id === "ctaf-tng-runway");
+      const path = tng.choices.find((c) => c.correct).path;
+      for (const n of ["rwy_30_td", "rwy_30_rot", "upwind_30"]) assert.ok(path.includes(n), `T&G path includes ${n}`);
+    }
   }
 });
 

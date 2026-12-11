@@ -3,7 +3,7 @@
 // real-world slang ("nineteen one", "point niner", "wilco"), mandatory readbacks (AIM 4-4-7),
 // and returns a full item-by-item checklist for crisp retryable feedback.
 
-import { PHONETIC } from "./callsign.js?v=5c75cf4b5c";
+import { PHONETIC } from "./callsign.js?v=8dc35a50b8";
 
 const WORD_TO_DIGIT = {
   zero: "0", oh: "0", o: "0",
@@ -263,6 +263,7 @@ export function evaluateTransmission(rawText, spec, ctx) {
   const missingCritical = [];
   const missingStandard = [];
   const polishTips = [];
+  const positiveNotes = [];
   let totalWeight = 0;
   let earnedWeight = 0;
 
@@ -282,6 +283,7 @@ export function evaluateTransmission(rawText, spec, ctx) {
   // Evaluate in natural AIM 4-2-3 / 4-1-9 spoken order:
   // 1. Who you're calling -> 2. Who you are -> 3. Where you are (Position, Altitude, ATIS)
   // -> 4. What you want / Readback (Intentions/Clearance, Runway, Taxiways, Hold/Cross, Freq)
+  // -> 5. CTAF Closing airport name
 
   // 1. Facility / Airport name
   if (spec.facility) {
@@ -302,12 +304,15 @@ export function evaluateTransmission(rawText, spec, ctx) {
     }
   }
 
-  // Split keywords into Position/Location vs. Intentions/Actions so spoken order is always accurate
+  // Split keywords into Position/Leg (before Runway), General Intentions, and Post-Runway Intentions (Full stop / Touch and go)
   const posKws = [];
   const otherKws = [];
+  const afterRwyKws = [];
   for (const kw of spec.keywords || []) {
-    if (/^(position|location|midfield|overflying|left downwind|right downwind|left base|final|holding short)/i.test(kw.label)) {
+    if (/^(position|location|midfield|overflying|left downwind|right downwind|left base|right base|left crosswind|right crosswind|final|short final|holding short)/i.test(kw.label)) {
       posKws.push(kw);
+    } else if (kw.afterRunway || /^(full stop|touch and go|remaining in)/i.test(kw.label)) {
+      afterRwyKws.push(kw);
     } else {
       otherKws.push(kw);
     }
@@ -358,6 +363,15 @@ export function evaluateTransmission(rawText, spec, ctx) {
     checkItem(ok, `Runway ${spec.runway}`, Boolean(spec.runwayCritical));
   }
 
+  // 4b-ii. Post-Runway Intentions (Full stop / Touch and go / Remaining in pattern)
+  for (const kw of afterRwyKws) {
+    const ok = kw.any.some((phrase) => {
+      const p = phrase.toLowerCase();
+      return norm.text.includes(p) || norm.digitText.includes(p);
+    });
+    checkItem(ok, kw.label, Boolean(kw.critical));
+  }
+
   // 4c. Taxiway(s)
   if (spec.taxiways && spec.taxiways.length) {
     for (const tw of spec.taxiways) {
@@ -385,18 +399,23 @@ export function evaluateTransmission(rawText, spec, ctx) {
     const fr = matchesFreq(norm, spec.freq);
     checkItem(fr.ok, `Frequency ${spec.freq}`, Boolean(spec.freqCritical));
     if (fr.ok && fr.usedSlang) {
-      polishTips.push(`Nice real-world shorthand — ATC knows "${spec.freq}" from that call.`);
+      positiveNotes.push(`Nice real-world shorthand — ATC knows "${spec.freq}" from that call.`);
     }
   }
 
-  // 11. CTAF closing airport name (AIM 4-1-9)
+  // 5. CTAF closing airport name (AIM 4-1-9) — SCORED checklist item so forgetting it drops below 100%!
   if (spec.ctafClosing && airport) {
     const short = airport.shortName.toLowerCase();
     const parts = norm.text.split(short);
     const appearsTwice = parts.length >= 3;
-    const endsWithApt = norm.text.endsWith(short) || norm.text.endsWith(`${short} traffic`);
+    const endsWithApt =
+      norm.text.endsWith(short) ||
+      norm.text.endsWith(`${short} traffic`) ||
+      norm.text.endsWith(`${short} executive`);
+    const hasClosing = appearsTwice || endsWithApt;
     const ctafFreq = airport.freqs?.ctaf?.freq || "123.0";
-    if (!appearsTwice && !endsWithApt) {
+    checkItem(hasClosing, `Closing (${airport.shortName})`, false);
+    if (!hasClosing) {
       polishTips.push(
         `AIM 4-1-9: End CTAF calls with "${airport.shortName}" too — nearby airports often share ${ctafFreq} MHz.`
       );
@@ -425,7 +444,7 @@ export function evaluateTransmission(rawText, spec, ctx) {
     );
   }
   if (/\bstudent pilot\b/.test(norm.text)) {
-    polishTips.push(
+    positiveNotes.push(
       `Smart move (AIM 4-2-4): saying "student pilot" tells controllers to slow down and give extra clarity.`
     );
   }
@@ -442,12 +461,16 @@ export function evaluateTransmission(rawText, spec, ctx) {
     }
   }
 
-  const score = totalWeight > 0 ? Math.round((earnedWeight / totalWeight) * 100) : 100;
+  let score = totalWeight > 0 ? Math.round((earnedWeight / totalWeight) * 100) : 100;
+  // Any phraseology blemish (polishTips) prevents a 100% score!
+  if (polishTips.length > 0) {
+    score = Math.max(0, Math.min(score, 100 - polishTips.length * 8));
+  }
   const needsReadback = missingCritical.length > 0;
-  // Strict evaluation: every critical item (callsign, altitude, ATIS, hold-short, runway, clearances)
-  // MUST be present, and at most 1 minor non-critical omission is tolerated (never praised as perfect).
+  // Strict evaluation: every critical item MUST be present, and 100% requires ZERO omissions & ZERO phraseology blemishes!
   const passed = !needsReadback && missingStandard.length <= 1 && score >= 75;
   const perfect = passed && missingStandard.length === 0 && polishTips.length === 0;
+  if (!perfect && score >= 100) score = 92;
 
   let summary = "Nailed every element.";
   if (needsReadback) {
@@ -455,7 +478,9 @@ export function evaluateTransmission(rawText, spec, ctx) {
   } else if (!passed) {
     summary = `Incomplete call — missing: ${missingStandard.join(", ")}.`;
   } else if (missingStandard.length > 0) {
-    summary = `Acceptable, but you left out: ${missingStandard.join(", ")}. Retry to nail it 100%.`;
+    summary = `Close, but you missed: ${missingStandard.join(", ")}. Retry to hit 100%.`;
+  } else if (polishTips.length > 0) {
+    summary = `Core items present, but polish your phraseology to hit 100%.`;
   }
 
   return {
@@ -465,7 +490,7 @@ export function evaluateTransmission(rawText, spec, ctx) {
     checklist,
     missingCritical,
     missingStandard,
-    polishTips,
+    polishTips: [...polishTips, ...positiveNotes],
     summary,
     score,
   };

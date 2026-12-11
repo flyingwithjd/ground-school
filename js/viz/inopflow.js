@@ -1,6 +1,6 @@
 // Inoperative equipment without an MEL (14 CFR 91.213(d)): answer four questions about the broken item.
-import { htmlScene } from "./kit.js?v=5c75cf4b5c";
-import { h } from "../core/util.js?v=5c75cf4b5c";
+import { htmlScene } from "./kit.js?v=8dc35a50b8";
+import { h } from "../core/util.js?v=8dc35a50b8";
 const Q = [
   ["Is it part of the VFR-day type-certification equipment?", "Type-certification equipment"],
   ["Is it marked required on the equipment list or the Kinds of Operations Equipment List (KOEL) for this kind of flight?", "Equipment list / KOEL"],

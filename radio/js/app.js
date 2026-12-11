@@ -5,15 +5,15 @@
 //      moving map (with magenta Direct-To line + Class D ring), floating ATC subtitle, and an ALWAYS-VISIBLE
 //      bottom thumb dock (Hold-to-Talk PTT, compact Tap-to-Build drawer, Type bar, Retry Call & Continue).
 
-import { whenUnlocked } from "../../js/gate.js?v=5c75cf4b5c";
-import { esc } from "../../js/core/util.js?v=5c75cf4b5c";
-import { AIRPORTS, randomWeather } from "../data/airports.js?v=5c75cf4b5c";
-import { MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=5c75cf4b5c";
-import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail } from "./callsign.js?v=5c75cf4b5c";
-import { createRadioAudio } from "./audio.js?v=5c75cf4b5c";
-import { evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=5c75cf4b5c";
-import { createAirportScene } from "./scene3d.js?v=5c75cf4b5c";
-import { createAirportDiagram } from "./diagram.js?v=5c75cf4b5c";
+import { whenUnlocked } from "../../js/gate.js?v=8dc35a50b8";
+import { esc } from "../../js/core/util.js?v=8dc35a50b8";
+import { AIRPORTS, randomWeather } from "../data/airports.js?v=8dc35a50b8";
+import { MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=8dc35a50b8";
+import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail } from "./callsign.js?v=8dc35a50b8";
+import { createRadioAudio } from "./audio.js?v=8dc35a50b8";
+import { evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=8dc35a50b8";
+import { createAirportScene } from "./scene3d.js?v=8dc35a50b8";
+import { createAirportDiagram } from "./diagram.js?v=8dc35a50b8";
 
 const STORE_KEY = "sqs.radio.v1";
 
@@ -59,6 +59,7 @@ function loadStore() {
         tail: sanitizeTail(parsed.tail || "N172SP"),
         type: parsed.type || "Skyhawk",
         realism: parsed.realism === "real" ? "real" : "guided",
+        landingType: parsed.landingType === "touch_and_go" ? "touch_and_go" : "full_stop",
         inputMode: parsed.inputMode || "ptt", // "ptt" | "builder" | "type"
         filter: parsed.filter || "all",
         voice: parsed.voice || "auto",
@@ -70,6 +71,7 @@ function loadStore() {
     tail: "N172SP",
     type: "Skyhawk",
     realism: "guided",
+    landingType: "full_stop",
     inputMode: "ptt",
     filter: "all",
     voice: "auto",
@@ -179,6 +181,14 @@ function renderHub() {
             <button type="button" class="rd-cs-rand" id="rd-cs-rand">Random tail</button>
           </div>
           <div class="rd-cs-preview" id="rd-cs-preview"></div>
+          <div class="rd-intent-block" role="group" aria-label="Landing intention">
+            <span class="label" style="display:block;margin-bottom:8px">Landing intention (arrivals &amp; pattern)</span>
+            <div class="chips">
+              <button type="button" class="chip ${store.landingType === "full_stop" ? "on" : ""}" data-landing="full_stop">Full Stop</button>
+              <button type="button" class="chip ${store.landingType === "touch_and_go" ? "on" : ""}" data-landing="touch_and_go">Touch-and-Go</button>
+            </div>
+            <p class="rd-realism-desc" id="rd-landing-desc" style="margin-top:8px"></p>
+          </div>
         </section>
 
         <section aria-label="Realism and voice">
@@ -241,6 +251,7 @@ function renderHub() {
   const typeSelect = main.querySelector("#rd-cs-type");
   const randBtn = main.querySelector("#rd-cs-rand");
   const previewEl = main.querySelector("#rd-cs-preview");
+  const landingDesc = main.querySelector("#rd-landing-desc");
   const realismDesc = main.querySelector("#rd-realism-desc");
   const missionsGrid = main.querySelector("#rd-missions-grid");
   const voiceSel = main.querySelector("#rd-voice-sel");
@@ -280,6 +291,13 @@ function renderHub() {
       <div><b>"${esc(c.fullSpoken)}"</b></div>
       <div>After ATC abbreviates: <b>"${esc(c.abbrevSpoken)}"</b></div>
     `;
+  }
+
+  function refreshLandingDesc() {
+    landingDesc.textContent =
+      store.landingType === "touch_and_go"
+        ? `Touch main wheels on the runway, roll accelerating, rotate & climb out upwind, call right crosswind, and rejoin downwind for closed traffic.`
+        : `Touch down, roll out, clear completely past the hold-short bar onto the taxiway, and call clear of the runway (or Boise Ground to FBO).`;
   }
 
   function refreshRealismDesc() {
@@ -327,6 +345,7 @@ function renderHub() {
   }
 
   refreshCallsignPreview();
+  refreshLandingDesc();
   refreshRealismDesc();
   renderMissionGrid();
 
@@ -358,6 +377,15 @@ function renderHub() {
     saveStore(store);
     refreshCallsignPreview();
     showToast(`Callsign set to ${store.tail}`);
+  });
+
+  main.querySelectorAll("[data-landing]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      store.landingType = btn.dataset.landing;
+      saveStore(store);
+      main.querySelectorAll("[data-landing]").forEach((b) => b.classList.toggle("on", b === btn));
+      refreshLandingDesc();
+    });
   });
 
   main.querySelectorAll("[data-realism]").forEach((btn) => {
@@ -397,7 +425,7 @@ function startMission(meta) {
   const airport = AIRPORTS[meta.airportId];
   const callsign = buildCallsign(store.tail, store.type);
   const weather = randomWeather(meta.airportId);
-  const run = meta.build(callsign, weather, store.realism);
+  const run = meta.build(callsign, weather, store.realism, { landingType: store.landingType });
 
   document.body.classList.add("in-sim");
   document.title = `${meta.title} · Radio · Squawk School`;
@@ -1376,12 +1404,16 @@ function startMission(meta) {
     const curIdx = MISSION_CATALOG.findIndex((m) => m.id === meta.id);
     const nextMeta = curIdx >= 0 ? MISSION_CATALOG[(curIdx + 1) % MISSION_CATALOG.length] : null;
     const tips = Array.from(state.tipsCollected);
+    const usesLanding = run.steps.some((s) => (s.keywords || []).some((k) => k && k.afterRunway));
+    const landingLabel = store.landingType === "touch_and_go" ? "Touch-and-Go" : "Full Stop";
+    const otherLanding = store.landingType === "touch_and_go" ? "full_stop" : "touch_and_go";
+    const otherLabel = otherLanding === "touch_and_go" ? "Touch-and-Go" : "Full Stop";
 
     main.innerHTML = `
       <div class="rd-debrief">
         <span class="label">${esc(airport.id)} · ${esc(meta.badge)} · Debrief</span>
         <h1 class="ul">${state.incursions === 0 ? "Clean flight." : "Mission complete."}</h1>
-        <p class="dim mt" style="font-size:18px">${esc(meta.title)} flown as <b>${esc(callsign.displayFull)}</b> (${store.realism === "real" ? "Real-World mode" : "Guided mode"}).</p>
+        <p class="dim mt" style="font-size:18px">${esc(meta.title)} flown as <b>${esc(callsign.displayFull)}</b> (${store.realism === "real" ? "Real-World mode" : "Guided mode"}${usesLanding ? ` · ${landingLabel}` : ""}).</p>
 
         <div class="rd-stats">
           <div class="rd-stat ${avgScore >= 85 ? "ok" : ""}">
@@ -1412,6 +1444,7 @@ function startMission(meta) {
             : `<button type="button" class="btn pri arrow" id="rd-next-m">Next: ${esc(nextMeta.title)}</button>`
           }
           <button type="button" class="btn" id="rd-replay-m">Fly again (new ATIS)</button>
+          ${usesLanding ? `<button type="button" class="btn" id="rd-replay-other">Fly again as ${otherLabel}</button>` : ""}
           <button type="button" class="btn ghost" id="rd-back-hub">All missions</button>
         </div>
       </div>
@@ -1430,6 +1463,14 @@ function startMission(meta) {
       nextMBtn.addEventListener("click", () => startMission(nextMeta));
     }
     main.querySelector("#rd-replay-m").addEventListener("click", () => startMission(meta));
+    const replayOther = main.querySelector("#rd-replay-other");
+    if (replayOther) {
+      replayOther.addEventListener("click", () => {
+        store.landingType = otherLanding;
+        saveStore(store);
+        startMission(meta);
+      });
+    }
     main.querySelector("#rd-back-hub").addEventListener("click", () => renderHub());
   }
 

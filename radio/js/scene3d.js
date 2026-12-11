@@ -6,7 +6,7 @@
 // - Silky 1.3s smootherstep cinematic camera dolly transitions between your aircraft, speaking traffic, and the Control Tower.
 
 import * as THREE from "three";
-import { buildAircraftModel } from "./aircraft-models.js?v=5c75cf4b5c";
+import { buildAircraftModel } from "./aircraft-models.js?v=8dc35a50b8";
 
 const BG = 0x0a0b0e;
 const INK = 0xf2f1ec;
@@ -985,22 +985,22 @@ export function createAirportScene(container, airport, weather = null) {
     for (let i = 1; i < rawWps.length; i++) {
       const prev = rawWps[i - 1];
       const cur = rawWps[i];
-      // Landing flare transition
-      if ((prev.y || 0) >= 12 && cur.ground && cur.onRunway) {
+      // Landing flare transition (from final or short_fin down to touchdown zone)
+      if ((prev.y || 0) >= 6 && cur.ground && cur.onRunway) {
         shaped.push({
           x: prev.x + (cur.x - prev.x) * 0.56,
-          y: Math.max(3.2, (prev.y || 0) * 0.24),
+          y: Math.max(2.6, (prev.y || 0) * 0.26),
           z: prev.z + (cur.z - prev.z) * 0.56,
           hdg: cur.hdg,
           ground: false,
         });
       }
-      // Takeoff rotation transition
+      // Takeoff / touch-and-go rotation transition
       if (prev.ground && prev.onRunway && !cur.ground && (cur.y || 0) >= 20) {
         shaped.push({
-          x: prev.x + (cur.x - prev.x) * 0.38,
-          y: 2.6,
-          z: prev.z + (cur.z - prev.z) * 0.38,
+          x: prev.x + (cur.x - prev.x) * 0.34,
+          y: 2.8,
+          z: prev.z + (cur.z - prev.z) * 0.34,
           hdg: prev.hdg,
           ground: false,
         });
@@ -1371,10 +1371,12 @@ export function createAirportScene(container, airport, weather = null) {
     const endsOnGround = Boolean(targetNodes[targetNodes.length - 1].ground);
     const isTakeoff = startsOnGround && !endsOnGround;
     const isLanding = !startsOnGround && endsOnGround;
+    const isTouchAndGo = !startsOnGround && !endsOnGround && targetNodes.some((n) => n.ground && n.onRunway);
     const isPureGround = startsOnGround && endsOnGround;
 
     let computedDur;
     if (isPureGround) computedDur = clamp(len * 22, 3400, 7000);
+    else if (isTouchAndGo) computedDur = clamp(len * 10.5, 6800, 9600);
     else if (isTakeoff) computedDur = clamp(len * 11, 5200, 8000);
     else if (isLanding) computedDur = clamp(len * 12, 5400, 8200);
     else computedDur = clamp(len * 9.5, 4200, 7400);
@@ -1388,6 +1390,7 @@ export function createAirportScene(container, airport, weather = null) {
       lastNode: targetNodes[targetNodes.length - 1],
       isTakeoff,
       isLanding,
+      isTouchAndGo,
       isPureGround,
       t0: performance.now(),
       dur: durationMs ? Math.max(durationMs, computedDur) : computedDur,
@@ -1471,7 +1474,10 @@ export function createAirportScene(container, airport, weather = null) {
   function advanceSplineEntity(st, anim, now, dt) {
     const uRaw = clamp((now - anim.t0) / anim.dur, 0, 1);
     let s;
-    if (anim.isTakeoff) {
+    if (anim.isTouchAndGo) {
+      // Continuous forward momentum: flare onto main wheels, brisk runway roll, rotate & climb without stopping!
+      s = 0.62 * uRaw + 0.38 * smootherstep(uRaw);
+    } else if (anim.isTakeoff) {
       s = 0.35 * smootherstep(uRaw) + 0.65 * Math.pow(uRaw, 1.45);
     } else if (anim.isLanding) {
       s = 0.4 * smootherstep(uRaw) + 0.6 * (1 - Math.pow(1 - uRaw, 1.45));
@@ -1507,8 +1513,10 @@ export function createAirportScene(container, airport, weather = null) {
     if (!st.onGround) {
       const horiz = Math.max(0.01, Math.hypot(tmpTan.x, tmpTan.z));
       const slopeDeg = Math.atan2(tmpTan.y, horiz) * (180 / Math.PI);
-      if (anim.isLanding && tmpPos.y < 8 && tmpTan.y < 0) {
+      if ((anim.isLanding || anim.isTouchAndGo) && tmpPos.y < 8 && tmpTan.y < 0) {
         targetPitch = 4.5;
+      } else if (anim.isTouchAndGo && tmpPos.y < 14 && tmpTan.y > 0.04) {
+        targetPitch = 9.0;
       } else {
         targetPitch = clamp(slopeDeg * 0.72, -7.5, 10.5);
       }
