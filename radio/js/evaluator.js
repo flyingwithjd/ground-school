@@ -59,6 +59,97 @@ Object.assign(PHONETIC_TO_CHAR, {
   zulu: "z",
 });
 
+
+// ---------- Speech-recognition repair (v7) ----------
+// Browsers' speech engines don't know aviation words: "downwind" comes back as "down when",
+// "base" as "bass", "touch and go" as "touching go". We repair common mis-hearings, join split words,
+// and allow a small edit distance against an aviation vocabulary. Left/right and leg names are never
+// swapped for each other, so a genuinely wrong leg or side still fails.
+const MISHEARD = [
+  [/\b(down|town|dawn)\s*(when|win|wind|winds|went|wine|wing|windy|winned)\b/g, "downwind"],
+  [/\bdownwinds\b/g, "downwind"],
+  [/\b(cross|krauss|craws)\s*(when|win|wind|winds|went|wine|wing)\b/g, "crosswind"],
+  [/\b(up)\s*(when|win|winds|went|wine)\b/g, "upwind"],
+  [/\b(left|right|turning|on|a|the)\s+(bass|face|vase|bays|baise|basie|based|bates|bayes|place|race)\b/g, "$1 base"],
+  [/\b(bass|vase|baise|basie)\b/g, "base"],
+  [/\b(finals|finale|vinyl|final's|fine all|find all|phenyl)\b/g, "final"],
+  [/\b(touch|touched|touching|tuch|dutch)\s*(and|an|in|n|&)?\s*(go|goes|goal|gold|go's|goat)\b/g, "touch and go"],
+  [/\btouch\s+and\s+go\s+(and|in)\s+go\b/g, "touch and go"],
+  [/\b(full|fall|fool|fuel|pull|foot|phil)\s*(stop|stopped|stops|stock|top|shop)\b/g, "full stop"],
+  [/\b(stop|stopped)\s*(and|an|in|n)\s*(go|goes)\b/g, "stop and go"],
+  [/\b(hold|holding|whole|holy)\s+(short|shirt|shore|sure|shorts|shot)\b/g, (m, a) => (/^hold$|^whole$|^holy$/.test(a) ? "hold short" : "holding short")],
+  [/\b(write|rite|wright|ride)\s+(base|downwind|crosswind|traffic|closed|turn)\b/g, "right $2"],
+  [/\b(lift|laughed|lef)\s+(base|downwind|crosswind|traffic|closed|turn)\b/g, "left $2"],
+  [/\brun\s*way(s)?\b|\brunaway\b/g, "runway"],
+  [/\btaxi\s+way\b/g, "taxiway"],
+  [/\bmid\s*(field|feel|feeld|filled)\b/g, "midfield"],
+  [/\b(squak|squalk|squock|squawks|skwak|squawked|squad|squaw)\s+(field|tower|ground|approach|traffic|regional|atis)\b/g, "squawk $2"],
+  [/\b(nina|ninah|nine her|niner's)\b/g, "niner"],
+  [/\bthe auction\b/g, "the option"],
+  [/\bclear to land\b/g, "cleared to land"],
+  [/\bclear(ed)? for take off\b/g, "cleared for takeoff"],
+  [/\bin bound\b/g, "inbound"],
+  [/\bsky hawk\b/g, "skyhawk"],
+  [/\bat this\b/g, "atis"],
+];
+
+const VOCAB = ["downwind", "crosswind", "upwind", "final", "runway", "taxiway", "traffic", "pattern", "midfield",
+  "departure", "departing", "arrival", "inbound", "outbound", "holding", "short", "ready", "tower", "ground",
+  "approach", "information", "remaining", "closed", "option", "touch", "clear", "cleared", "landing", "squawk",
+  "field", "regional", "skyhawk", "cessna", "cherokee", "archer", "warrior", "november", "foxtrot", "charlie",
+  "whiskey", "yankee", "uniform", "victor", "sierra", "quebec", "juliet", "hotel", "india", "oscar", "tango",
+  "romeo", "bravo", "delta", "alpha", "thousand", "hundred", "entering", "turning", "overflying", "teardrop",
+  "crossing", "extending", "number", "sequence", "altimeter", "contact", "frequency", "student", "pilot", "miles",
+  "north", "south", "east", "west", "northeast", "northwest", "southeast", "southwest", "niner"];
+
+function editDistance(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 9;
+  const prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let diag = prev[0];
+    prev[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const tmp = prev[j];
+      prev[j] = Math.min(prev[j] + 1, prev[j - 1] + 1, diag + (a[i - 1] === b[j - 1] ? 0 : 1));
+      diag = tmp;
+    }
+  }
+  return prev[b.length];
+}
+
+const NEVER_FUZZ = new Set(["left", "right", "base", "final", "land", "stop", "go", "hold", "cross", "north", "south", "east", "west", "short"]);
+function fuzzToken(w) {
+  if (w.length < 5 || NEVER_FUZZ.has(w) || /\d/.test(w) || VOCAB.includes(w)) return w;
+  let best = null, bestD = 9;
+  for (const v of VOCAB) {
+    if (NEVER_FUZZ.has(v)) continue;
+    const d = editDistance(w, v);
+    if (d < bestD) { bestD = d; best = v; }
+  }
+  const tol = w.length >= 8 ? 2 : 1;
+  return best && bestD <= tol ? best : w;
+}
+
+export function repairTranscript(text) {
+  let s = String(text || "").toLowerCase().replace(/[.,!?;:"()]/g, " ").replace(/-/g, " ").replace(/\s+/g, " ").trim();
+  for (const [re, to] of MISHEARD) s = s.replace(re, to);
+  s = s.split(" ").map(fuzzToken).join(" ");
+  for (const [re, to] of MISHEARD) s = s.replace(re, to);
+  return s;
+}
+
+/** Which landing intention did the pilot say? Returns "tng" | "full" | null (first one spoken wins). */
+export function detectIntent(text) {
+  const t = repairTranscript(text);
+  const hits = [];
+  const add = (re, v) => { const m = t.match(re); if (m) hits.push([m.index, v]); };
+  add(/\btouch and go\b|\bstop and go\b|\b(the|for the|request the) option\b|\blow approach\b|\bclosed traffic\b/, "tng");
+  add(/\bfull stop\b|\b(inbound|for) landing\b|\bto land\b/, "full");
+  if (!hits.length) return null;
+  hits.sort((a, b) => a[0] - b[0]);
+  return hits[0][1];
+}
+
 /**
  * Normalize raw spoken or tapped aviation transcript into lowercase clean text + digit/phonetic forms.
  */
@@ -68,6 +159,7 @@ export function normalizeAviationText(raw) {
   s = s.replace(/(\d),(\d{3})\b/g, "$1$2");
   s = s.replace(/[.,!?;:"'()]/g, " ");
   s = s.replace(/-/g, " ");
+  s = repairTranscript(s);
 
   s = s
     .replace(/\bnine\s*er\b/g, "niner")
@@ -278,6 +370,33 @@ export function evaluateTransmission(rawText, spec, ctx) {
     }
   };
 
+  // Keyword check with word boundaries, strict left/right on pattern legs, and spoken intentions.
+  let heardIntent = null;
+  const hasPhrase = (p) => {
+    const re = new RegExp(`\\b${p.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`);
+    return re.test(norm.text) || re.test(norm.digitText);
+  };
+  const scoreKeyword = (kw) => {
+    if (kw.intent) {
+      heardIntent = detectIntent(norm.text);
+      if (kw.optional && !heardIntent) return;
+      checkItem(Boolean(heardIntent), kw.label, Boolean(kw.critical));
+      return;
+    }
+    const side = (kw.label.match(/^(?:midfield |entering )?(left|right) (base|downwind|crosswind|closed)/i) || []).slice(1).map((x) => x.toLowerCase());
+    let phrases = kw.any;
+    if (side.length) {
+      // A pattern leg with a side: the side word is required ("right base", not just "base").
+      phrases = kw.any.filter((p) => /\b(left|right)\b/i.test(p));
+      if (!phrases.length) phrases = [`${side[0]} ${side[1]}`];
+      const other = side[0] === "left" ? "right" : "left";
+      if (hasPhrase(`${other} ${side[1]}`)) {
+        polishTips.push(`You said "${other} ${side[1]}", but this pattern is ${side[0]} traffic. Saying the wrong side can send other pilots looking in the wrong place (AC 90-66C).`);
+      }
+    }
+    checkItem(phrases.some(hasPhrase), kw.label, Boolean(kw.critical));
+  };
+
   // Evaluate in natural AIM 4-2-3 / 4-1-9 spoken order:
   // 1. Who you're calling -> 2. Who you are -> 3. Where you are (Position, Altitude, ATIS)
   // -> 4. What you want / Readback (Intentions/Clearance, Runway, Taxiways, Hold/Cross, Freq)
@@ -318,11 +437,7 @@ export function evaluateTransmission(rawText, spec, ctx) {
 
   // 3a. Position / Location
   for (const kw of posKws) {
-    const ok = kw.any.some((phrase) => {
-      const p = phrase.toLowerCase();
-      return norm.text.includes(p) || norm.digitText.includes(p);
-    });
-    checkItem(ok, kw.label, Boolean(kw.critical));
+    scoreKeyword(kw);
   }
 
   // 3b. Altitude (right after position, matching "10 miles south at 3,000")
@@ -348,11 +463,7 @@ export function evaluateTransmission(rawText, spec, ctx) {
 
   // 4a. Intentions / Clearances / Traffic status
   for (const kw of otherKws) {
-    const ok = kw.any.some((phrase) => {
-      const p = phrase.toLowerCase();
-      return norm.text.includes(p) || norm.digitText.includes(p);
-    });
-    checkItem(ok, kw.label, Boolean(kw.critical));
+    scoreKeyword(kw);
   }
 
   // 4b. Runway assignment / readback
@@ -363,11 +474,7 @@ export function evaluateTransmission(rawText, spec, ctx) {
 
   // 4b-ii. Post-Runway Intentions (Full stop / Touch and go / Remaining in pattern)
   for (const kw of afterRwyKws) {
-    const ok = kw.any.some((phrase) => {
-      const p = phrase.toLowerCase();
-      return norm.text.includes(p) || norm.digitText.includes(p);
-    });
-    checkItem(ok, kw.label, Boolean(kw.critical));
+    scoreKeyword(kw);
   }
 
   // 4c. Taxiway(s)
@@ -470,7 +577,7 @@ export function evaluateTransmission(rawText, spec, ctx) {
   const perfect = passed && missingStandard.length === 0 && polishTips.length === 0;
   if (!perfect && score >= 100) score = 92;
 
-  let summary = "Nailed every element.";
+  let summary = "100%: every expected element, in a clean call.";
   if (needsReadback) {
     summary = `Missing required item${missingCritical.length > 1 ? "s" : ""}: ${missingCritical.join(", ")}.`;
   } else if (!passed) {
@@ -491,6 +598,8 @@ export function evaluateTransmission(rawText, spec, ctx) {
     polishTips: [...polishTips, ...positiveNotes],
     summary,
     score,
+    intent: heardIntent,
+    heard: norm.text,
   };
 }
 

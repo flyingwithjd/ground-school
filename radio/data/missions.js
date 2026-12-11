@@ -40,37 +40,66 @@ function buildAtisBroadcast(airport, w, realism) {
   };
 }
 
+// ---------- Spoken intentions (AIM 4-1-9, AIM 4-3-2/4-3-3) ----------
+// Students SAY their intentions; nothing is pre-selected. The evaluator reports which intention it heard
+// (res.intent = "tng" | "full" | ...), and the app rebuilds the run with that choice for the current lap.
+export const MAX_LAPS = 8;
+const INTENT_ANY = ["touch and go", "full stop", "stop and go", "low approach", "the option", "for the option", "to land", "for landing"];
+
 function intentPhrase(isTnG) {
   return isTnG ? "touch and go" : "full stop";
 }
 
-function intentSpec(isTnG, critical = false) {
-  return isTnG
-    ? { any: ["touch and go", "touch n go", "the option", "option"], label: "Touch and go", critical, afterRunway: true }
-    : { any: ["full stop"], label: "Full stop", critical, afterRunway: true };
+function intentSpec(isTnG, critical = false, optional = false) {
+  return {
+    intent: true,
+    optional,
+    any: INTENT_ANY,
+    label: optional ? "Intentions (optional on this call)" : "Intentions (full stop or touch and go)",
+    critical,
+    afterRunway: true,
+  };
+}
+
+function lapIntent(intents, lap) {
+  return lap < MAX_LAPS && (intents || [])[lap] === "tng";
 }
 
 /**
- * Builds the realistic KSQF Runway 30 Right Traffic pattern steps from downwind through completion:
- * - Prompts "turning right base" at the START of the base turn (dw_30_ext, 45° past numbers)
- * - Prompts "turning final" at the START of the final turn (base_30)
- * - Simulates either Full Stop (land -> exit Alpha -> clear of Runway 30 call)
- *   OR Touch-and-Go (touch down -> accelerate & rotate -> climb upwind -> right crosswind call -> rejoin right downwind -> downwind call).
+ * Squawk Field (non-towered) Runway 30 RIGHT-traffic circuit from downwind to the end of the circuit.
+ * Base call -> final call (intentions spoken here) -> either a full-stop landing and "clear of the runway" call,
+ * or a touch-and-go (roll, power up, climb out) followed by crosswind + downwind calls and another circuit.
+ * Circuits repeat until the student says "full stop" on final (capped at MAX_LAPS).
  */
-function buildFieldPatternTail(cs, isTnG, { prefix = "ctaf", fromExt = false, clearHint = null } = {}) {
+function buildFieldPatternTail(cs, isTnG, { prefix = "ctaf", fromExt = false, clearHint = null, intents = [], lap = 0 } = {}) {
+  const sfx = lap ? `-l${lap}` : "";
+  const id = (s) => `${prefix}${sfx}-${s}`;
   const intent = intentPhrase(isTnG);
+      const altIntent = intentPhrase(!isTnG);
+  const lapTag = lap ? `Circuit ${lap + 1}: ` : "";
   const steps = [];
+  const ctafSpec = (keywords) => ({
+    facility: ["squawk field"],
+    facilityLabel: "Squawk Field traffic",
+    callsign: true,
+    allowAbbrev: true,
+    runway: "30",
+    runwayCritical: true,
+    ctafClosing: true,
+    keywords,
+  });
 
   if (!fromExt) {
     steps.push({
-      id: `${prefix}-to-base`,
+      id: id("to-base"),
+      lap,
       kind: "taxi",
       routeHint: ["dw_30", "dw_30_ext"],
-      prompt: "Abeam the Runway 30 numbers: power back, flaps 10°, and fly to 45° past the threshold to begin your Right Base turn.",
+      prompt: `${lapTag}Abeam the Runway 30 numbers: carb heat as your POH says, power back, flaps 10°, and fly on until the runway threshold is about 45° behind you.`,
       choices: [
         {
-          label: "Fly to Base Turn Point (45° Past Numbers)",
-          detail: "Descend through 3,350 ft and scan final before starting your turn",
+          label: "Fly to the base turn point",
+          detail: "Start descending from 3,400 ft and look along final for traffic",
           correct: true,
           path: ["dw_30_ext"],
         },
@@ -80,270 +109,292 @@ function buildFieldPatternTail(cs, isTnG, { prefix = "ctaf", fromExt = false, cl
 
   steps.push(
     {
-      id: `${prefix}-base`,
+      id: id("base"),
+      lap,
       kind: "transmit",
       freqKey: "ctaf",
-      prompt: `You're starting your turn onto Right Base for Runway 30. Make your Right Base CTAF call (${intent}) — include "Squawk Field" at the end!`,
-      hint: `Squawk Field traffic, ${cs.abbrevSpoken}, turning right base Runway 30, ${intent}, Squawk Field.`,
-      evalSpec: {
-        facility: ["squawk field"],
-        facilityLabel: "Squawk Field traffic",
-        callsign: true,
-        allowAbbrev: true,
-        runway: "30",
-        runwayCritical: true,
-        ctafClosing: true,
-        keywords: [
-          { any: ["right base", "base"], label: "Right base", critical: true },
-          intentSpec(isTnG, false),
-        ],
-      },
+      prompt: `${lapTag}You're turning onto right base for Runway 30. Make your base call. Runway 30 uses right traffic, so say "right base".`,
+      hint: `Squawk Field traffic, ${cs.abbrevSpoken}, turning right base Runway 30, Squawk Field.`,
+      ref: "AIM 4-1-9 · AC 90-66C",
+      evalSpec: ctafSpec([{ any: ["right base"], label: "Right base", critical: true }]),
       builder: [
         { label: "Start", opts: ["Squawk Field traffic"] },
         { label: "Callsign", opts: [cs.abbrevSpoken, cs.fullSpoken] },
-        { label: "Leg & Intent", opts: [`turning right base Runway 30, ${intent}`, "turning right base Runway 30", "turning base for the active"] },
+        { label: "Leg", opts: ["turning right base Runway 30", "turning left base Runway 30", "turning right downwind Runway 30"] },
         { label: "End", opts: ["Squawk Field", ""] },
       ],
     },
     {
-      id: `${prefix}-fly-base`,
+      id: id("fly-base"),
+      lap,
       kind: "taxi",
       routeHint: ["dw_30_ext", "base_30"],
-      prompt: "Bank right onto Right Base Runway 30, descend to 3,000 ft (flaps 20°), and approach the Final turn.",
+      prompt: "Fly right base: flaps 20°, keep descending toward about 3,000 ft, and look up final before you turn.",
       choices: [
         {
-          label: "Fly Right Base → Start Final Turn (Runway 30)",
-          detail: "Scan final approach corridor before rolling onto centerline",
+          label: "Fly right base to the final turn",
+          detail: "Check final is clear of traffic before rolling onto centerline",
           correct: true,
           path: ["base_30"],
         },
       ],
     },
     {
-      id: `${prefix}-final`,
+      id: id("final"),
+      lap,
+      decide: true,
       kind: "transmit",
       freqKey: "ctaf",
-      prompt: `You're starting your turn onto Final for Runway 30. Make your Final CTAF call (${intent}) before rolling out on centerline!`,
-      hint: `Squawk Field traffic, ${cs.abbrevSpoken}, turning final Runway 30, ${intent}, Squawk Field.`,
-      evalSpec: {
-        facility: ["squawk field"],
-        facilityLabel: "Squawk Field traffic",
-        callsign: true,
-        allowAbbrev: true,
-        runway: "30",
-        runwayCritical: true,
-        ctafClosing: true,
-        keywords: [
-          { any: ["final", "short final"], label: "Final approach", critical: true },
-          intentSpec(isTnG, false),
-        ],
-      },
+      prompt: `${lapTag}You're turning final for Runway 30. Make your final call and SAY your intentions: "full stop" to land, or "touch and go" to go around the pattern again.`,
+      hint: `Squawk Field traffic, ${cs.abbrevSpoken}, final Runway 30, ${intent}, Squawk Field.`,
+      ref: "AIM 4-1-9",
+      evalSpec: ctafSpec([
+        { any: ["final"], label: "Final", critical: true },
+        intentSpec(isTnG, false),
+      ]),
       builder: [
         { label: "Start", opts: ["Squawk Field traffic"] },
         { label: "Callsign", opts: [cs.abbrevSpoken, cs.fullSpoken] },
-        { label: "Leg & Intent", opts: [`turning final Runway 30, ${intent}`, "turning final Runway 30", "short final for the active"] },
+        { label: "Leg", opts: ["final Runway 30", "turning right base Runway 30"] },
+        { label: "Intentions", opts: ["full stop", "touch and go", ""] },
         { label: "End", opts: ["Squawk Field", ""] },
       ],
     }
   );
 
   if (isTnG) {
+    const nextLap = lap + 1;
+    const nextTnG = lapIntent(intents, nextLap);
     steps.push(
       {
-        id: `${prefix}-tng-runway`,
+        id: id("tng-runway"),
+        lap,
         kind: "taxi",
-        routeHint: ["base_30", "final_30", "short_fin", "rwy_30_td", "rwy_30_rot", "upwind_30"],
-        prompt: "Roll onto Final Runway 30, flare and touch down smoothly, retract flaps, add full power, rotate at 55 kt, and climb out upwind!",
+        tng: true,
+        routeHint: ["final_30", "short_fin", "rwy_30_td", "rwy_30_rot", "upwind_30"],
+        prompt: "Touch-and-go: land on the centerline, flaps up, carb heat off, full power, lift off near 55 knots, and climb straight out on upwind.",
         choices: [
           {
-            label: "Touch-and-Go Runway 30 → Climb Out Upwind",
-            detail: "Touch main wheels, flaps up, full throttle, liftoff and climb 300°",
+            label: "Touch and go on Runway 30",
+            detail: "Touch down, power up, rotate, climb at Vy",
             correct: true,
             path: ["final_30", "short_fin", "rwy_30_td", "rwy_30_rot", "upwind_30"],
           },
         ],
       },
       {
-        id: `${prefix}-tng-crosswind`,
+        id: id("tng-crosswind"),
+        lap,
         kind: "transmit",
         freqKey: "ctaf",
-        prompt: "You're climbing through 3,100 ft upwind and starting your Right Crosswind turn. Call turning right crosswind Runway 30, remaining in the pattern!",
+        prompt: "Past the end of the runway and within 300 ft of pattern altitude (about 3,100 ft), you're turning right crosswind. Make your crosswind call.",
         hint: `Squawk Field traffic, ${cs.abbrevSpoken}, turning right crosswind Runway 30, remaining in the pattern, Squawk Field.`,
-        evalSpec: {
-          facility: ["squawk field"],
-          facilityLabel: "Squawk Field traffic",
-          callsign: true,
-          allowAbbrev: true,
-          runway: "30",
-          runwayCritical: true,
-          ctafClosing: true,
-          keywords: [
-            { any: ["right crosswind", "crosswind"], label: "Right crosswind", critical: true },
-            { any: ["remaining in the pattern", "in the pattern", "closed traffic", "pattern", "staying"], label: "Remaining in pattern", afterRunway: true },
-          ],
-        },
+        ref: "AC 90-66C",
+        evalSpec: ctafSpec([
+          { any: ["right crosswind"], label: "Right crosswind", critical: true },
+          { any: ["remaining in the pattern", "in the pattern", "closed traffic", "staying in the pattern"], label: "Remaining in the pattern" },
+        ]),
         builder: [
           { label: "Start", opts: ["Squawk Field traffic"] },
           { label: "Callsign", opts: [cs.abbrevSpoken, cs.fullSpoken] },
-          { label: "Leg & Intent", opts: ["turning right crosswind Runway 30, remaining in the pattern", "turning left crosswind Runway 30"] },
+          { label: "Leg", opts: ["turning right crosswind Runway 30", "turning left crosswind Runway 30"] },
+          { label: "Intentions", opts: ["remaining in the pattern", "departing the pattern", ""] },
           { label: "End", opts: ["Squawk Field", ""] },
         ],
       },
       {
-        id: `${prefix}-tng-rejoin`,
+        id: id("tng-rejoin"),
+        lap,
         kind: "taxi",
         routeHint: ["upwind_30", "cross_30", "dw_30"],
-        prompt: "Climb to 3,400 ft on Right Crosswind and bank smoothly back onto Right Downwind Runway 30!",
+        prompt: "Level off at 3,400 ft (pattern altitude) and turn right onto downwind.",
         choices: [
           {
-            label: "Fly Right Crosswind → Rejoin Right Downwind 30",
-            detail: "Level at 3,400 ft MSL northeast of Runway 30",
+            label: "Fly crosswind, then turn right downwind",
+            detail: "Level at 3,400 ft, about 1/2 to 1 mile from the runway",
             correct: true,
             path: ["cross_30", "dw_30"],
           },
         ],
       },
       {
-        id: `${prefix}-tng-dw`,
+        id: `${prefix}-l${nextLap}-downwind`,
+        lap: nextLap,
         kind: "transmit",
         freqKey: "ctaf",
-        prompt: "You're back on midfield Right Downwind Runway 30! Announce your downwind call for the next circuit (touch and go or full stop).",
-        hint: `Squawk Field traffic, ${cs.abbrevSpoken}, right downwind Runway 30, touch and go, Squawk Field.`,
-        evalSpec: {
-          facility: ["squawk field"],
-          facilityLabel: "Squawk Field traffic",
-          callsign: true,
-          allowAbbrev: true,
-          runway: "30",
-          runwayCritical: true,
-          ctafClosing: true,
-          keywords: [
-            { any: ["right downwind", "downwind"], label: "Right downwind", critical: true },
-            { any: ["touch and go", "touch n go", "full stop", "option"], label: "Touch and go", afterRunway: true },
-          ],
-        },
+        prompt: `Circuit ${nextLap + 1}: you're on right downwind for Runway 30. Make your downwind call. (You'll say "touch and go" or "full stop" on final.)`,
+        hint: `Squawk Field traffic, ${cs.abbrevSpoken}, right downwind Runway 30, Squawk Field.`,
+        ref: "AIM 4-1-9",
+        evalSpec: ctafSpec([
+          { any: ["right downwind"], label: "Right downwind", critical: true },
+          intentSpec(nextTnG, false, true),
+        ]),
         builder: [
           { label: "Start", opts: ["Squawk Field traffic"] },
           { label: "Callsign", opts: [cs.abbrevSpoken, cs.fullSpoken] },
-          { label: "Leg & Intent", opts: ["right downwind Runway 30, touch and go", "right downwind Runway 30, full stop"] },
+          { label: "Leg", opts: ["right downwind Runway 30", "left downwind Runway 30"] },
           { label: "End", opts: ["Squawk Field", ""] },
         ],
-      }
+      },
+      ...buildFieldPatternTail(cs, nextTnG, { prefix, fromExt: false, clearHint, intents, lap: nextLap })
     );
   } else {
-    const clearTxt = clearHint || `Squawk Field traffic, ${cs.abbrevSpoken}, clear of Runway 30 on Alpha, Squawk Field.`;
+    const clearTxt = clearHint || `Squawk Field traffic, ${cs.abbrevSpoken}, clear of Runway 30, Squawk Field.`;
     steps.push(
       {
-        id: `${prefix}-land`,
+        id: id("land"),
+        lap,
         kind: "taxi",
-        routeHint: ["base_30", "final_30", "short_fin", "rwy_30_mid", "rwy_30_ex", "clear_mid"],
-        prompt: "Roll onto Final Runway 30, flare and touch down smoothly, roll out, and exit right onto Taxiway Alpha completely past the hold-short line.",
+        routeHint: ["final_30", "short_fin", "rwy_30_mid", "rwy_30_ex", "clear_mid"],
+        prompt: "Full stop: flare, touch down, slow to a fast walk, and turn off onto Taxiway Alpha until the whole airplane is past the hold-short line.",
         choices: [
           {
-            label: "Turn Final → Land Runway 30 & Clear onto Alpha",
-            detail: "Smooth stabilized approach, flare, and exit past hold bar",
+            label: "Land Runway 30 and exit onto Alpha",
+            detail: "Roll out, then clear past the hold-short line",
             correct: true,
             path: ["final_30", "short_fin", "rwy_30_mid", "rwy_30_ex", "clear_mid"],
           },
         ],
       },
       {
-        id: `${prefix}-clear`,
+        id: id("clear"),
+        lap,
         kind: "transmit",
         freqKey: "ctaf",
-        prompt: "You're completely past the hold-short line on Alpha. Announce clear of Runway 30 on 122.8 — include the runway number and \"Squawk Field\" at the end!",
+        prompt: "You're past the hold-short line on Alpha. Tell the pattern you're clear of Runway 30.",
         hint: clearTxt,
+        ref: "AIM 4-1-9",
         evalSpec: {
-          facility: ["squawk field"],
-          facilityLabel: "Squawk Field traffic",
-          callsign: true,
-          allowAbbrev: true,
-          runway: "30",
-          runwayCritical: true,
-          ctafClosing: true,
-          keywords: [{ any: ["clear of", "clear"], label: "Clear of Runway 30", critical: true }],
+          ...ctafSpec([{ any: ["clear of", "clear"], label: "Clear of the runway", critical: true }]),
         },
         builder: [
           { label: "Start", opts: ["Squawk Field traffic"] },
           { label: "Callsign", opts: [cs.abbrevSpoken, cs.fullSpoken] },
-          { label: "Report", opts: [clearHint ? "clear of Runway 30 on Alpha, taxiing to the FBO" : "clear of Runway 30 on Alpha", "clear of the active"] },
+          { label: "Report", opts: [clearHint ? "clear of Runway 30, taxiing to the FBO ramp" : "clear of Runway 30", "clear of the active"] },
           { label: "End", opts: ["Squawk Field", ""] },
         ],
       }
     );
   }
-
   return steps;
 }
 
 /**
- * Builds the KSQR Runway 28R landing completion sequence:
- * - Full Stop: land -> exit right onto Foxtrot (+ optional "ground point seven" handoff & taxi to the FBO)
- * - Touch-and-Go: base -> final -> flare & touch down on 28R -> accelerate & rotate -> climb upwind -> right crosswind -> rejoin midfield right downwind -> report midfield to Squawk Tower!
+ * Squawk Regional (towered) Runway 28R right closed traffic completion.
+ * Full stop: land -> exit on Foxtrot (+ optional Ground handoff and taxi to the FBO).
+ * Touch-and-go: land -> power up -> climb out -> right closed traffic -> midfield report with intentions ->
+ * Tower clearance for the next circuit -> readback -> next circuit. Repeats until "full stop".
  */
-function buildRegionalLandingTail(cs, w, realism, isTnG, { prefix = "kboi", fromNode = "dw_mid", includeGroundHandoff = false, includeFboTaxi = false } = {}) {
+function buildRegionalLandingTail(cs, w, realism, isTnG, { prefix = "rgn", fromNode = "dw_mid", includeGroundHandoff = false, includeFboTaxi = false, intents = [], lap = 0 } = {}) {
   const real = realism === "real";
   const shortCall = real ? cs.slangSpoken : cs.abbrevSpoken;
   const shortTts = real ? cs.slangTts : cs.abbrevTts;
+  const sfx = lap ? `-l${lap}` : "";
+  const id = (s) => `${prefix}${sfx}-${s}`;
+  const lead = fromNode === "dw_mid" ? ["dw_ext"] : [];
 
   if (isTnG) {
+    const nextLap = lap + 1;
+    const nextTnG = lapIntent(intents, nextLap);
+    const nid = (s) => `${prefix}-l${nextLap}-${s}`;
     return [
       {
-        id: `${prefix}-tng-runway`,
+        id: id("tng-runway"),
+        lap,
         kind: "taxi",
-        routeHint: [fromNode, "base_28r", "final_28r", "short_fin", "rwy_28r_td", "rwy_28r_rot", "upwind_28r", "crosswind", "dw_mid"],
-        prompt: "Fly right base and final, flare and touch down smoothly on Runway 28R, retract flaps, add full power, rotate, and climb out into right closed traffic!",
+        tng: true,
+        routeHint: [fromNode, ...lead, "base_28r", "final_28r", "short_fin", "rwy_28r_td", "rwy_28r_rot", "upwind_28r", "crosswind", "dw_mid"],
+        prompt: "Touch-and-go on Runway 28R: touch down, flaps up, full power, lift off, and fly right closed traffic back to midfield downwind at 3,800 ft.",
         choices: [
           {
-            label: "Touch-and-Go Runway 28R → Rejoin Right Downwind",
-            detail: "Touch main wheels, full power, rotate 55 kt, climb right closed traffic to 3,800 ft",
+            label: "Touch and go, right closed traffic",
+            detail: "Touch down, power up, climb out, turn right crosswind and downwind",
             correct: true,
-            path: ["base_28r", "final_28r", "short_fin", "rwy_28r_td", "rwy_28r_rot", "upwind_28r", "crosswind", "dw_mid"],
+            path: [...lead, "base_28r", "final_28r", "short_fin", "rwy_28r_td", "rwy_28r_rot", "upwind_28r", "crosswind", "dw_mid"],
           },
         ],
       },
       {
-        id: `${prefix}-tng-midfield`,
+        id: nid("midfield"),
+        lap: nextLap,
+        decide: true,
         kind: "transmit",
         freqKey: "tower",
-        prompt: "Nice touch-and-go! You're back on midfield right downwind Runway 28R. Report midfield right downwind to Squawk Tower (118.1) with your landing intentions.",
-        hint: `Squawk Tower, ${cs.abbrevSpoken}, midfield right downwind Runway 28 Right, touch and go.`,
+        prompt: `Circuit ${nextLap + 1}: you're midfield right downwind for Runway 28R. Report to Squawk Tower and SAY your intentions: "touch and go" for another circuit, or "full stop" to land.`,
+        hint: `Squawk Tower, ${cs.abbrevSpoken}, midfield right downwind Runway 28 Right, ${intentPhrase(nextTnG)}.`,
+        ref: "AIM 4-3-2",
         evalSpec: {
           callsign: true,
           allowAbbrev: true,
           runway: "28R",
           keywords: [
-            { any: ["midfield", "downwind"], label: "Midfield right downwind", critical: true },
-            { any: ["touch and go", "touch n go", "full stop", "option"], label: "Touch and go", afterRunway: true },
+            { any: ["midfield right downwind", "right downwind"], label: "Midfield right downwind", critical: true },
+            intentSpec(nextTnG, false),
           ],
         },
         builder: [
           { label: "Facility", opts: ["Squawk Tower"] },
           { label: "Callsign", opts: [cs.abbrevSpoken, cs.fullSpoken] },
-          { label: "Report", opts: ["midfield right downwind Runway 28 Right, touch and go", "midfield right downwind Runway 28 Right, full stop"] },
+          { label: "Position", opts: ["midfield right downwind Runway 28 Right", "midfield left downwind Runway 28 Right"] },
+          { label: "Intentions", opts: ["touch and go", "full stop", ""] },
         ],
-        atcReply: {
-          role: "tower",
-          speaker: "Squawk Tower · 118.1",
-          text: `${shortCall}, Squawk Tower, Runway 28 Right cleared touch and go, wind ${w.windDir} at ${w.windSpd}.`,
-          tts: `${shortTts}, Squawk Tower, runway two eight right cleared touch and go.`,
-        },
+        atcReply: nextTnG
+          ? {
+              role: "tower",
+              speaker: "Squawk Tower · 118.1",
+              text: `${shortCall}, Runway 28 Right, cleared touch and go, make right closed traffic.`,
+              tts: `${shortTts}, runway two eight right, cleared touch and go, make right closed traffic.`,
+            }
+          : {
+              role: "tower",
+              speaker: "Squawk Tower · 118.1",
+              text: `${shortCall}, Runway 28 Right, cleared to land, wind ${w.windDir} at ${w.windSpd}.`,
+              tts: `${shortTts}, runway two eight right, cleared to land.`,
+            },
       },
+      {
+        id: nid("rb-clr"),
+        lap: nextLap,
+        kind: "readback",
+        freqKey: "tower",
+        prompt: nextTnG
+          ? "Read back the clearance: the runway, \"cleared touch and go\", and your callsign."
+          : "Read back the landing clearance: the runway, \"cleared to land\", and your callsign.",
+        hint: nextTnG
+          ? `Runway 28 Right, cleared touch and go, ${cs.abbrevSpoken}.`
+          : `Runway 28 Right, cleared to land, ${cs.abbrevSpoken}.`,
+        ref: "AIM 4-4-7",
+        evalSpec: {
+          callsign: true,
+          allowAbbrev: true,
+          runway: "28R",
+          runwayCritical: true,
+          keywords: nextTnG
+            ? [{ any: ["cleared touch and go", "touch and go"], label: "Cleared touch and go", critical: true }]
+            : [{ any: ["cleared to land"], label: "Cleared to land", critical: true }],
+        },
+        builder: [
+          { label: "Clearance", opts: nextTnG ? ["Runway 28 Right, cleared touch and go", "Runway 28 Left, cleared to land", "Roger"] : ["Runway 28 Right, cleared to land", "Runway 28 Left, cleared to land", "Roger"] },
+          { label: "Callsign", opts: [cs.abbrevSpoken, cs.fullSpoken] },
+        ],
+      },
+      ...buildRegionalLandingTail(cs, w, realism, nextTnG, { prefix, fromNode: "dw_mid", includeGroundHandoff, includeFboTaxi, intents, lap: nextLap }),
     ];
   }
 
   const steps = [
     {
-      id: `${prefix}-land-exit`,
+      id: id("land-exit"),
+      lap,
       kind: "taxi",
-      routeHint: [fromNode, "base_28r", "final_28r", "short_fin", "rwy_28r_md", "rwy_28r_ex", "clear_f"],
-      prompt: "Fly right base and final, flare and land on Runway 28R, and exit right onto Foxtrot completely past the hold-short line.",
+      routeHint: [fromNode, ...lead, "base_28r", "final_28r", "short_fin", "rwy_28r_md", "rwy_28r_ex", "clear_f"],
+      prompt: "Full stop: fly right base and final, land on Runway 28R, and exit right onto Foxtrot until you're completely past the hold-short line.",
       choices: [
         {
-          label: "Land Runway 28R & Exit Right onto Foxtrot",
-          detail: "Touch down smoothly, roll out, and clear completely past the hold bar",
+          label: "Land Runway 28R and exit on Foxtrot",
+          detail: "Touch down, roll out, clear past the hold-short line",
           correct: true,
-          path: ["base_28r", "final_28r", "short_fin", "rwy_28r_md", "rwy_28r_ex", "clear_f"],
+          path: [...lead, "base_28r", "final_28r", "short_fin", "rwy_28r_md", "rwy_28r_ex", "clear_f"],
         },
       ],
       ...(includeGroundHandoff
@@ -351,12 +402,8 @@ function buildRegionalLandingTail(cs, w, realism, isTnG, { prefix = "kboi", from
             arrivalAtc: {
               role: "tower",
               speaker: "Squawk Tower · 118.1",
-              text: real
-                ? `${shortCall}, contact ground point seven, good day.`
-                : `${cs.abbrevSpoken}, contact Squawk Ground one two one point seven.`,
-              tts: real
-                ? `${shortTts}, contact ground point seven, good day.`
-                : `${cs.abbrevTts}, contact Squawk Ground one two one point seven.`,
+              text: real ? `${shortCall}, contact ground point seven, good day.` : `${cs.abbrevSpoken}, contact Squawk Ground one two one point seven.`,
+              tts: real ? `${shortTts}, contact ground point seven, good day.` : `${cs.abbrevTts}, contact Squawk Ground one two one point seven.`,
             },
           }
         : {}),
@@ -365,11 +412,12 @@ function buildRegionalLandingTail(cs, w, realism, isTnG, { prefix = "kboi", from
 
   if (includeGroundHandoff) {
     steps.push({
-      id: `${prefix === "arr" ? "readback-point-seven" : `${prefix}-rb-gnd`}`,
+      id: lap ? id("rb-gnd") : (prefix === "arr" ? "readback-point-seven" : `${prefix}-rb-gnd`),
+      lap,
       kind: "readback",
       freqKey: "tower",
       prompt: real
-        ? `Tower said "contact ground point seven" — real-world shorthand for Squawk Ground 121.7! Acknowledge and switch.`
+        ? `Tower said "contact ground point seven". That's shorthand for Squawk Ground 121.7. Acknowledge, then switch.`
         : "Acknowledge Tower's handoff to Squawk Ground (121.7).",
       hint: `Ground point seven, ${cs.abbrevSpoken}.`,
       evalSpec: { callsign: true, allowAbbrev: true, freq: "121.7", freqCritical: true },
@@ -383,11 +431,13 @@ function buildRegionalLandingTail(cs, w, realism, isTnG, { prefix = "kboi", from
   if (includeFboTaxi) {
     steps.push(
       {
-        id: "call-ground-ramp",
+        id: lap ? id("call-ground-ramp") : "call-ground-ramp",
+        lap,
         kind: "transmit",
         freqKey: "ground",
-        prompt: "Switch COM1 to Squawk Ground (121.7) and tell them you're clear of Runway 28R on Foxtrot, requesting taxi to the FBO.",
-        hint: `Squawk Ground, ${cs.fullSpoken}, clear of Runway 28 Right on Foxtrot, taxi to the FBO.`,
+        prompt: "Switch COM1 to Squawk Ground (121.7). Tell them where you are (clear of Runway 28R on Foxtrot) and what you want (taxi to the FBO).",
+        hint: `Squawk Ground, ${cs.abbrevSpoken}, clear of Runway 28 Right on Foxtrot, taxi to the FBO.`,
+        ref: "AIM 4-2-3",
         evalSpec: {
           facility: ["squawk ground", "ground"],
           facilityLabel: "Squawk Ground",
@@ -395,13 +445,13 @@ function buildRegionalLandingTail(cs, w, realism, isTnG, { prefix = "kboi", from
           allowAbbrev: true,
           taxiways: ["F"],
           keywords: [
-            { any: ["clear", "foxtrot"], label: "Position (clear on Foxtrot)" },
-            { any: ["fbo", "ramp", "fbo", "parking", "taxi"], label: "Destination (the FBO)" },
+            { any: ["clear"], label: "Position (clear of the runway)" },
+            { any: ["fbo", "ramp", "parking"], label: "Destination (the FBO)" },
           ],
         },
         builder: [
           { label: "Facility", opts: ["Squawk Ground", "Squawk Tower"] },
-          { label: "Callsign", opts: [cs.fullSpoken, cs.abbrevSpoken] },
+          { label: "Callsign", opts: [cs.abbrevSpoken, cs.fullSpoken] },
           { label: "Position", opts: ["clear of Runway 28 Right on Foxtrot", "on Runway 28 Right"] },
           { label: "Request", opts: ["taxi to the FBO", "ready for departure"] },
         ],
@@ -409,21 +459,21 @@ function buildRegionalLandingTail(cs, w, realism, isTnG, { prefix = "kboi", from
           role: "ground",
           speaker: "Squawk Ground · 121.7",
           text: `${cs.abbrevSpoken}, Squawk Ground, taxi to the FBO via Bravo.`,
-          tts: `${cs.abbrevTts}, Squawk Ground, taxi to the FBO via bravo.`,
+          tts: `${cs.abbrevTts}, Squawk Ground, taxi to the F B O via bravo.`,
         },
       },
       {
-        id: "taxi-to-fbo",
+        id: lap ? id("taxi-to-fbo") : "taxi-to-fbo",
+        lap,
         kind: "taxi",
         routeHint: ["clear_f", "twy_b_f", "twy_b_w", "ramp_edge", "ramp"],
-        prompt: "Taxi via Bravo back to the FBO ramp!",
+        prompt: "Taxi via Bravo to the FBO ramp.",
         choices: [
-          { label: "Taxi via Bravo → the FBO Ramp", detail: "Turn left on Bravo and pull into FBO parking", correct: true, path: ["twy_b_f", "twy_b_w", "ramp_edge", "ramp"] },
+          { label: "Taxi via Bravo to the FBO ramp", detail: "Turn left on Bravo and pull into parking", correct: true, path: ["twy_b_f", "twy_b_w", "ramp_edge", "ramp"] },
         ],
       }
     );
   }
-
   return steps;
 }
 
@@ -950,8 +1000,9 @@ export const MISSION_CATALOG = [
     skills: ["Squawk Approach 124.6", "Squawk Tower 118.1", "Extend downwind", "Watch traffic clear", "'Point seven' (121.7)"],
     build(cs, w, realism, opts = {}) {
       const real = realism === "real";
-      const isTnG = opts.landingType === "touch_and_go";
+      const isTnG = lapIntent(opts.intents, 0);
       const intent = intentPhrase(isTnG);
+      const altIntent = intentPhrase(!isTnG);
       const shortCall = real ? cs.slangSpoken : cs.abbrevSpoken;
       const shortTts = real ? cs.slangTts : cs.abbrevTts;
       const badAtis = wrongAtisWord(w.atisWord);
@@ -979,14 +1030,14 @@ export const MISSION_CATALOG = [
               altitude: 5500,
               keywords: [
                 { any: ["10 miles", "east", "inbound"], label: "Position (10 miles east)", critical: true },
-                intentSpec(isTnG, true),
+                intentSpec(isTnG, false),
               ],
             },
             builder: [
               { label: "Facility", opts: ["Squawk Approach", "Squawk Ground", "Squawk Traffic"] },
               { label: "Callsign", opts: [cs.fullSpoken, cs.abbrevSpoken] },
               { label: "Position & Altitude", opts: ["10 miles east at 5,500", "10 miles east (no altitude)"] },
-              { label: "ATIS & Intent", opts: [`with information ${w.atisWord}, inbound Squawk Regional ${intent}`, `with information ${badAtis}, inbound ${intent}`, "with the numbers, inbound"] },
+              { label: "ATIS & Intent", opts: [`with information ${w.atisWord}, inbound Squawk Regional ${intent}`, `with information ${w.atisWord}, inbound Squawk Regional ${altIntent}`, `with information ${badAtis}, inbound ${intent}`, "with the numbers, inbound"] },
             ],
             atcReply: {
               role: "approach",
@@ -1026,14 +1077,14 @@ export const MISSION_CATALOG = [
               altitude: 5500,
               keywords: [
                 { any: ["10 miles", "east", "inbound"], label: "Position (10 miles east)", critical: true },
-                intentSpec(isTnG, true),
+                intentSpec(isTnG, false),
               ],
             },
             builder: [
               { label: "Facility", opts: ["Squawk Tower", "Squawk Approach"] },
               { label: "Callsign", opts: [cs.fullSpoken, cs.abbrevSpoken] },
               { label: "Position & Alt", opts: ["10 miles east at 5,500", "10 miles east"] },
-              { label: "Intent", opts: [`inbound ${intent}`, `inbound ${isTnG ? "full stop" : "touch and go"}`] },
+              { label: "Intent", opts: [`inbound ${intent}`, `inbound ${altIntent}`, `inbound ${isTnG ? "full stop" : "touch and go"}`] },
             ],
             atcReply: {
               role: "tower",
@@ -1074,7 +1125,7 @@ export const MISSION_CATALOG = [
             },
             builder: [
               { label: "Callsign", opts: [cs.abbrevSpoken, cs.fullSpoken] },
-              { label: "Report", opts: [`midfield right downwind Runway 28 Right, ${intent}`, "midfield right downwind Runway 28 Right", "turning final Runway 28 Right"] },
+              { label: "Report", opts: [`midfield right downwind Runway 28 Right, ${intent}`, `midfield right downwind Runway 28 Right, ${altIntent}`, "midfield right downwind Runway 28 Right", "turning final Runway 28 Right"] },
             ],
             atcReply: {
               role: "tower",
@@ -1171,7 +1222,7 @@ export const MISSION_CATALOG = [
               { label: "Callsign", opts: [cs.abbrevSpoken, cs.fullSpoken] },
             ],
           },
-          ...buildRegionalLandingTail(cs, w, realism, isTnG, {
+          ...buildRegionalLandingTail(cs, w, realism, isTnG, { intents: opts.intents || [], lap: 0,
             prefix: "arr",
             fromNode: "dw_ext",
             includeGroundHandoff: true,
@@ -1193,7 +1244,7 @@ export const MISSION_CATALOG = [
     duration: "4 min",
     skills: ["Short approach", "Cleared for the option", "Go-around readback", "Watch traffic clear runway"],
     build(cs, w, realism, opts = {}) {
-      const isTnG = opts.landingType === "touch_and_go";
+      const isTnG = lapIntent(opts.intents, 0);
       const shortCall = realism === "real" ? cs.slangSpoken : cs.abbrevSpoken;
       const shortTts = realism === "real" ? cs.slangTts : cs.abbrevTts;
 
@@ -1357,7 +1408,7 @@ export const MISSION_CATALOG = [
               { label: "Callsign", opts: [cs.abbrevSpoken, cs.fullSpoken] },
             ],
           },
-          ...buildRegionalLandingTail(cs, w, realism, isTnG, {
+          ...buildRegionalLandingTail(cs, w, realism, isTnG, { intents: opts.intents || [], lap: 0,
             prefix: "pat",
             fromNode: "dw_mid",
             includeGroundHandoff: false,
@@ -1380,8 +1431,9 @@ export const MISSION_CATALOG = [
     skills: ["14 CFR 91.130 Class C", "'Aircraft calling, standby'", "Squawk Approach 124.6", "Traffic point-out"],
     build(cs, w, realism, opts = {}) {
       const real = realism === "real";
-      const isTnG = opts.landingType === "touch_and_go";
+      const isTnG = lapIntent(opts.intents, 0);
       const intent = intentPhrase(isTnG);
+      const altIntent = intentPhrase(!isTnG);
       const shortCall = real ? cs.slangSpoken : cs.abbrevSpoken;
       const shortTts = real ? cs.slangTts : cs.abbrevTts;
       const badAtis = wrongAtisWord(w.atisWord);
@@ -1409,14 +1461,14 @@ export const MISSION_CATALOG = [
               altitude: 5500,
               keywords: [
                 { any: ["10 miles", "east", "inbound"], label: "Position (10 miles east)", critical: true },
-                intentSpec(isTnG, true),
+                intentSpec(isTnG, false),
               ],
             },
             builder: [
               { label: "Facility", opts: ["Squawk Approach", "Squawk Ground"] },
               { label: "Callsign", opts: [cs.fullSpoken, cs.abbrevSpoken] },
               { label: "Position & Altitude", opts: ["10 miles east at 5,500", "10 miles east (no altitude)"] },
-              { label: "ATIS & Intent", opts: [`with information ${w.atisWord}, inbound Squawk Regional ${intent}`, `with information ${badAtis}, inbound`] },
+              { label: "ATIS & Intent", opts: [`with information ${w.atisWord}, inbound Squawk Regional ${intent}`, `with information ${w.atisWord}, inbound Squawk Regional ${altIntent}`, `with information ${badAtis}, inbound`] },
             ],
             atcReply: {
               role: "approach",
@@ -1476,13 +1528,13 @@ export const MISSION_CATALOG = [
               altitude: 5500,
               keywords: [
                 { any: ["10 miles", "east", "inbound"], label: "Position (10 miles east)", critical: true },
-                intentSpec(isTnG, true),
+                intentSpec(isTnG, false),
               ],
             },
             builder: [
               { label: "Facility", opts: ["Squawk Tower", "Squawk Approach"] },
               { label: "Callsign", opts: [cs.fullSpoken, cs.abbrevSpoken] },
-              { label: "Report", opts: [`10 miles east at 5,500, inbound ${intent}`, "10 miles east"] },
+              { label: "Report", opts: [`10 miles east at 5,500, inbound ${intent}`, `10 miles east at 5,500, inbound ${altIntent}`, "10 miles east"] },
             ],
             atcReply: {
               role: "tower",
@@ -1570,7 +1622,7 @@ export const MISSION_CATALOG = [
               { label: "Callsign", opts: [cs.abbrevSpoken, cs.fullSpoken] },
             ],
           },
-          ...buildRegionalLandingTail(cs, w, realism, isTnG, {
+          ...buildRegionalLandingTail(cs, w, realism, isTnG, { intents: opts.intents || [], lap: 0,
             prefix: "st",
             fromNode: "dw_mid",
             includeGroundHandoff: false,
@@ -1699,8 +1751,9 @@ export const MISSION_CATALOG = [
     duration: "5 min",
     skills: ["10-mile call + altitude", "45° Right Downwind 30", "Turn-start Base & Final", "Full Stop or Touch-and-Go"],
     build(cs, w, realism, opts = {}) {
-      const isTnG = opts.landingType === "touch_and_go";
+      const isTnG = lapIntent(opts.intents, 0);
       const intent = intentPhrase(isTnG);
+      const altIntent = intentPhrase(!isTnG);
       return {
         startNode: "inbound_ne",
         startFreq: "122.8",
@@ -1710,8 +1763,8 @@ export const MISSION_CATALOG = [
             id: "ctaf-10mi",
             kind: "transmit",
             freqKey: "ctaf",
-            prompt: `You checked Squawk Field AWOS (wind ${w.windDir} at ${w.windSpd}) and are 10 miles northeast at 4,500 ft. Make your 10-mile inbound call on 122.8 for Right Downwind Runway 30 (${intent}).`,
-            hint: `Squawk Field traffic, ${cs.fullSpoken}, 10 miles northeast at 4,500, inbound right downwind Runway 30, ${intent}, Squawk Field.`,
+            prompt: `You checked Squawk Field AWOS (wind ${w.windDir} at ${w.windSpd}) and are 10 miles northeast at 4,500 ft. Make your 10-mile inbound call on 122.8 for Right Downwind Runway 30.`,
+            hint: `Squawk Field traffic, ${cs.fullSpoken}, 10 miles northeast at 4,500, inbound right downwind Runway 30, Squawk Field.`,
             evalSpec: {
               facility: ["squawk field"],
               facilityLabel: "Squawk Field traffic",
@@ -1730,7 +1783,7 @@ export const MISSION_CATALOG = [
               { label: "Start", opts: ["Squawk Field traffic", "Squawk Field tower"] },
               { label: "Callsign", opts: [cs.fullSpoken, cs.abbrevSpoken] },
               { label: "Position & Altitude", opts: ["10 miles northeast at 4,500", "10 miles northeast (no altitude)"] },
-              { label: "Intent & End", opts: [`inbound right downwind Runway 30, ${intent}, Squawk Field`, "inbound for the active, please advise"] },
+              { label: "Intent & End", opts: [`inbound right downwind Runway 30, Squawk Field`, "inbound for the active, please advise"] },
             ],
           },
           {
@@ -1746,8 +1799,8 @@ export const MISSION_CATALOG = [
             id: "ctaf-downwind",
             kind: "transmit",
             freqKey: "ctaf",
-            prompt: `You're entering right downwind Runway 30 at 3,400 ft. Announce entering right downwind (${intent}) — include "Squawk Field" at the end!`,
-            hint: `Squawk Field traffic, ${cs.abbrevSpoken}, entering right downwind Runway 30, ${intent}, Squawk Field.`,
+            prompt: `You're entering right downwind Runway 30 at 3,400 ft. Announce entering right downwind — include "Squawk Field" at the end!`,
+            hint: `Squawk Field traffic, ${cs.abbrevSpoken}, entering right downwind Runway 30, Squawk Field.`,
             evalSpec: {
               facility: ["squawk field"],
               facilityLabel: "Squawk Field traffic",
@@ -1758,17 +1811,17 @@ export const MISSION_CATALOG = [
               ctafClosing: true,
               keywords: [
                 { any: ["right downwind", "downwind"], label: "Right downwind", critical: true },
-                intentSpec(isTnG, false),
+                intentSpec(isTnG, false, true),
               ],
             },
             builder: [
               { label: "Start", opts: ["Squawk Field traffic"] },
               { label: "Callsign", opts: [cs.abbrevSpoken, cs.fullSpoken] },
-              { label: "Leg & Intent", opts: [`entering right downwind Runway 30, ${intent}`, "entering right downwind Runway 30", "on downwind for the active"] },
+              { label: "Leg & Intent", opts: [`entering right downwind Runway 30`, "entering right downwind Runway 30", "on downwind for the active"] },
               { label: "End", opts: ["Squawk Field", ""] },
             ],
           },
-          ...buildFieldPatternTail(cs, isTnG, {
+          ...buildFieldPatternTail(cs, isTnG, { intents: opts.intents || [], lap: 0,
             prefix: "ctaf",
             fromExt: false,
             clearHint: `Squawk Field traffic, ${cs.abbrevSpoken}, clear of Runway 30 on Alpha, taxiing to the FBO, Squawk Field.`,
@@ -1789,7 +1842,7 @@ export const MISSION_CATALOG = [
     duration: "5 min",
     skills: ["Don't step on calls", "Watch traffic land & clear", "Spacing behind straight-in", "Full Stop or Touch-and-Go"],
     build(cs, w, realism, opts = {}) {
-      const isTnG = opts.landingType === "touch_and_go";
+      const isTnG = lapIntent(opts.intents, 0);
       return {
         startNode: "dw_30",
         startFreq: "122.8",
@@ -1888,7 +1941,7 @@ export const MISSION_CATALOG = [
             },
           },
           // We are now AT dw_30_ext (start of the Right Base turn) — call turning right base BEFORE rolling across base!
-          ...buildFieldPatternTail(cs, isTnG, { prefix: "busy", fromExt: true }),
+          ...buildFieldPatternTail(cs, isTnG, { intents: opts.intents || [], lap: 0, prefix: "busy", fromExt: true }),
         ],
       };
     },
@@ -1905,8 +1958,9 @@ export const MISSION_CATALOG = [
     duration: "6 min",
     skills: ["Opposite-side entry", "Midfield overflight (TPA + 500)", "45° teardrop to Rwy 30", "Full Stop or Touch-and-Go"],
     build(cs, w, realism, opts = {}) {
-      const isTnG = opts.landingType === "touch_and_go";
+      const isTnG = lapIntent(opts.intents, 0);
       const intent = intentPhrase(isTnG);
+      const altIntent = intentPhrase(!isTnG);
       return {
         startNode: "inbound_sw",
         startFreq: "122.8",
@@ -2023,8 +2077,8 @@ export const MISSION_CATALOG = [
             id: "td-call-dw",
             kind: "transmit",
             freqKey: "ctaf",
-            prompt: `Skyhawk 512K is clear on Alpha! Announce entering Right Downwind Runway 30 (${intent}).`,
-            hint: `Squawk Field traffic, ${cs.abbrevSpoken}, entering right downwind Runway 30, ${intent}, Squawk Field.`,
+            prompt: `Skyhawk 512K is clear on Alpha! Announce entering Right Downwind Runway 30.`,
+            hint: `Squawk Field traffic, ${cs.abbrevSpoken}, entering right downwind Runway 30, Squawk Field.`,
             evalSpec: {
               facility: ["squawk field"],
               facilityLabel: "Squawk Field traffic",
@@ -2035,17 +2089,17 @@ export const MISSION_CATALOG = [
               ctafClosing: true,
               keywords: [
                 { any: ["right downwind", "downwind"], label: "Right downwind", critical: true },
-                intentSpec(isTnG, false),
+                intentSpec(isTnG, false, true),
               ],
             },
             builder: [
               { label: "Start", opts: ["Squawk Field traffic"] },
               { label: "Callsign", opts: [cs.abbrevSpoken, cs.fullSpoken] },
-              { label: "Leg & Intent", opts: [`entering right downwind Runway 30, ${intent}`, "entering right downwind Runway 30", "downwind for the active"] },
+              { label: "Leg & Intent", opts: [`entering right downwind Runway 30`, "entering right downwind Runway 30", "downwind for the active"] },
               { label: "End", opts: ["Squawk Field", ""] },
             ],
           },
-          ...buildFieldPatternTail(cs, isTnG, { prefix: "td", fromExt: false }),
+          ...buildFieldPatternTail(cs, isTnG, { intents: opts.intents || [], lap: 0, prefix: "td", fromExt: false }),
         ],
       };
     },
@@ -2342,8 +2396,9 @@ export function generateRandomMission(scope = "any") {
       skills: [`Altitude (${inboundAlt.toLocaleString()} ft)`, "Squawk Tower 118.1", doGoAround ? "Go-around" : "Sequencing", "Ground 121.7"],
       build(cs, w, realism, opts = {}) {
         const real = realism === "real";
-        const isTnG = opts.landingType === "touch_and_go";
+        const isTnG = lapIntent(opts.intents, 0);
         const intent = intentPhrase(isTnG);
+      const altIntent = intentPhrase(!isTnG);
         const shortCall = real ? cs.slangSpoken : cs.abbrevSpoken;
         const shortTts = real ? cs.slangTts : cs.abbrevTts;
         const badAtis = wrongAtisWord(w.atisWord);
@@ -2370,14 +2425,14 @@ export function generateRandomMission(scope = "any") {
                 altitude: inboundAlt,
                 keywords: [
                   { any: ["10 miles", "east", "inbound"], label: "Position (10 miles east)", critical: true },
-                  intentSpec(isTnG, true),
+                  intentSpec(isTnG, false),
                 ],
               },
               builder: [
                 { label: "Facility", opts: ["Squawk Tower", "Squawk Ground"] },
                 { label: "Callsign", opts: [cs.fullSpoken, cs.abbrevSpoken] },
                 { label: "Position & Altitude", opts: [`10 miles east at ${inboundAlt.toLocaleString()}`, "10 miles east (no altitude)"] },
-                { label: "ATIS & Intent", opts: [`with information ${w.atisWord}, inbound ${intent}`, `with information ${badAtis}, inbound ${intent}`] },
+                { label: "ATIS & Intent", opts: [`with information ${w.atisWord}, inbound ${intent}`, `with information ${w.atisWord}, inbound ${altIntent}`, `with information ${badAtis}, inbound ${intent}`] },
               ],
               atcReply: {
                 role: "tower",
@@ -2500,7 +2555,7 @@ export function generateRandomMission(scope = "any") {
                 { label: "Callsign", opts: [cs.abbrevSpoken, cs.fullSpoken] },
               ],
             },
-            ...buildRegionalLandingTail(cs, w, realism, isTnG, {
+            ...buildRegionalLandingTail(cs, w, realism, isTnG, { intents: opts.intents || [], lap: 0,
               prefix: "ra",
               fromNode: "dw_mid",
               includeGroundHandoff: true,
@@ -2528,8 +2583,9 @@ export function generateRandomMission(scope = "any") {
     duration: "5 min",
     skills: [`Altitude (${inboundAlt.toLocaleString()} ft)`, "CTAF 122.8", "Right Traffic 30", "Full Stop or Touch-and-Go"],
     build(cs, w, realism, opts = {}) {
-      const isTnG = opts.landingType === "touch_and_go";
+      const isTnG = lapIntent(opts.intents, 0);
       const intent = intentPhrase(isTnG);
+      const altIntent = intentPhrase(!isTnG);
       return {
         startNode: "inbound_ne",
         startFreq: "122.8",
@@ -2557,8 +2613,8 @@ export function generateRandomMission(scope = "any") {
             id: "rk-10mi",
             kind: "transmit",
             freqKey: "ctaf",
-            prompt: `Make your 10-mile inbound CTAF call on 122.8: airport name, full callsign, 10 miles northeast at ${inboundAlt.toLocaleString()} ft, inbound right downwind Runway 30 (${intent}), airport name.`,
-            hint: `Squawk Field traffic, ${cs.fullSpoken}, 10 miles northeast at ${inboundAlt.toLocaleString()}, inbound right downwind Runway 30, ${intent}, Squawk Field.`,
+            prompt: `Make your 10-mile inbound CTAF call on 122.8: airport name, full callsign, 10 miles northeast at ${inboundAlt.toLocaleString()} ft, inbound right downwind Runway 30, airport name.`,
+            hint: `Squawk Field traffic, ${cs.fullSpoken}, 10 miles northeast at ${inboundAlt.toLocaleString()}, inbound right downwind Runway 30, Squawk Field.`,
             evalSpec: {
               facility: ["squawk field"],
               facilityLabel: "Squawk Field traffic",
@@ -2577,7 +2633,7 @@ export function generateRandomMission(scope = "any") {
               { label: "Start", opts: ["Squawk Field traffic", "Squawk Field tower"] },
               { label: "Callsign", opts: [cs.fullSpoken, cs.abbrevSpoken] },
               { label: "Position & Altitude", opts: [`10 miles northeast at ${inboundAlt.toLocaleString()}`, "10 miles northeast (no altitude)"] },
-              { label: "Intent & End", opts: [`inbound right downwind Runway 30, ${intent}, Squawk Field`, "inbound for the active, please advise"] },
+              { label: "Intent & End", opts: [`inbound right downwind Runway 30, Squawk Field`, "inbound for the active, please advise"] },
             ],
             atcReply: hasStraightIn
               ? {
@@ -2611,11 +2667,11 @@ export function generateRandomMission(scope = "any") {
             kind: "transmit",
             freqKey: "ctaf",
             prompt: hasStraightIn
-              ? `You're right downwind 30 and spot ${actorA.call} on straight-in final. Announce right downwind 30 (${intent}) and extending to follow them number two!`
-              : `Announce entering right downwind Runway 30 (${intent}) on 122.8.`,
+              ? `You're right downwind 30 and spot ${actorA.call} on straight-in final. Announce right downwind 30 and extending to follow them number two!`
+              : `Announce entering right downwind Runway 30 on 122.8.`,
             hint: hasStraightIn
-              ? `Squawk Field traffic, ${cs.abbrevSpoken}, right downwind Runway 30, ${intent}, extending downwind to follow the ${actorA.short} number two, Squawk Field.`
-              : `Squawk Field traffic, ${cs.abbrevSpoken}, entering right downwind Runway 30, ${intent}, Squawk Field.`,
+              ? `Squawk Field traffic, ${cs.abbrevSpoken}, right downwind Runway 30, extending downwind to follow the ${actorA.short} number two, Squawk Field.`
+              : `Squawk Field traffic, ${cs.abbrevSpoken}, entering right downwind Runway 30, Squawk Field.`,
             evalSpec: {
               facility: ["squawk field"],
               facilityLabel: "Squawk Field traffic",
@@ -2628,7 +2684,7 @@ export function generateRandomMission(scope = "any") {
                 ...(hasStraightIn
                   ? [{ any: ["extend", "extending", "follow", "number two", "number 2", "sight"], label: "Extending / following traffic", critical: true }]
                   : [{ any: ["right downwind", "downwind"], label: "Right downwind", critical: true }]),
-                intentSpec(isTnG, false),
+                intentSpec(isTnG, false, true),
               ],
             },
             builder: [
@@ -2637,8 +2693,8 @@ export function generateRandomMission(scope = "any") {
               {
                 label: "Report",
                 opts: hasStraightIn
-                  ? [`right downwind 30, ${intent}, extending to follow the ${actorA.short} number two`, "turning base right now"]
-                  : [`entering right downwind Runway 30, ${intent}`, "entering downwind for the active"],
+                  ? [`right downwind 30, extending to follow the ${actorA.short} number two`, "turning base right now"]
+                  : [`entering right downwind Runway 30`, "entering downwind for the active"],
               },
               { label: "End", opts: ["Squawk Field", ""] },
             ],
@@ -2671,7 +2727,7 @@ export function generateRandomMission(scope = "any") {
             },
           },
           // We are now AT dw_30_ext (start of Right Base turn) — call turning right base BEFORE rolling across base!
-          ...buildFieldPatternTail(cs, isTnG, { prefix: "rk", fromExt: true }),
+          ...buildFieldPatternTail(cs, isTnG, { intents: opts.intents || [], lap: 0, prefix: "rk", fromExt: true }),
         ],
       };
     },
