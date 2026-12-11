@@ -365,7 +365,8 @@ export function createAirportDiagram(host, airport, { compact = false } = {}) {
         "stroke-width": 1.1,
       }, g);
 
-      const tag = compact ? shortTrafficTag(t.label) : (t.label || "");
+      // The aircraft that is talking gets its full callsign; others a short tag in the mini map.
+      const tag = compact && !isSpk ? shortTrafficTag(t.label) : (t.label || "");
       if (tag) {
         // Never smaller than 11.5 screen px, whatever the map zoom.
         const fontSize = Math.max((compact ? 11 : 10.5) * sc, 11.5 / (pxPerUnit || 1));
@@ -408,7 +409,11 @@ export function createAirportDiagram(host, airport, { compact = false } = {}) {
 
   function updateOwnship(x, z, hdg, onGround = true) {
     lastOwn = { x, z, hdg, onGround };
-    const vb = onGround ? VB_GROUND : computeAirViewBox(x, z);
+    // On the ground the map shows the airport, unless an airborne aircraft is talking: then zoom
+    // out so you can see where it is.
+    const spkT = activeSpeakerInfo ? currentTraffic.find((t) => matchesSpeaker(t, activeSpeakerInfo)) : null;
+    const spkOutside = spkT && (spkT.x < VB_GROUND.x || spkT.x > VB_GROUND.x + VB_GROUND.w || spkT.z < VB_GROUND.y || spkT.z > VB_GROUND.y + VB_GROUND.h);
+    const vb = onGround && !spkOutside ? VB_GROUND : computeAirViewBox(x, z);
     svg.setAttribute("viewBox", `${vb.x.toFixed(1)} ${vb.y.toFixed(1)} ${vb.w.toFixed(1)} ${vb.h.toFixed(1)}`);
     fitTexts(vb);
 
@@ -501,5 +506,5 @@ export function createAirportDiagram(host, airport, { compact = false } = {}) {
     return { distNm, brg };
   }
 
-  return { updateOwnship, setRouteHint, setTraffic, setActiveSpeaker, getGpsInfo };
+  return { updateOwnship, setRouteHint, setTraffic, setActiveSpeaker, getGpsInfo, unitsToNm };
 }

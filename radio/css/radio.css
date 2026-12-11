@@ -1072,3 +1072,22 @@ body.in-sim .rd-top {
 .fs-ref { margin-top: 6px; font: 500 11px/1.4 var(--mono); letter-spacing: 0.06em; color: var(--ink3); }
 .fs-ref .gl { color: inherit; }
 .rd-score-note { margin: 6px 0 12px; font-size: 13.5px; line-height: 1.5; color: var(--ink3); }
+
+/* v8: traffic speaker card (who is talking, where, and what it means for you) */
+.fs-spk-pill.traffic {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  white-space: normal;
+  text-align: left;
+  border-radius: 14px;
+  padding: 8px 12px;
+  width: min(440px, calc(100% - 28px));
+  max-width: none;
+  overflow: visible;
+}
+.fs-spk-pill.traffic[hidden] { display: none; }
+.fs-spk-who { font: 600 12px/1.25 var(--mono); letter-spacing: 0.06em; color: #fde047; }
+.fs-spk-cue { font: 400 13px/1.4 var(--sans); letter-spacing: 0; text-transform: none; color: var(--ink, #f2f1ec); }
+.fs-spk-back { font: 500 11px/1.2 var(--mono); letter-spacing: 0.08em; color: rgba(253, 224, 71, 0.7); }

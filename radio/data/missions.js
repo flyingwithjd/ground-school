@@ -1924,6 +1924,7 @@ export const MISSION_CATALOG = [
               speaker: "CTAF Traffic (Bonanza 44B) · 122.8",
               text: "Squawk Field traffic, Bonanza Four Four Bravo, three-mile straight-in Runway 30, full stop, Squawk Field.",
               tts: "Squawk Field traffic, Bonanza four four bravo, three mile straight in runway three zero, full stop, Squawk Field.",
+              cue: "Bonanza 44B is on a 3-mile straight-in for Runway 30, ahead of you. Let it land first: you'll be number 2, following it.",
             },
             nextLabel: "Frequency clear — respond to Bonanza",
             coaching: "Fast Bonanzas and twins regularly fly straight-ins at KSQF. Spot them on 3D & GPS, communicate, and extend downwind to keep spacing safe!",
@@ -1958,6 +1959,7 @@ export const MISSION_CATALOG = [
               speaker: "CTAF Traffic (Bonanza 44B) · 122.8",
               text: `Appreciate that ${cs.type}, Bonanza Four Four Bravo's coming over the numbers 30, see ya at the FBO.`,
               tts: `Appreciate that ${cs.type}, Bonanza four four bravo coming over the numbers three zero.`,
+              cue: "Bonanza 44B is about to land. Keep your spacing: turn base only after it has passed you.",
             },
           },
           {
@@ -1988,6 +1990,7 @@ export const MISSION_CATALOG = [
                   speaker: "CTAF Traffic (Bonanza 44B) · 122.8",
                   text: `Whoa — ${cs.type} on base, Bonanza 44B going around, you turned right inside me!`,
                   tts: `Whoa! ${cs.type} on base, Bonanza four four bravo going around!`,
+                  cue: "You turned in front of the Bonanza on final. Traffic on final has priority (14 CFR 91.113): let it land first.",
                 },
                 lesson: "Being 'right' about right-of-way isn't worth a midair. Extending downwind keeps everyone safe and smooth.",
               },
@@ -1999,6 +2002,7 @@ export const MISSION_CATALOG = [
               speaker: "CTAF Traffic (Bonanza 44B) · 122.8",
               text: "Squawk Field traffic, Bonanza Four Four Bravo clear of Runway 30 on Alpha, thanks for the spacing, Squawk Field.",
               tts: "Squawk Field traffic, Bonanza four four bravo clear of runway three zero on alfa, thanks for the spacing, Squawk Field.",
+              cue: "Bonanza 44B has cleared the runway, so Runway 30 is clear for you.",
             },
           },
           // We are now AT dw_30_ext (start of the Right Base turn) — call turning right base BEFORE rolling across base!
@@ -2083,6 +2087,7 @@ export const MISSION_CATALOG = [
                   speaker: "CTAF (Skyhawk 512K) · 122.8",
                   text: `Whoa — ${cs.type} descending over the field, Skyhawk 512K on right downwind 30 right underneath you!`,
                   tts: `Whoa! Traffic descending over the field, Skyhawk five one two kilo right beneath you on downwind!`,
+                  cue: "Skyhawk 512K is on downwind below you. Descend only once you are well clear of the pattern (the teardrop).",
                 },
                 lesson: "AC 90-66C: Cross midfield at least 500 ft above TPA, fly ~2 miles clear of downwind, THEN descend to TPA before turning onto the 45°.",
               },
@@ -2133,6 +2138,7 @@ export const MISSION_CATALOG = [
               speaker: "CTAF (Skyhawk 512K) · 122.8",
               text: "Squawk Field traffic, Skyhawk Five One Two Kilo clear of Runway 30 on Alpha, Squawk Field.",
               tts: "Squawk Field traffic, Skyhawk five one two kilo clear of runway three zero on alfa, Squawk Field.",
+              cue: "Skyhawk 512K has cleared Runway 30.",
             },
           },
           {
@@ -2193,30 +2199,47 @@ function pickDistinct(arr, n = 2) {
   return out;
 }
 
-export function pickAmbientChatter(airportId, freqKey) {
-  const actor = TRAFFIC_ACTORS[Math.floor(Math.random() * TRAFFIC_ACTORS.length)];
+// Background radio calls from other pilots during "real" pace flights. Every aircraft heard here is
+// also put into the 3D scene and onto the GPS (the `spawn` block) at the position the call states,
+// so you can find it and plan around it.
+export function pickAmbientChatter(airportId, freqKey, excludeLabels = []) {
+  const pool = TRAFFIC_ACTORS.filter((a) => !excludeLabels.includes(a.call));
+  if (!pool.length) return null;
+  const actor = pool[Math.floor(Math.random() * pool.length)];
+  const trafficId = `amb-${actor.id}`;
+  const base = { trafficId, voiceRole: actor.role };
   if (airportId === "KSQR" && freqKey === "ground") {
     return {
+      ...base,
       role: "ground",
       speaker: "Squawk Ground · 121.7",
       text: `${actor.call}, taxi to the FBO via Bravo.`,
       tts: `${actor.spoken}, taxi to the FBO via bravo.`,
+      cue: `${actor.call} is taxiing on Taxiway Bravo toward the FBO ramp. Watch for it if you taxi on Bravo too.`,
+      spawn: { id: trafficId, label: actor.call, model: actor.model, role: "ambient", nodeId: "twy_b_d", path: ["twy_b_c", "twy_b_f", "twy_b_w", "ramp"], durationMs: 26000 },
     };
   }
   if (airportId === "KSQR" && freqKey === "tower") {
     return {
+      ...base,
       role: "tower",
       speaker: "Squawk Tower · 118.1",
       text: `${actor.call}, Runway 28 Right cleared touch and go, wind calm.`,
       tts: `${actor.spoken}, runway two eight right cleared touch and go.`,
+      cue: `${actor.call} is on final for 28 Right doing a touch and go. If Tower sequences you behind it, you follow it.`,
+      spawn: { id: trafficId, label: actor.call, model: actor.model, role: "ambient", nodeId: "final_2mi", path: ["final_28r", "short_fin", "rwy_28r_md", "upwind_28r"], durationMs: 22000 },
     };
   }
   if (airportId === "KSQF" && freqKey === "ctaf") {
+    // 6 NM east (90 scene units per NM east of the field centre), 4,500 ft = 2,100 ft above the 2,400 ft field.
     return {
-      role: actor.role,
+      ...base,
+      role: "ambient",
       speaker: `CTAF (${actor.call}) · 122.8`,
       text: `Squawk Field traffic, ${actor.call}, 6 miles east at 4,500, inbound right downwind Runway 30, Squawk Field.`,
       tts: `Squawk Field traffic, ${actor.spoken}, six miles east at four thousand five hundred, inbound right downwind runway three zero, Squawk Field.`,
+      cue: `${actor.call} is 6 miles east, inbound for the same right downwind. Look for it, and if it gets to downwind ahead of you, follow it.`,
+      spawn: { id: trafficId, label: actor.call, model: actor.model, role: "ambient", x: 540, y: 95, z: 0, hdg: 270, path: [{ x: 300, y: 80, z: -150, hdg: 300 }, "entry_45"], durationMs: 60000 },
     };
   }
   return null;
@@ -2668,6 +2691,7 @@ export function generateRandomMission(scope = "any") {
               speaker: `CTAF (${actorB.call}) · 122.8`,
               text: `Squawk Field traffic, ${actorB.call}, turning right crosswind Runway 30, departing to the north, Squawk Field.`,
               tts: `Squawk Field traffic, ${actorB.spoken}, turning right crosswind runway three zero, departing north, Squawk Field.`,
+              cue: `${actorB.call} is turning crosswind and leaving the pattern to the north. It's departing, so it won't be in your way if you fly your entry as planned.`,
             },
             nextLabel: "Frequency clear — make 10-mile call",
           },
@@ -2704,6 +2728,7 @@ export function generateRandomMission(scope = "any") {
                   speaker: `CTAF (${actorA.call}) · 122.8`,
                   text: `Squawk Field traffic, ${actorA.call}, 3-mile straight-in final Runway 30, full stop, Squawk Field.`,
                   tts: `Squawk Field traffic, ${actorA.spoken}, three mile straight in final runway three zero, full stop, Squawk Field.`,
+                  cue: `${actorA.call} is on a 3-mile straight-in final. Plan to follow it: let it land before you turn final.`,
                 }
               : null,
           },
@@ -2786,6 +2811,7 @@ export function generateRandomMission(scope = "any") {
               speaker: `CTAF (${actorA.call}) · 122.8`,
               text: `Squawk Field traffic, ${actorA.call} clear of Runway 30 on Alpha, thanks for the spacing, Squawk Field.`,
               tts: `Squawk Field traffic, ${actorA.spoken} clear of runway three zero on alfa, thanks!`,
+              cue: `${actorA.call} has cleared Runway 30.`,
             },
           },
           // We are now AT dw_30_ext (start of Right Base turn) — call turning right base BEFORE rolling across base!

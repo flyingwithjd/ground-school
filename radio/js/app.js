@@ -573,7 +573,23 @@ function startMission(meta) {
     if (focus) {
       spkPillEl.hidden = false;
       spkPillEl.className = `fs-spk-pill ${focus.type === "traffic" ? "traffic" : "tower"}`;
-      spkPillEl.textContent = `📡 ${focus.label} · Tap to return to aircraft`;
+      if (focus.type === "traffic") {
+        // Where is it relative to you (clock position + distance), and what it means for you.
+        const own = scene3d.getState();
+        const tp = scene3d.getTrafficPositions().find((t) => t.label === focus.label) || null;
+        let where = "";
+        if (tp) {
+          const brg = (Math.atan2(tp.x - own.x, -(tp.z - own.z)) * 180) / Math.PI;
+          const rel = (((brg - own.hdg) % 360) + 360) % 360;
+          const clock = Math.round(rel / 30) % 12 || 12;
+          const nm = miniGps.unitsToNm(Math.hypot(tp.x - own.x, tp.z - own.z));
+          where = ` · ${clock} o'clock, ${nm < 0.95 ? nm.toFixed(1) : Math.round(nm)} NM`;
+        }
+        const cue = (activeSpeakerMsg && activeSpeakerMsg.cue) || "Find it on the GPS (yellow) and out the window. If it will reach the runway before you, follow it and keep your spacing.";
+        spkPillEl.innerHTML = `<span class="fs-spk-who">📡 ${esc(focus.label)}${where}</span><span class="fs-spk-cue">${esc(cue)}</span><span class="fs-spk-back">Tap to return to your airplane</span>`;
+      } else {
+        spkPillEl.textContent = `📡 ${focus.label} · Tap to return to aircraft`;
+      }
     } else {
       spkPillEl.hidden = true;
     }
@@ -753,7 +769,10 @@ function startMission(meta) {
     // (skip panning if our aircraft is currently flying/taxiing so we don't yank camera away mid-maneuver)
     miniGps.setActiveSpeaker(msg);
     if (fullDiagInstance) fullDiagInstance.setActiveSpeaker(msg);
-    if (!state.moving) {
+    // Other pilots: always show who is talking, even mid-leg (the camera returns afterwards).
+    // Tower/Ground: only while you're stopped, so the view isn't yanked away from a turn or taxi.
+    const atcRole = ["tower", "ground", "approach", "atis", "awos"].includes((msg.role || "").toLowerCase());
+    if (!state.moving || !atcRole) {
       scene3d.focusSpeaker(msg);
     }
   }
@@ -779,7 +798,7 @@ function startMission(meta) {
     const muted = audio.isMuted();
     return audio.speak({
       text: msg.tts || msg.text,
-      role: msg.role || "ground",
+      role: msg.voiceRole || msg.role || "ground",
       realism: store.realism,
       onStart: () => { ledEl.className = "rd-com-led rx"; },
       onNoVoice: () => {
@@ -1078,10 +1097,18 @@ function startMission(meta) {
     }
     if (!step.arrivalAtc && (store.realism === "real" || meta.isRandom) && Math.random() < 0.55) {
       const fk = getFreqKeyByFreq(state.activeFreq);
-      const chatter = fk ? pickAmbientChatter(airport.id, fk) : null;
+      const chatter = fk ? pickAmbientChatter(airport.id, fk, (run.initialTraffic || []).map((t) => t.label)) : null;
       if (chatter) {
         setTimeout(() => {
-          if (state.moving && !audio.isTransmitting()) playBroadcast(chatter);
+          if (!state.moving || audio.isTransmitting()) return;
+          // Anyone you hear is put in the scene and on the GPS where their call says they are.
+          if (chatter.spawn) {
+            if (state.ambientId && state.ambientId !== chatter.spawn.id) scene3d.removeTraffic(state.ambientId);
+            state.ambientId = chatter.spawn.id;
+            scene3d.addTraffic(chatter.spawn);
+            miniGps.setTraffic(scene3d.getTrafficPositions());
+          }
+          playBroadcast(chatter);
         }, 750);
       }
     }

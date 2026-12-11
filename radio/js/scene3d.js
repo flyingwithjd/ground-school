@@ -1097,7 +1097,21 @@ export function createAirportScene(container, airport, weather = null) {
       const old = aiTraffic.pop();
       scene.remove(old.wrap);
     }
-    for (const t of list) {
+    for (const t of list) addTraffic(t);
+  }
+
+  function removeTraffic(id) {
+    const i = aiTraffic.findIndex((a) => a.id === id);
+    if (i < 0) return;
+    const [old] = aiTraffic.splice(i, 1);
+    if (speakerFocus && speakerFocus.traffic === old) clearSpeakerFocus();
+    scene.remove(old.wrap);
+  }
+
+  // Adds one aircraft (keeps the others). Used for mission traffic and for pilots heard on frequency.
+  function addTraffic(t) {
+    {
+      if (t.id) removeTraffic(t.id);
       const pose = resolveNodeOrPose(t);
       const kind = t.model || inferModelKind(t.label);
       const model = buildAircraftModel(THREE, kind, glows, { isPlayer: false, accentHex: t.accentHex });
@@ -1147,6 +1161,9 @@ export function createAirportScene(container, airport, weather = null) {
         anim: null,
         visible: true,
       });
+      if (Array.isArray(t.path) && t.path.length) {
+        animateTraffic([{ id: t.id, path: t.path, durationMs: t.durationMs || null }]);
+      }
     }
   }
 
@@ -1166,7 +1183,7 @@ export function createAirportScene(container, airport, weather = null) {
     for (const mv of valid) {
       const tr = aiTraffic.find((a) => a.id === mv.id);
       if (!tr) continue;
-      const targetNodes = mv.path.map((id) => airport.nodes[id]).filter(Boolean);
+      const targetNodes = mv.path.map((id) => (typeof id === "string" ? airport.nodes[id] : id)).filter(Boolean);
       if (!targetNodes.length) continue;
 
       const startWp = {
@@ -1616,6 +1633,13 @@ export function createAirportScene(container, airport, weather = null) {
     for (let i = 0; i < aiTraffic.length; i++) {
       const tr = aiTraffic[i];
       if (!tr.visible) continue;
+      // Callsign tags grow with distance so traffic 2-3 miles out is still readable.
+      if (tr.labelSprite) {
+        const d = camPos.distanceTo(tr.wrap.position);
+        const k = clamp(d / 70, 1, 9);
+        tr.labelSprite.scale.set(11.5 * k, 2.2 * k, 1);
+        tr.labelSprite.position.y = (tr.kind === "jet" ? 6.8 : 5.4) + (k - 1) * 1.4;
+      }
       tr.state.propAngle += dt * (tr.state.onGround ? 18 : 36);
       if (tr.anim) {
         const u = advanceSplineEntity(tr.state, tr.anim, now, dt);
@@ -1821,6 +1845,8 @@ export function createAirportScene(container, airport, weather = null) {
     setTraffic,
     animateTraffic,
     getTrafficPositions,
+    addTraffic,
+    removeTraffic,
     focusSpeaker,
     clearSpeakerFocus,
     setSpeakerFocusListener,
