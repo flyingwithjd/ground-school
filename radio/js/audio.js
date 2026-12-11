@@ -1,4 +1,4 @@
-import {clipsByText} from "../data/natural.js?v=92292a31c7";
+import {voiceParts,composeVoice} from "./voice-pack.js?v=c0459b2c10";
 // VHF Radio Audio Engine for Squawk School Radio Trainer (v2 — Natural Multi-Voice).
 // Ranks browser voices to prefer Neural / Natural / Premium / Enhanced / Google / Apple Siri voices
 // and filters out robotic/novelty legacy voices. Spreads distinct voices across ATIS, Ground, Tower,
@@ -43,6 +43,7 @@ export function createRadioAudio() {
   let onVoicesReadyCbs = [];
 
   const ROLE_PROFILES = {
+    pilot:    { rateClean: 1, rateReal: 1, pitch: 1, staticVol: 0.03, slot: 5 },
     atis:     { rateClean: 0.96, rateReal: 1.09, pitch: 0.95, staticVol: 0.042, slot: 0 },
     awos:     { rateClean: 0.94, rateReal: 1.04, pitch: 0.91, staticVol: 0.046, slot: 0 },
     ground:   { rateClean: 0.99, rateReal: 1.15, pitch: 0.98, staticVol: 0.032, slot: 1 },
@@ -268,7 +269,7 @@ export function createRadioAudio() {
     const mySeq = speechSeq;
     const prof = ROLE_PROFILES[role] || ROLE_PROFILES.ground;
 
-    const clip=natural && audioUrl!==false && Object.hasOwn(clipsByText,text) ? clipsByText[text] : null;
+    const clip=natural && audioUrl!==false ? voiceParts(text,role) : null;
     if (clip && !muted) {
       const fallback=()=>speak({volume,speed,clean,text,role,realism,audioUrl:false,onStart,onEnd,onNoVoice});
       return playNatural(clip,prof,{volume,speed,clean,realism,onStart,onEnd},fallback);
@@ -374,9 +375,7 @@ export function createRadioAudio() {
         resolve({spoken:false,cancelled:true});
       };
       activeTimer=setTimeout(()=>abort.abort(),4500);
-      fetch(new URL("../audio/"+clip+".mp3",import.meta.url),{signal:abort.signal})
-        .then(resp=>{if(!resp.ok) throw Error("clip unavailable");return resp.arrayBuffer()})
-        .then(arr=>c.decodeAudioData(arr))
+      composeVoice(c,clip,abort.signal)
         .then(buf=>{
           if(done)return;
           clearTimeout(activeTimer);
@@ -404,6 +403,7 @@ export function createRadioAudio() {
           if(!clean)startStaticBed(prof.staticVol*volume);
         }).catch(()=>{
           if(done)return;
+          abort.abort();
           release();
           resolve(fallback());
         });

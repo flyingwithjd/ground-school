@@ -1,4 +1,4 @@
-import {populateValley} from "./valley.js?v=92292a31c7";
+import {populateValley} from "./valley.js?v=c0459b2c10";
 // 3D Airport + Multi-Aircraft Flight Engine for Squawk School Radio Trainer (v5 Graphics Overhaul).
 // - Real Three.js PBR lighting (twilight hemisphere + dusk directional key + cool rim) + 3D foothills terrain.
 // - High-polygon shaded + wireframe aircraft models (C172S Skyhawk, V-Tail Bonanza, Cherokee/Mooney, Yellow Cub, Business/Regional Jet).
@@ -7,7 +7,7 @@ import {populateValley} from "./valley.js?v=92292a31c7";
 // - Silky 1.3s smootherstep cinematic camera dolly transitions between your aircraft, speaking traffic, and the Control Tower.
 
 import * as THREE from "three";
-import { buildAircraftModel } from "./aircraft-models.js?v=92292a31c7";
+import { buildAircraftModel } from "./aircraft-models.js?v=c0459b2c10";
 
 const BG = 0x0a0b0e;
 // Dusk palette (Squawk School Dark Ink). Fog colour = the horizon haze so the ground, the

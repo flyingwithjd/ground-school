@@ -1,7 +1,9 @@
-import {runwayPlan,runwayNumber} from "../data/runways.js?v=92292a31c7";
-import {localClips} from "./voice.js?v=92292a31c7";
-import {welcome,library,bindTraining} from "./training.js?v=92292a31c7";
-import {createMapScene} from "./map-scene.js?v=92292a31c7";
+import {situations,drawSituation} from "../data/situations.js?v=c0459b2c10";
+import {spokenExample} from "./phraseology.js?v=c0459b2c10";
+import {runwayPlan,runwayNumber} from "../data/runways.js?v=c0459b2c10";
+import {localClips} from "./voice.js?v=c0459b2c10";
+import {welcome,library,bindTraining} from "./training.js?v=c0459b2c10";
+import {createMapScene} from "./map-scene.js?v=c0459b2c10";
 // Squawk School Radio Trainer — v3 Full-Screen Glass Cockpit Controller.
 // Hub: Callsign setup, natural multi-voice selector, Random Flight Generator, smooth in-place filtering,
 //      and research-backed Real-World Slang Decoder.
@@ -9,16 +11,16 @@ import {createMapScene} from "./map-scene.js?v=92292a31c7";
 //      moving map (with magenta Direct-To line + Class D ring), floating ATC subtitle, and an ALWAYS-VISIBLE
 //      bottom thumb dock (Hold-to-Talk PTT, compact Tap-to-Build drawer, Type bar, Retry Call & Continue).
 
-import { whenUnlocked } from "../../js/gate.js?v=92292a31c7";
-import { esc } from "../../js/core/util.js?v=92292a31c7";
-import { createAirport, FEET_PER_UNIT, randomWeather } from "../data/airports.js?v=92292a31c7";
-import { journey,secondLeg,MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=92292a31c7";
-import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail, speakRunway } from "./callsign.js?v=92292a31c7";
-import { createRadioAudio } from "./audio.js?v=92292a31c7";
-import { interpretAirport,evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=92292a31c7";
-import { createAirportScene } from "./scene3d.js?v=92292a31c7";
-import { createAirportDiagram } from "./diagram.js?v=92292a31c7";
-import { termify, initTermPopovers } from "./terms.js?v=92292a31c7";
+import { whenUnlocked } from "../../js/gate.js?v=c0459b2c10";
+import { esc } from "../../js/core/util.js?v=c0459b2c10";
+import { createAirport, FEET_PER_UNIT, randomWeather } from "../data/airports.js?v=c0459b2c10";
+import { journey,secondLeg,MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=c0459b2c10";
+import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail, speakRunway } from "./callsign.js?v=c0459b2c10";
+import { createRadioAudio } from "./audio.js?v=c0459b2c10";
+import { interpretAirport,evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=c0459b2c10";
+import { createAirportScene } from "./scene3d.js?v=c0459b2c10";
+import { createAirportDiagram } from "./diagram.js?v=c0459b2c10";
+import { termify, initTermPopovers } from "./terms.js?v=c0459b2c10";
 
 const STORE_KEY = "sqs.radio.v1";
 
@@ -55,6 +57,7 @@ const SLANG_REFERENCE = [
   },
 ];
 
+const course=[...MISSION_CATALOG].sort((a,b)=>a.order-b.order);
 const HUB_GROUPS = [
   {
     kind: "nontowered",
@@ -68,6 +71,7 @@ const HUB_GROUPS = [
     sub: "Class D · C · B",
     desc: "Practice talking to Ground, Tower and Approach on a shared parallel-runway layout.",
   },
+  {kind:"journey",title:"Cross-country",sub:"CTAF to tower",desc:"Put both airports together in one flight."},
 ];
 
 function loadStore() {
@@ -84,7 +88,7 @@ function loadStore() {
         filter: parsed.filter || "all",
         voice: parsed.voice || "auto",
         mode: parsed.mode || (parsed.realism==="real"?"practice":"learn"),
-        natural:!!parsed.natural,drills:parsed.drills || {}, resume:parsed.resume, rate:parsed.rate || 1, tap:!!parsed.tap,
+        situationHistory:Array.isArray(parsed.situationHistory)?parsed.situationHistory:[],natural:!!parsed.natural,drills:parsed.drills || {}, resume:parsed.resume, rate:parsed.rate || 1, tap:!!parsed.tap,
         lighting:parsed.lighting || "dusk",haze:!!parsed.haze,radioVolume:parsed.radioVolume??1,trafficVolume:parsed.trafficVolume??1,
         light:!!parsed.light,clean:!!parsed.clean,left:!!parsed.left,weak:parsed.weak || [],
         missions: migrateMissions(parsed.missions || {}),
@@ -222,7 +226,7 @@ function renderHub() {
         <section aria-label="Realism and voice">
           <span class="label">Guidance and voices</span>
           <div class="rd-natural"><label><input id="natural" type="checkbox" ${store.natural?"checked":""}> Natural voices</label><button class="rd-mini-btn" id="natural-test">Preview</button></div>
-          <p class="rd-realism-desc" id="natural-caption">Kokoro voices for scripted listening drills and selected traffic. Other calls use your device voice.</p>
+          <p class="rd-realism-desc" id="natural-caption">Distinct pilots, controller calls and examples. Your device voice fills in when a recording is unavailable.</p>
           <div class="chips" role="group" aria-label="Realism mode">
             ${["learn","practice","checkride"].map(mode=>`<button type="button" class="chip ${store.mode===mode?"on":""}" data-realism="${mode}">${mode}</button>`).join("")}
           </div>
@@ -298,6 +302,11 @@ function renderHub() {
       host.append(group);
     }
   }
+  main.querySelector("#random-situation").onclick=startRandomSituation;
+  main.querySelectorAll("[data-situation]").forEach(b=>b.onclick=()=>{
+    audio.unlock();
+    startMission(situations.find(m=>m.id===b.dataset.situation));
+  });
   bindTraining({main,store,audio,save:saveStore,launch:startMission,home:renderHub,hub:hubBtn,recognizer,singles,onRunwayChange:()=>{renderMissionGrid();if(!main.querySelector("#single-list").hidden) singles(main.querySelector("#single-list"));}});
   const tailInput = main.querySelector("#rd-cs-tail");
   const typeSelect = main.querySelector("#rd-cs-type");
@@ -353,15 +362,15 @@ function renderHub() {
 
   function renderMissionGrid() {
     main.querySelectorAll(".rd-missions[data-group]").forEach((grid) => {
-      const list = MISSION_CATALOG.filter((m) => m.kind === grid.dataset.group).sort((x, y) => (x.order || 99) - (y.order || 99));
+      const list = course.filter(m=>(m===journey?"journey":m.kind)===grid.dataset.group);
       grid.innerHTML = list.map((m) => {
         const plan=runwayPlan(m.airportId,store.runways);
         const hist = store.missions[m.id];
         const statTxt = hist?.done ? `Flown · best ${hist.bestScore}%` : `${m.duration}`;
         return `
-          <div class="rd-mcard" role="button" tabindex="0" data-mission="${esc(m.id)}">
+          <div class="rd-flight-row"><div class="rd-mcard" role="button" tabindex="0" data-mission="${esc(m.id)}">
             <div class="rd-mhead">
-              <span class="tag ${m.level === "Start here" ? "acc" : ""}">${esc(m.level)}</span>
+              <span class="tag ${m.level === "Start here" ? "acc" : ""}">${String(course.indexOf(m)+1).padStart(2,"0")} · ${esc(m.level)}</span>
               <span class="mono faint">${esc(m.airportId)}</span>
             </div>
             <h3>${esc(plan.text(m.title))}</h3>
@@ -371,9 +380,14 @@ function renderHub() {
             </div>
             <div class="rd-mfoot">
               <span class="rd-mstat ${hist?.done ? "done" : ""}">${esc(statTxt)}</span>
-              <span class="rd-mgo">Start →</span>
+              <span class="rd-mgo">Start</span>
             </div>
           </div>
+          <button class="rd-share" type="button" data-share="${esc(m.id)}" aria-label="Copy link to ${esc(plan.text(m.title))}" title="Copy flight link">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 15V3m-4 4 4-4 4 4M6 10H4v11h16V10h-2"/>
+            </svg>
+          </button></div>
         `;
       }).join("");
     });
@@ -388,17 +402,14 @@ function renderHub() {
       card.addEventListener("click", go);
       card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(e); } });
     });
-    main.querySelectorAll("[data-mission]").forEach(card=>{
-      const link=document.createElement("a");
-      link.href="?flight="+encodeURIComponent(card.dataset.mission);
-      link.className="rd-mini-btn";
-      link.textContent="Link";
-      link.title="Copy a link to this flight";
-      link.onclick=async e=>{
-        e.stopPropagation();e.preventDefault();
-        try {await navigator.clipboard.writeText(link.href);showToast("Flight link copied")} catch {window.prompt("Flight link",link.href)}
+    main.querySelectorAll("[data-share]").forEach(button=>{
+      button.onclick=async ()=>{
+        const link=new URL("?flight="+encodeURIComponent(button.dataset.share),location.href);
+        try {
+          await navigator.clipboard.writeText(link.href);
+          showToast("Link copied");
+        } catch {window.prompt("Copy this flight link",link.href)}
       };
-      card.querySelector(".rd-mfoot").append(link);
     });
   }
 
@@ -471,9 +482,12 @@ function skillReport(attempts) {
     `<div class="rd-skill-row"><span>${esc(name)}</span><progress aria-label="${esc(name)}" value="${ok}" max="${n}"></progress><span class="mono">${ok}/${n}</span></div>`).join("");
 }
 
-function spokenExample(text) {
-  return String(text || "").replace(/\b(runway )?(\d{1,2})([LR]| (?:left|right|center))?\b/gi,
-    (match,prefix,n,side)=>prefix || side ? (prefix||"")+speakRunway(n+(side?.trim()[0]||"")) : match);
+function startRandomSituation() {
+  audio.unlock();
+  const meta=drawSituation(store);
+  saveStore(store);
+  const key=meta.airportId==="KSQF"?"field":"tower";
+  startMission(meta,null,null,null,{runways:{...store.runways,[key]:1+Math.floor(Math.random()*36)}});
 }
 
 function startMission(meta, resume=null, single=null, carry=null, restart=null) {
@@ -1026,7 +1040,7 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
     }
 
     const step = currentStep();
-    if (!single && !meta.isRandom) {
+    if (!single && !meta.isRandom && !meta.situation) {
       const {nodeId,activeFreq,abbrevAllowed,attempts,incursions,radioLog,kb,intents,tngCount,lastAtc}=state;
       store.resume=JSON.parse(JSON.stringify({id:meta.id,runways,arrival:!!meta.arrival,unable,seed:runSeed,weather,stepIdx:idx,nodeId,activeFreq,abbrevAllowed,attempts,incursions,radioLog,kb,intents,tngCount,lastAtc,tips:[...state.tipsCollected],traffic:scene3d.getTrafficPositions().map(t=>({...t,model:t.kind}))}));
       saveStore(store);
@@ -1294,7 +1308,7 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
       state.tngCount += 1;
       showToast(`Touch-and-go ${state.tngCount}: power up and climb out.`);
     }
-    if (state.stepIdx+1<run.steps.length && !step.arrivalAtc && (store.realism === "real" || meta.isRandom) && Math.random() < 0.55) {
+    if (!meta.situation && state.stepIdx+1<run.steps.length && !step.arrivalAtc && (store.realism === "real" || meta.isRandom) && Math.random() < 0.55) {
       const fk = getFreqKeyByFreq(state.activeFreq);
       const chatter = fk ? plan.scenario(pickAmbientChatter(airport.id, fk, (run.initialTraffic || []).map((t) => t.label))) : null;
       if (chatter?.spawn?.x != null && plan.delta) {
@@ -1558,7 +1572,7 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
       exampleButton.dataset.playing="1";
       exampleButton.textContent="Stop example";
       audio.unlock();
-      await audio.speak({text:spokenExample(step.hint),role:"traffic1",speed:store.rate,clean:true,onNoVoice:()=>showToast("No voice available. Follow the written example.")});
+      await audio.speak({text:spokenExample(step.hint),role:"pilot",speed:store.rate,clean:true,onNoVoice:()=>showToast("No voice available. Follow the written example.")});
       delete exampleButton.dataset.playing;
       exampleButton.textContent="Hear example";
     };
@@ -1825,8 +1839,8 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
       store.weak=store.weak.filter(k=>k!==key);
       if (attempt.score<100 && !meta.isRandom) store.weak.push(key);
     }
-    if (!meta.isRandom && !single) {
-      store.resume=null;
+    if ((!meta.isRandom || meta.situation) && !single) {
+      if(!meta.situation) store.resume=null;
       const prev = store.missions[meta.id] || {};
       store.missions[meta.id] = {
         done: true,
@@ -1838,7 +1852,7 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
     }
 
     saveStore(store);
-    const ordered = [...MISSION_CATALOG].sort((x, y) => (x.order || 99) - (y.order || 99));
+    const ordered = meta.situation?situations:course;
     const curIdx = ordered.findIndex((m) => m.id === meta.id);
     const nextMeta = curIdx >= 0 ? ordered[(curIdx + 1) % ordered.length] : null;
     window.scrollTo(0,0);
@@ -1890,7 +1904,7 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
         </section>
         <div class="btns mt" style="margin-top:28px">
           ${single ? `<button class="btn pri" id="repeat-single">Repeat call</button>` : meta.isRandom
-            ? `<button type="button" class="btn pri arrow" id="rd-next-rand">Generate another random flight</button>`
+            ? `<button type="button" class="btn pri arrow" id="rd-next-rand">${meta.situation?"Next random situation":"Generate another random flight"}</button>`
             : `<button type="button" class="btn pri arrow" id="rd-next-m">Next: ${esc(runwayPlan(nextMeta.airportId,store.runways).text(nextMeta.title))}</button>`
           }
           <button type="button" class="btn" id="rd-replay-m">Restart lesson</button>
@@ -1909,6 +1923,7 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
     const nextRandBtn = main.querySelector("#rd-next-rand");
     if (nextRandBtn) {
       nextRandBtn.addEventListener("click", () => {
+        if(meta.situation) return startRandomSituation();
         const nm = generateRandomMission(meta.randomScope || "any");
         nm.randomScope = meta.randomScope || "any";
         startMission(nm);
@@ -1934,7 +1949,7 @@ setMutedUI();
 initTermPopovers();
 whenUnlocked(() => {
   const url=new URL(location.href);
-  const flight=MISSION_CATALOG.find(m=>m.id===url.searchParams.get("flight"));
+  const flight=[...MISSION_CATALOG,...situations].find(m=>m.id===url.searchParams.get("flight"));
   if (flight) {
     url.searchParams.delete("flight");
     history.replaceState(null,"",url);

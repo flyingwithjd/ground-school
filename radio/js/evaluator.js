@@ -3,7 +3,7 @@
 // real-world slang ("nineteen one", "point niner", "wilco"), mandatory readbacks (AIM 4-4-7),
 // and returns a full item-by-item checklist for crisp retryable feedback.
 
-import { PHONETIC, speakRunway } from "./callsign.js?v=92292a31c7";
+import { PHONETIC, speakRunway } from "./callsign.js?v=c0459b2c10";
 
 const WORD_TO_DIGIT = {
   zero: "0", oh: "0", o: "0",
@@ -210,7 +210,7 @@ export function normalizeAviationText(raw) {
 
   // Keep prepositions out of number groups ("30 for departure" otherwise becomes 34).
   // Retain speech homophones inside numeric phrases and callsigns.
-  const isPreposition = (w,i) => (w === "for" || w === "to") &&
+  const isPreposition = (w,i) => (w==="to" && /^(?:climb|climbing|descend|descending|up|down)$/.test(words[i-1])) || (w === "for" || w === "to") &&
     /^(?:the|a|an|departure|takeoff|landing|full|touch|stop|low|approach|option|traffic|runway|taxi|north|south|east|west|northbound|southbound|eastbound|westbound|land|depart|remain|cross|parking|pattern|closed)$/.test(words[i+1]);
 
   // Convert words to digit tokens
@@ -360,7 +360,7 @@ export function evaluateTransmission(rawText, spec, ctx) {
   const norm = normalizeAviationText(interpretAirport(rawText,spec,ctx));
   const { callsign, weather, airport, abbrevAllowed } = ctx;
 
-  if (/\bsay again\b|\brepeat\b/.test(norm.text) && norm.words.length <= 8) {
+  if (!spec.requestRepeat && /\bsay again\b|\brepeat\b/.test(norm.text) && norm.words.length <= 8) {
     return {
       passed: false,
       perfect: false,
@@ -518,8 +518,11 @@ export function evaluateTransmission(rawText, spec, ctx) {
     // Isolate numbers used for positions and abbreviated registrations from runway calls.
     const runwayText = assigned.replace(/\b\d+ (?:miles?|nm)\b/g,"")
       .replace(/\b(?:skyhawk|cessna|archer|piper|november|cherokee|bonanza) \d+[a-z]{0,2}\b/g,"");
+    // On a single strip, “runway three zero, right closed traffic” describes a turn.
+    const numbered=/[lrc]$/i.test(spec.runway)?assigned:
+      assigned.replace(/\b(?:left|right) (?:closed traffic|traffic|pattern|turn|crosswind|downwind|base)\b/g,"");
     const ok = matchesRunway({digitText:runwayText,text:runwayText}, spec.runway)
-      && ![...assigned.matchAll(/\brunway (\d{1,2})\s*(left|right|center|l|r|c)?\b/g)]
+      && ![...numbered.matchAll(/\brunway (\d{1,2})\s*(left|right|center|l|r|c)?\b/g)]
         .some(m=>String(+m[1])+(m[2]?.[0]||"")!==spec.runway.toLowerCase());
     checkItem(ok, `Runway ${spec.runway}`, Boolean(spec.runwayCritical));
   }
@@ -599,6 +602,13 @@ export function evaluateTransmission(rawText, spec, ctx) {
       /\b(?:do not|dont|not cleared|cancel|unable|negative clearance)\b/.test(norm.text)) {
     checkItem(false,"Clarify conflicting instructions",true);
   }
+  if(spec.forbid?.some(hasPhrase) || (spec.holdShort && /\b(?:cleared for takeoff|line up and wait|taking runway|cross(?:ing)? runway)\b/.test(norm.text) && !spec.crossRunway)) {
+    checkItem(false,"Conflicting instruction",true);
+  }
+  if(spec.heading) {
+    const headings=[...norm.digitText.matchAll(/(?:^|\bheading |\bfly )(\d{3})\b/g)];
+    checkItem(headings.some(m=>m[1]===spec.heading),"Heading "+spec.heading,true);
+  }
   // 4f. Frequency readback
   if (spec.freq) {
     const fr = matchesFreq(norm, spec.freq);
@@ -633,7 +643,7 @@ export function evaluateTransmission(rawText, spec, ctx) {
       `Practice saying “ready for departure” to distinguish your request from a takeoff clearance.`
     );
   }
-  if (/\bwith you\b/.test(norm.text)) {
+  if (/\bwith you\b/.test(norm.text) && !/\b(?:stay|staying|remain|remaining) with you\b/.test(norm.text)) {
     polishTips.push(
       `Trim filler: skip "with you" — ATC knows you're talking to them when you call their facility name.`
     );

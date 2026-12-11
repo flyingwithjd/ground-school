@@ -1,10 +1,11 @@
-import {runwayPlan} from "../data/runways.js?v=92292a31c7";
-import { lessons } from "../data/decisions.js?v=92292a31c7";
-import { questions,startDrill,identificationRound,phoneticRound } from "./drills.js?v=92292a31c7";
-import { esc } from "../../js/core/util.js?v=92292a31c7";
-import { createAirportDiagram } from "./diagram.js?v=92292a31c7";
-import { createAirport } from "../data/airports.js?v=92292a31c7";
-import { MISSION_CATALOG } from "../data/missions.js?v=92292a31c7";
+import {situations} from "../data/situations.js?v=c0459b2c10";
+import {runwayPlan} from "../data/runways.js?v=c0459b2c10";
+import { lessons } from "../data/decisions.js?v=c0459b2c10";
+import { questions,startDrill,identificationRound,phoneticRound } from "./drills.js?v=c0459b2c10";
+import { esc } from "../../js/core/util.js?v=c0459b2c10";
+import { createAirportDiagram } from "./diagram.js?v=c0459b2c10";
+import { createAirport } from "../data/airports.js?v=c0459b2c10";
+import { MISSION_CATALOG } from "../data/missions.js?v=c0459b2c10";
 
 const ordered = [...MISSION_CATALOG].sort((a,b)=>a.order-b.order);
 const find = id=>ordered.find(m=>m.id===id);
@@ -13,7 +14,7 @@ export function welcome(store) {
   const mission = next(store);
   const resume = mission.id===store.resume?.id;
   const completed = ordered.filter(m=>store.missions[m.id]?.done).length;
-  const review = questions.filter(q=>store.drills[q.id]===false).length;
+
   return `<div class="rd-heading">
     <h1>Radio<span>.</span></h1>
     <div class="rd-track"><span>${completed} of ${ordered.length} flights complete</span>
@@ -28,10 +29,10 @@ export function welcome(store) {
     </div>
     <div class="rd-airframe" aria-hidden="true"></div>
     <div class="btns rd-launch"><button class="btn pri arrow" id="launch">${resume?"Resume flight":"Start flight"}</button>
-      <button class="btn" data-drill="${review?"review":"mix"}">${review?"Review "+review+" missed":"Quick drill"}</button></div>
+      <button class="btn" id="random-situation" title="A surprise radio exchange with a random runway">Random situation</button></div>
   </section>
   <details class="rd-prefs rd-runways">
-    <summary>Runways <span id="rwy-summary" class="mono"></span></summary>
+    <summary>Runways <span id="rwy-summary"><span>Non-towered <b id="summary-field"></b></span><span>Towered <b id="summary-tower"></b></span></span></summary>
     <div class="rd-runway-layout">
       <div class="rd-controls">
         ${["field","tower"].map(key=>`<div class="rd-axis">
@@ -50,6 +51,7 @@ export function welcome(store) {
 }
 
 export function library(store) {
+  const review=questions.filter(q=>store.drills[q.id]===false).length;
   return `<div class="rd-settings">
     <label>Controller speed <select id="rate">${[.75,.9,1,1.15].map(v=>`<option value="${v}" ${store.rate===v?"selected":""}>${v}×</option>`).join("")}</select></label>
     <label>Lighting <select id="lighting">${["day","dusk","night"].map(v=>`<option value="${v}" ${store.lighting===v?"selected":""}>${v}</option>`).join("")}</select></label>
@@ -67,10 +69,15 @@ export function library(store) {
     <div id="mic-status" role="status"></div>
   </div></details>
   <h2 class="rd-library-title">Practice library</h2><nav class="rd-tabs" aria-label="Practice library">
-    ${["All flights","Non-towered","Towered","Listening","Single calls","Random","Reference"].map((t,i)=>`<button class="chip" data-tab="${i}">${t}</button>`).join("")}
+    ${[[0,"Flight course"],[7,"Situations"],[1,"Non-towered"],[2,"Towered"],[3,"Listening"],[4,"Single calls"],[5,"Random flights"],[6,"Reference"]].map(([i,t])=>`<button class="chip" data-tab="${i}">${t}</button>`).join("")}
   </nav>
+  <section id="situations" hidden>
+    <p class="rd-group-desc">${situations.filter(m=>store.missions[m.id]?.done).length} of ${situations.length} complete · Practice in order or choose any exchange. Your saved flight stays in place.</p>
+    ${situations.map(m=>`<button type="button" class="rd-case" data-situation="${m.id}"><span class="mono">${String(m.order).padStart(2,"0")}</span><strong>${esc(m.title)}</strong><small>${store.missions[m.id]?.done?"✓ ":""}${esc(m.badge)}</small></button>`).join("")}
+  </section>
   <section id="drill-list" hidden><h2>Listen and decide</h2><p class="dim">Use headphones or follow the transcript. Each round includes an explanation and an FAA reference.</p>
   <div class="rd-missions">
+  <button class="rd-mcard" data-drill="${review?"review":"mix"}"><span class="label">Listening</span><h3>${review?"Review "+review+" missed":"Quick drill"}</h3></button>
   <button class="rd-mcard" data-drill="identity"><span class="label">5 calls · Your aircraft</span><h3>Was that for you? →</h3><p>Pick out your full callsign among similar ones.</p></button>
   <button class="rd-mcard" data-drill="phonetic"><span class="label">5 groups · Random</span><h3>Phonetics and numbers →</h3><p>Decode three characters at a time.</p></button>
   ${lessons.map(([name,,items],i)=>`<button class="rd-mcard" data-drill="${i}"><span class="label">${items.filter((_,j)=>store.drills[i+"-"+j]).length} / ${items.length} correct</span><h3>${name} →</h3><p>${esc(items[0][1])}</p></button>`).join("")}</div></section>
@@ -89,7 +96,8 @@ export function bindTraining({main,store,audio,save,launch,home,hub,recognizer,s
       ? "Make the downwind, base and final calls for Runway "+ap.activeRunway+". Speak, type or build each call."
       : runwayPlan(ap.id,selected).text(mission.short);
     const field=runwayPlan("KSQF",store.runways), tower=runwayPlan("KSQR",store.runways);
-    el("rwy-summary").textContent=field.number+" · "+tower.number+"L/R";
+    el("summary-field").textContent=field.number;
+    el("summary-tower").textContent=tower.number+"L/R";
     el("runway-field").setAttribute("aria-valuetext","Runway "+field.number+", heading "+field.heading+" degrees");
     el("runway-tower").setAttribute("aria-valuetext","Runways "+tower.number+" left and right, heading "+tower.heading+" degrees");
     el("ends-field").textContent=field.number+" / "+field.other;
@@ -127,7 +135,8 @@ export function bindTraining({main,store,audio,save,launch,home,hub,recognizer,s
   const tabs=main.querySelectorAll("[data-tab]");
   function select(n) {
     tabs.forEach(b=>{b.classList.toggle("on",+b.dataset.tab===n);b.setAttribute("aria-pressed",String(+b.dataset.tab===n))});
-    main.querySelectorAll(".rd-group").forEach((g,i)=>g.hidden=n!==0 && n!==i+1);
+    main.querySelectorAll(".rd-group").forEach((g,i)=>g.hidden=n!==0 && (i===2?n>2:n!==i+1));
+    el("situations").hidden=n!==7;
     el("drill-list").hidden=n!==3;
     el("single-list").hidden=n!==4;
     main.querySelector(".rd-gen").hidden=n!==5;

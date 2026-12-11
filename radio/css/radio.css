@@ -1437,3 +1437,27 @@ body.in-sim .rd-top {
 .fs-console #fs-spk-pill.traffic .fs-spk-cue{line-height:1.35}
 .fs-console #fs-spk-pill.traffic .fs-spk-who:after{content:" ↗"}
 .fs-app .fs-console.has-feedback .fs-cue:has(.fs-hint) .fs-cue-txt{display:block}
+
+/* A separate share target keeps keyboard activation independent of starting. */
+.rd-flight-row{position:relative}
+.rd-share{position:absolute;right:0;top:4px;display:grid;place-items:center;width:44px;height:44px;background:none;border:0;color:#a4afbc;cursor:pointer;border-radius:10px}
+.rd-share:hover,.rd-share:focus-visible{color:#9bc8ff;background:#172232}
+.rd-missions[data-group] .rd-mfoot{grid-template-columns:auto;align-self:end;justify-items:end;gap:6px}
+.rd-mfoot .rd-mstat{grid-column:1}
+.rd-missions[data-group] .rd-mhead{padding-right:44px}
+.rd-case{display:grid;align-items:center;grid-template-columns:26px 1fr auto;gap:12px;width:100%;padding:18px 8px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;cursor:pointer;text-align:left}
+.rd-case:hover,.rd-case:focus-visible{background:#12171f}
+.rd-case span,.rd-case small{font:500 12px var(--mono);color:#9ab9de}
+@media(max-width:700px){
+  .rd-missions[data-group] .rd-mfoot{align-self:stretch}
+  .rd-share{right:-8px}
+  .rd-launch .btn{padding-inline:6px;font-size:13px}
+}
+#rwy-summary{display:flex;gap:22px;color:#acb5c1;font:500 14px var(--sans)}
+#rwy-summary span{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
+#rwy-summary b{font:500 14px var(--mono);color:#91beff}
+@media(max-width:520px){
+  #rwy-summary{display:grid;gap:3px;font-size:12px;padding-block:6px}
+  #rwy-summary span{justify-content:space-between;gap:12px}
+  #rwy-summary b{font-size:13px}
+}

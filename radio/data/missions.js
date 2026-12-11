@@ -1,4 +1,4 @@
-import {airspaceMissions,normalPattern,enroute} from "./airspace.js?v=92292a31c7";
+import {airspaceMissions,normalPattern,enroute} from "./airspace.js?v=c0459b2c10";
 // 9 Generic Aviation Radio Missions + Dynamic Random Flight Generator.
 // - 5 Towered Class C missions at KSQR (Squawk Regional, Squawk Regional ID)
 // - 4 Non-Towered CTAF missions at KSQF (Squawk Field Airport, Squawk Field ID — Right Traffic Rwy 30!)
@@ -10,7 +10,7 @@ import {
   speakRunway,
   speakFreq,
   speakAltimeter,
-} from "../js/callsign.js?v=92292a31c7";
+} from "../js/callsign.js?v=c0459b2c10";
 
 function wrongAtisWord(currentWord) {
   const pool = ["Alfa", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Kilo", "Mike", "Romeo", "Tango"];
@@ -1956,8 +1956,8 @@ export const MISSION_CATALOG = [
               role: "traffic1",
               trafficId: "bonanza",
               speaker: "CTAF Traffic (Bonanza 44B) · 122.8",
-              text: `Appreciate that ${cs.type}, Bonanza Four Four Bravo's coming over the numbers 30, see ya at the FBO.`,
-              tts: `Appreciate that ${cs.type}, Bonanza four four bravo coming over the numbers three zero.`,
+              text: `Appreciate that ${cs.type}, Bonanza Four Four Bravo over Runway 30.`,
+              tts: `Appreciate that ${cs.type}, Bonanza four four bravo over runway three zero.`,
               cue: "Bonanza 44B is about to land. Keep your spacing: turn base only after it has passed you.",
             },
           },
