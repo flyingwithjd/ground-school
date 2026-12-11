@@ -1307,7 +1307,7 @@ export function createAirportScene(container, airport, weather = null) {
         traffic: matchedTraffic,
         label: matchedTraffic.label || info.speaker,
       };
-      if (!sameTarget) startCameraDolly(1400, 24);
+      if (!sameTarget) startCameraDolly(1200, 10);
       if (onSpeakerFocusChange) onSpeakerFocusChange(speakerFocus);
       return speakerFocus;
     }
@@ -1336,7 +1336,7 @@ export function createAirportScene(container, airport, weather = null) {
     for (const t of aiTraffic) t.radioWaves.group.visible = false;
     if (speakerFocus) {
       speakerFocus = null;
-      startCameraDolly(1300, 20);
+      startCameraDolly(1100, 6);
       if (onSpeakerFocusChange) onSpeakerFocusChange(null);
     }
   }
@@ -1503,7 +1503,7 @@ export function createAirportScene(container, airport, weather = null) {
       const cyc = (tSec * 0.72 + r.phase) % 1;
       const sc = baseScale * (0.65 + cyc * 2.2);
       r.mesh.scale.set(sc, sc, 1);
-      r.mat.opacity = (1 - cyc) * 0.82;
+      r.mat.opacity = (1 - cyc) * 0.5;
     }
   }
 
@@ -1542,7 +1542,7 @@ export function createAirportScene(container, airport, weather = null) {
       ? lerpAngleDeg(tanHdg, endHdg, smootherstep((uRaw - 0.84) / 0.16))
       : tanHdg;
 
-    const hdgSmooth = 1 - Math.exp(-7.5 * dt);
+    const hdgSmooth = 1 - Math.exp(-10 * dt);
     const hdgDiff = angleDiffDeg(st.hdg, desiredHdg);
     st.hdg = lerpAngleDeg(st.hdg, desiredHdg, hdgSmooth);
     if (st.steer != null) st.steer = clamp(-hdgDiff * 0.015, -0.28, 0.28);
@@ -1636,9 +1636,11 @@ export function createAirportScene(container, airport, weather = null) {
       // Callsign tags grow with distance so traffic 2-3 miles out is still readable.
       if (tr.labelSprite) {
         const d = camPos.distanceTo(tr.wrap.position);
-        const k = clamp(d / 70, 1, 9);
+        const k = clamp(d / 95, 0.7, 9);
         tr.labelSprite.scale.set(11.5 * k, 2.2 * k, 1);
         tr.labelSprite.position.y = (tr.kind === "jet" ? 6.8 : 5.4) + (k - 1) * 1.4;
+        // While it's talking, the on-screen card names it, so the 3D tag steps aside.
+        tr.labelSprite.visible = !(speakerFocus && speakerFocus.traffic === tr);
       }
       tr.state.propAngle += dt * (tr.state.onGround ? 18 : 36);
       if (tr.anim) {
@@ -1754,7 +1756,7 @@ export function createAirportScene(container, airport, weather = null) {
             targetCamLook.y = state.y - 9 - 22 * (w / 0.5);
             targetCamPos.x -= fwd.x * 14 * w;
             targetCamPos.z -= fwd.z * 14 * w;
-          } else if (dist <= 520) {
+          } else if (dist <= 520 && facing > -0.35) {
             // In the pattern the runway is beside you (downwind) or ahead (base/final). Swing the
             // camera out to the far side and aim partway at the field so the runway stays in view.
             const side = new THREE.Vector3(-fwd.z, 0, fwd.x); // right of the nose

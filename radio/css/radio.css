@@ -1005,7 +1005,7 @@ body.in-sim .rd-top {
     top: calc(max(11px, env(safe-area-inset-top)) + 86px);
   }
   .fs-spk-pill {
-    top: calc(max(11px, env(safe-area-inset-top)) + 242px);
+    top: calc(max(11px, env(safe-area-inset-top)) + 280px);
   }
 }
 
@@ -1036,7 +1036,7 @@ body.in-sim .rd-top {
   }
   .fs-atc-txt { font-size: 12.5px; line-height: 1.35; }
   .fs-spk-pill {
-    top: calc(max(11px, env(safe-area-inset-top)) + 226px);
+    top: calc(max(11px, env(safe-area-inset-top)) + 246px);
     font-size: 11px;
     padding: 4px 11px;
   }
@@ -1091,3 +1091,11 @@ body.in-sim .rd-top {
 .fs-spk-who { font: 600 12px/1.25 var(--mono); letter-spacing: 0.06em; color: #fde047; }
 .fs-spk-cue { font: 400 13px/1.4 var(--sans); letter-spacing: 0; text-transform: none; color: var(--ink, #f2f1ec); }
 .fs-spk-back { font: 500 11px/1.2 var(--mono); letter-spacing: 0.08em; color: rgba(253, 224, 71, 0.7); }
+.fs-gps-ac-short { display: none; }
+.fs-sidebtn.pri { white-space: normal; line-height: 1.2; text-align: center; }
+@media (max-width: 680px) {
+  .fs-gps-ac-full { display: none; }
+  .fs-gps-ac-short { display: inline; }
+  .fs-gps-telem { letter-spacing: 0; gap: 4px; white-space: nowrap; }
+  .fs-sidebtn.pri { font-size: 14px; padding: 0 10px; }
+}

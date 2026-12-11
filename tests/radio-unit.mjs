@@ -4,7 +4,7 @@
 
 import assert from "node:assert/strict";
 import { AIRPORTS, randomWeather } from "../radio/data/airports.js";
-import { MISSION_CATALOG, generateRandomMission } from "../radio/data/missions.js";
+import { MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../radio/data/missions.js";
 import { buildCallsign, randomTail, sanitizeTail, speakFreq, speakRunway } from "../radio/js/callsign.js";
 import { evaluateTransmission, detectIntent, repairTranscript } from "../radio/js/evaluator.js";
 
@@ -321,6 +321,24 @@ test("touch-and-go loop: circuits repeat until the pilot says full stop (non-tow
   const rb = t.run.steps.find((s) => s.id === "arr-l1-rb-clr");
   const rbOk = evaluateTransmission(rb.hint, rb.evalSpec, { callsign: cs, weather: wt, airport: AIRPORTS.KSQR, abbrevAllowed: true });
   assert.equal(rbOk.perfect, true, rb.hint);
+});
+
+test("every pilot you hear is placed in the scene where the call says", () => {
+  const scene = (ap) => AIRPORTS[ap];
+  for (const [ap, fk] of [["KSQR", "ground"], ["KSQR", "tower"], ["KSQF", "ctaf"]]) {
+    for (let k = 0; k < 10; k++) {
+      const c = pickAmbientChatter(ap, fk, ["Bonanza 88B"]);
+      assert.ok(c && c.spawn, `${ap} ${fk} has a spawn`);
+      assert.equal(c.spawn.id, c.trafficId);
+      assert.ok(c.text.includes(c.spawn.label), "the callsign heard is the aircraft shown");
+      assert.notEqual(c.spawn.label, "Bonanza 88B", "never duplicates mission traffic");
+      for (const p of [c.spawn.nodeId, ...(c.spawn.path || [])]) if (typeof p === "string") assert.ok(scene(ap).nodes[p], `node ${p} exists at ${ap}`);
+      assert.ok(c.cue && c.cue.length > 20, "has an interaction cue");
+    }
+  }
+  // "6 miles east at 4,500": x = +6 NM * 90 units, y = (4500 - 2400) / 22
+  const e = pickAmbientChatter("KSQF", "ctaf");
+  assert.equal(e.spawn.x, 540); assert.equal(e.spawn.z, 0); assert.ok(Math.abs(e.spawn.y - (4500 - AIRPORTS.KSQF.elevation) / 22) < 1);
 });
 
 if (!process.exitCode) {

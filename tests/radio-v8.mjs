@@ -170,6 +170,29 @@ const ov = await pg.evaluate(() => { const a = document.querySelector(".rd-debri
 ok(ov, "debrief label sits above the heading (no overlap)");
 await shot("debrief");
 
+// ---------- Traffic call: speaker in the scene, on the GPS, camera focus + cue card ----------
+await startMission("sqf-busy-saturday");
+await pg.evaluate(() => { window.speechSynthesis.speak = (u) => { setTimeout(() => { u.onstart && u.onstart(); setTimeout(() => u.onend && u.onend(), 3000); }, 5); }; });
+await pg.locator('.fs-freq[data-fkey="ctaf"]').click();
+await pg.waitForTimeout(400);
+await pg.locator("#fs-listen-replay").click();
+await pg.waitForTimeout(1600);
+const tf = await pg.evaluate(() => {
+  const f = window.__rd.scene.getSpeakerFocus();
+  const card = document.querySelector("#fs-spk-pill");
+  const r = (sel) => { const e = document.querySelector(sel); if (!e || e.hidden) return null; const b = e.getBoundingClientRect(); return b.width ? b : null; };
+  const over = (a, b) => a && b && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  const c = r("#fs-spk-pill"), g = r("#fs-gps"), a = r(".fs-atc"), d = r("#fs-dock") || r(".fs-dock");
+  const gpsText = [...document.querySelectorAll("#fs-gps-map text")].map((t) => t.textContent);
+  return { type: f && f.type, label: f && f.label, card: card && !card.hidden ? card.innerText : "", overlap: [over(c, g) && "gps", over(c, a) && "atc", over(c, d) && "dock"].filter(Boolean).join(",") + (c ? ` card ${c.top|0}-${c.bottom|0} gps ${g && g.bottom|0} atc ${a && (a.top|0)}-${a && (a.bottom|0)}` : ""), gpsText, traffic: window.__rd.scene.getTrafficPositions().map((t) => t.label) };
+});
+ok(tf.type === "traffic" && /Bonanza 44B/.test(tf.label), `camera focuses the talking aircraft (${tf.type} ${tf.label})`);
+ok(tf.traffic.includes("Bonanza 44B"), "talking aircraft exists in the 3D scene");
+ok(tf.gpsText.some((t) => /Bonanza 44B/.test(t)), `talking aircraft is labelled on the GPS (${tf.gpsText.join(",")})`);
+ok(/o'clock/i.test(tf.card) && /number 2|follow/i.test(tf.card), `cue card says where it is and what to do (${tf.card.replace(/\n/g, " / ").slice(0, 120)})`);
+ok(!/gps|atc|dock/.test(tf.overlap), `cue card overlaps nothing (GPS, ATC text, dock) ${tf.overlap}`);
+await shot("traffic_call");
+
 // ---------- Non-towered inbound view ----------
 await startMission("sqf-inbound");
 await pg.waitForTimeout(2500);
@@ -188,5 +211,5 @@ ok(await pg.evaluate(() => window.__spoken.length) > 1, "tower/ground transmissi
 const real = errs.filter((e) => !/favicon|404/.test(e));
 ok(real.length === 0, `console errors: ${real.slice(0, 3).join(" | ")}`);
 await b.close();
-console.log(bad ? `radio-v7 (${dev.tag}): ${bad} FAILED` : `radio-v7 (${dev.tag}): all passed`);
+console.log(bad ? `radio-v8 (${dev.tag}): ${bad} FAILED` : `radio-v8 (${dev.tag}): all passed`);
 process.exit(bad ? 1 : 0);

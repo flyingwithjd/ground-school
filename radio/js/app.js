@@ -512,7 +512,7 @@ function startMission(meta) {
       <!-- Layer 2: Floating ForeFlight/G1000-style GPS Moving Map -->
       <div class="fs-gps" id="fs-gps" role="button" tabindex="0" title="Tap to expand Airport Diagram / GPS">
         <div class="fs-gps-head">
-          <span class="fs-gps-cs">${esc(airport.id)} · ${esc(callsign.displayFull)}</span>
+          <span class="fs-gps-cs">${esc(airport.id)} · <span class="fs-gps-ac-full">${esc(callsign.displayFull)}</span><span class="fs-gps-ac-short">${esc(callsign.tail)}</span></span>
           <span id="fs-gps-mode">GPS</span>
         </div>
         <div class="fs-gps-map" id="fs-gps-map"></div>
@@ -586,6 +586,7 @@ function startMission(meta) {
           where = ` · ${clock} o'clock, ${nm < 0.95 ? nm.toFixed(1) : Math.round(nm)} NM`;
         }
         const cue = (activeSpeakerMsg && activeSpeakerMsg.cue) || "Find it on the GPS (yellow) and out the window. If it will reach the runway before you, follow it and keep your spacing.";
+        placeSpeakerCard();
         spkPillEl.innerHTML = `<span class="fs-spk-who">📡 ${esc(focus.label)}${where}</span><span class="fs-spk-cue">${esc(cue)}</span><span class="fs-spk-back">Tap to return to your airplane</span>`;
       } else {
         spkPillEl.textContent = `📡 ${focus.label} · Tap to return to aircraft`;
@@ -594,6 +595,22 @@ function startMission(meta) {
       spkPillEl.hidden = true;
     }
   });
+
+  // The traffic card sits just below whatever is at the top of the screen (GPS, ATC text), never on it.
+  function placeSpeakerCard() {
+    const host = spkPillEl.offsetParent || main;
+    const hb = host.getBoundingClientRect();
+    let top = 0;
+    for (const sel of ["#fs-gps", ".fs-atc", ".fs-top"]) {
+      const e = main.querySelector(sel);
+      if (!e || e.hidden) continue;
+      const r = e.getBoundingClientRect();
+      if (r.height) top = Math.max(top, r.bottom - hb.top);
+    }
+    spkPillEl.style.top = `${Math.round(top + 8)}px`;
+  }
+  const onResizeCard = () => { if (!spkPillEl.hidden) placeSpeakerCard(); };
+  window.addEventListener("resize", onResizeCard);
 
   spkPillEl.addEventListener("click", () => {
     clearTimeout(speakerReturnTimer);
@@ -1515,6 +1532,7 @@ function startMission(meta) {
     clearTimeout(speakerReturnTimer);
     document.removeEventListener("keydown", onKeyDown);
     document.removeEventListener("keyup", onKeyUp);
+    window.removeEventListener("resize", onResizeCard);
     scene3d.destroy();
   };
 
