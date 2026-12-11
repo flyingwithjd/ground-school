@@ -1,6 +1,6 @@
-import {localClips} from "./voice.js?v=0e68c98132";
-import {welcome,library,bindTraining} from "./training.js?v=0e68c98132";
-import {createMapScene} from "./map-scene.js?v=0e68c98132";
+import {localClips} from "./voice.js?v=1d32835d8c";
+import {welcome,library,bindTraining} from "./training.js?v=1d32835d8c";
+import {createMapScene} from "./map-scene.js?v=1d32835d8c";
 // Squawk School Radio Trainer — v3 Full-Screen Glass Cockpit Controller.
 // Hub: Callsign setup, natural multi-voice selector, Random Flight Generator, smooth in-place filtering,
 //      and research-backed Real-World Slang Decoder.
@@ -8,16 +8,16 @@ import {createMapScene} from "./map-scene.js?v=0e68c98132";
 //      moving map (with magenta Direct-To line + Class D ring), floating ATC subtitle, and an ALWAYS-VISIBLE
 //      bottom thumb dock (Hold-to-Talk PTT, compact Tap-to-Build drawer, Type bar, Retry Call & Continue).
 
-import { whenUnlocked } from "../../js/gate.js?v=0e68c98132";
-import { esc } from "../../js/core/util.js?v=0e68c98132";
-import { AIRPORTS, randomWeather } from "../data/airports.js?v=0e68c98132";
-import { journey,secondLeg,MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=0e68c98132";
-import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail } from "./callsign.js?v=0e68c98132";
-import { createRadioAudio } from "./audio.js?v=0e68c98132";
-import { interpretAirport,evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=0e68c98132";
-import { createAirportScene } from "./scene3d.js?v=0e68c98132";
-import { createAirportDiagram } from "./diagram.js?v=0e68c98132";
-import { termify, initTermPopovers } from "./terms.js?v=0e68c98132";
+import { whenUnlocked } from "../../js/gate.js?v=1d32835d8c";
+import { esc } from "../../js/core/util.js?v=1d32835d8c";
+import { AIRPORTS, randomWeather } from "../data/airports.js?v=1d32835d8c";
+import { journey,secondLeg,MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=1d32835d8c";
+import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail, speakRunway } from "./callsign.js?v=1d32835d8c";
+import { createRadioAudio } from "./audio.js?v=1d32835d8c";
+import { interpretAirport,evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=1d32835d8c";
+import { createAirportScene } from "./scene3d.js?v=1d32835d8c";
+import { createAirportDiagram } from "./diagram.js?v=1d32835d8c";
+import { termify, initTermPopovers } from "./terms.js?v=1d32835d8c";
 
 const STORE_KEY = "sqs.radio.v1";
 
@@ -462,6 +462,11 @@ function skillReport(attempts) {
   }
   return [...groups].sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]).map(([name,[ok,n]])=>
     `<div class="rd-skill-row"><span>${esc(name)}</span><progress aria-label="${esc(name)}" value="${ok}" max="${n}"></progress><span class="mono">${ok}/${n}</span></div>`).join("");
+}
+
+function spokenExample(text) {
+  return String(text || "").replace(/\b(?:28[LR]|30|12)\b/gi, (rwy,offset,line) =>
+    /runway $/i.test(line.slice(0,offset)) || /[LR]$/i.test(rwy) ? speakRunway(rwy) : rwy);
 }
 
 function startMission(meta, resume=null, single=null, carry=null) {
@@ -1411,7 +1416,7 @@ function startMission(meta, resume=null, single=null, carry=null) {
           ${step.hint && isComms && store.mode!=="checkride" ? `<button type="button" class="rd-mini-btn" id="fs-hint-btn">${state.showHint ? "Hide example" : "Example"}</button>` : ""}
         </div>
         <p class="fs-cue-txt">${termify(step.prompt)}</p>
-        ${state.showHint && step.hint ? `<div class="fs-hint">"${esc(step.hint)}"</div>` : ""}
+        ${state.showHint && step.hint ? `<div class="fs-hint">"${esc(spokenExample(step.hint))}"</div>` : ""}
       </div>
     `;
 
@@ -1801,7 +1806,7 @@ function startMission(meta, resume=null, single=null, carry=null) {
           ${state.attempts.map((a,i)=>`<details class="rd-prefs"><summary>Call ${i+1} · ${a.score}% · ${esc(a.checks.find(c=>!c.ok)?.label || (a.passed?"Accepted":"Review"))}</summary>
           <p>${esc(a.text)}</p>
           ${a.clip?`<audio controls hidden preload="none" data-clip="${a.clip}"></audio>`:""}${a.original!==a.text?`<p class="dim">Original transcript · ${esc(a.original)}</p>`:""}
-          <p class="label">Example</p><p>${esc(a.example)}</p>
+          <p class="label">Example</p><p>${esc(spokenExample(a.example))}</p>
           <div class="rd-checks">${a.checks.map(c=>`<span class="rd-chk ${c.ok?"ok":"miss"}">${c.ok?"✓":"×"} ${esc(c.label)}</span>`).join("")}</div>
           ${!meta.isRandom?`<button class="btn" data-repeat="${i}">Practice this call</button>`:""}</details>`).join("")}
         </section>

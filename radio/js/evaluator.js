@@ -3,7 +3,7 @@
 // real-world slang ("nineteen one", "point niner", "wilco"), mandatory readbacks (AIM 4-4-7),
 // and returns a full item-by-item checklist for crisp retryable feedback.
 
-import { PHONETIC } from "./callsign.js?v=0e68c98132";
+import { PHONETIC, speakRunway } from "./callsign.js?v=1d32835d8c";
 
 const WORD_TO_DIGIT = {
   zero: "0", oh: "0", o: "0",
@@ -197,9 +197,15 @@ export function normalizeAviationText(raw) {
 
   const words = s.split(" ").filter(Boolean);
 
+  // Keep prepositions out of number groups ("30 for departure" otherwise becomes 34).
+  // Retain speech homophones inside numeric phrases and callsigns.
+  const isPreposition = (w,i) => (w === "for" || w === "to") &&
+    /^(?:the|a|an|departure|takeoff|landing|full|touch|stop|low|approach|option|traffic|runway|taxi|north|south|east|west|northbound|southbound|eastbound|westbound|land|depart|remain|cross|parking|pattern|closed)$/.test(words[i+1]);
+
   // Convert words to digit tokens
   let digitText = words
-    .map((w) => {
+    .map((w,i) => {
+      if (isPreposition(w,i)) return w;
       if (w === "point" || w === "decimal") return ".";
       if (WORD_TO_DIGIT[w] !== undefined) return WORD_TO_DIGIT[w];
       if (COMPOUND_NUMS[w] !== undefined) return COMPOUND_NUMS[w];
@@ -221,7 +227,8 @@ export function normalizeAviationText(raw) {
     .replace(/\.\s+(\d)/g, ".$1");
 
   // Compact phonetic + digit stream for tail matching ("8 3 1 f w" or "831 fw" -> "831fw")
-  const compactTokens = words.map((w) => {
+  const compactTokens = words.map((w,i) => {
+    if (isPreposition(w,i)) return w;
     if (WORD_TO_DIGIT[w] !== undefined) return WORD_TO_DIGIT[w];
     if (PHONETIC_TO_CHAR[w] !== undefined) return PHONETIC_TO_CHAR[w];
     if (COMPOUND_NUMS[w] !== undefined) return COMPOUND_NUMS[w];
@@ -487,6 +494,21 @@ export function evaluateTransmission(rawText, spec, ctx) {
       && ![...assigned.matchAll(/\brunway (\d{1,2})\s*(left|right|center|l|r|c)?\b/g)]
         .some(m=>m[1]+(m[2]?.[0]||"")!==spec.runway.toLowerCase());
     checkItem(ok, `Runway ${spec.runway}`, Boolean(spec.runwayCritical));
+  }
+
+  // Speech engines often render both "three zero" and "thirty" as 30.
+  // Only explicit grouped words in runway context justify a phraseology deduction.
+  for (const rwy of new Set([spec.runway,spec.holdShort,spec.crossRunway,spec.destination].filter(Boolean))) {
+    const digits = String(rwy).match(/^\d{2}/)?.[0];
+    if (!digits) continue;
+    const grouped = {"30":"thirty","28":"twenty eight","12":"twelve"}[digits];
+    const tip = 'Say each digit separately in “runway '+speakRunway(rwy)+'”.';
+    const side = {L:" left",R:" right",C:" center"}[String(rwy).at(-1)] || "";
+    if (grouped && new RegExp("\\b(?:runway|taking|departing|base|downwind|final|cross|hold short) "+grouped+side+"\\b").test(norm.text)) {
+      polishTips.push('The transcript shows “'+grouped+'.” '+tip);
+    } else if (new RegExp("\\b"+digits+(side ? "(?: ?"+side.trim()+"| ?"+side[1]+")" : "")+"\\b").test(norm.text)) {
+      positiveNotes.push(tip);
+    }
   }
 
   // 4b-ii. Post-Runway Intentions (Full stop / Touch and go / Remaining in pattern)

@@ -355,6 +355,23 @@ test("real voice transcript, registration boundaries and independent CTAF booken
   assert.equal(grade(call.replace("30","12")).passed,false);
   assert.equal(grade(call.replace("right base","left base right base")).passed,false);
 });
+test("departure prepositions do not change runway numbers",()=>{
+  const callsign=buildCallsign("N831FW","Skyhawk");
+  const spec=MISSION_CATALOG.find(m=>m.id==="sqf-dep").build(callsign,{},"guided").steps.find(s=>s.id==="ctaf-depart").evalSpec;
+  const call="squawkfield traffic Skyhawk 1 foxtrot whiskey taking Runway 30 for departure to the north squawk field";
+  const grade=t=>evaluateTransmission(t,spec,{callsign,airport:AIRPORTS.KSQF});
+  for (const number of ["30","three zero","3 0","3-0"]) {
+    assert.ok(grade(call.replace("30",number)).perfect,number);
+  }
+  const grouped=grade(call.replace("30","thirty"));
+  assert.ok(grouped.passed && !grouped.perfect);
+  assert.match(grouped.polishTips.join(" "),/runway three zero/);
+  assert.match(grade(call).polishTips.join(" "),/runway three zero/);
+  assert.ok(grade(call.replace("for departure ","")).perfect);
+  for (const number of ["34","three four","thirty four","12"]) {
+    assert.ok(!grade(call.replace("30",number)).passed,number);
+  }
+});
 test("ground instructions bind each runway to its action and preserve route order",()=>{
   const callsign = buildCallsign("N831FW","Skyhawk");
   const run=MISSION_CATALOG.find(m=>m.id==="sqr-holdshort-hs1").build(callsign,{},"guided");

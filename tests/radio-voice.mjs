@@ -35,6 +35,15 @@ try {
  await p.click("#fs-retry-btn");
  await say("scott field traffic skyhawk 1 foxtrot whiskey turning left base 30 rockfield");
  assert.equal(await p.locator("#fs-continue-btn").count(),0);
+ await p.click("#fs-exit");
+ await p.click("[data-tab='4']");
+ const departure=p.locator("#single-list details").filter({hasText:"Run-up done"}).first();
+ await departure.locator("summary").click();
+ await departure.locator(".rd-answer").filter({hasText:"Run-up done"}).click();
+ await p.click("#fs-hint-btn");
+ assert.match(await p.innerText(".fs-hint"),/Runway three zero/i);
+ await say("squawkfield traffic Skyhawk 1 foxtrot whiskey taking Runway 30 for departure to the north squawk field");
+ assert.match(await p.innerText(".fs-fb"),/Excellent/);
  assert.deepEqual(errors,[]);
  console.log("Voice paths passed");
 } finally {await b.close()}
