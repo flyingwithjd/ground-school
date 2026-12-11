@@ -1,12 +1,12 @@
-// Real-world Idaho training airports for Squawk School Radio Trainer:
-//  - KBOI: Boise Air Terminal / Gowen Field (Boise, ID) — Class C Towered, Parallel Runways 10L/28R & 10R/28L
-//  - KEUL: Caldwell Executive Airport (Caldwell, ID) — Non-Towered CTAF 123.0, Runway 12/30 (Right Traffic 30 / Left Traffic 12)
+// Fictional generic training airports for Squawk School Radio Trainer:
+//  - KSQR: Squawk Regional  — Class C Towered, Parallel Runways 10L/28R & 10R/28L
+//  - KSQF: Squawk Field Airport (Fictional training airport) — Non-Towered CTAF 122.8, Runway 12/30 (Right Traffic 30 / Left Traffic 12)
 //
 // World coordinate convention:
 //   +X = East (090°), -X = West (270°), +Z = South (180°), -Z = North (000°).
 //   Scale: ~90 units ≈ 1 NM airborne; runways/taxiways scaled clearly for crisp 3D sign & marking legibility.
 //   Each airport is defined cleanly in its local runway frame (u = along runway, v = perpendicular right/south)
-//   and rotated by its true magnetic runway alignment (+10° for KBOI 100°/280°, +30° for KEUL 120°/300°).
+//   and rotated by its true magnetic runway alignment (+10° for KSQR 100°/280°, +30° for KSQF 120°/300°).
 
 const D2R = Math.PI / 180;
 
@@ -37,8 +37,8 @@ function makeRotator(rotDeg) {
   };
 }
 
-function buildKBOI() {
-  // Real KBOI orientation: Runway 10L/28R & 10R/28L = 100° / 280° (+10° CW from E-W)
+function buildKSQR() {
+  // Real KSQR orientation: Runway 10L/28R & 10R/28L = 100° / 280° (+10° CW from E-W)
   const R = makeRotator(10);
   const N = (u, v, y, hdg, extra = {}) => {
     const p = R.pt(u, v);
@@ -46,22 +46,22 @@ function buildKBOI() {
   };
 
   return {
-    id: "KBOI",
-    name: "Boise Air Terminal",
-    shortName: "Boise",
-    city: "Boise, ID",
+    id: "KSQR",
+    name: "Squawk Regional",
+    shortName: "Squawk Regional",
+    city: "Fictional airport",
     type: "towered",
     airspace: "Class C",
     airspaceRadiusNm: 5,
     rotDeg: 10,
-    elevation: 2872,
-    tpa: 3872,
-    description: "Class C towered field in Boise, ID with parallel Runways 10L/28R & 10R/28L, central Taxiway A, North FBO (Jackson Jet Center), and Big Sky Approach.",
+    elevation: 2800,
+    tpa: 3800,
+    description: "Fictional towered airport inside Class C airspace. Parallel Runways 10L/28R and 10R/28L, Taxiways A and B, an FBO ramp on the north side, and Squawk Approach for arrivals.",
     freqs: {
-      atis:     { freq: "123.9", label: "Boise ATIS", short: "ATIS" },
-      ground:   { freq: "121.7", label: "Boise Ground", short: "GND" },
-      tower:    { freq: "118.1", label: "Boise Tower", short: "TWR" },
-      approach: { freq: "126.9", label: "Big Sky Approach", short: "APP" },
+      atis:     { freq: "127.4", label: "Squawk ATIS", short: "ATIS" },
+      ground:   { freq: "121.7", label: "Squawk Ground", short: "GND" },
+      tower:    { freq: "118.1", label: "Squawk Tower", short: "TWR" },
+      approach: { freq: "124.6", label: "Squawk Approach", short: "APP" },
     },
     defaultWind: { dir: 280, speed: 9 },
     activeRunway: "28R",
@@ -76,13 +76,13 @@ function buildKBOI() {
       {
         id: "10R-28L",
         ends: ["10R", "28L"],
-        // Slightly staggered east just like real KBOI 10R/28L
+        // Slightly staggered east just like real KSQR 10R/28L
         ...(() => { const a = R.pt(-205, 78), b = R.pt(265, 78); return { x1: a.x, z1: a.z, x2: b.x, z2: b.z }; })(),
         width: 26,
       },
     ],
     taxiways: [
-      // Parallel Taxiway B along North GA / Jackson Jet Center & Airline Terminal
+      // Parallel Taxiway B along North GA / the FBO & Airline Terminal
       { id: "B", segments: [R.seg(-225, -96, 225, -96)], width: 12 },
       // Central Parallel Taxiway A between 10L/28R and 10R/28L
       { id: "A", segments: [R.seg(-225, 18, 250, 18)], width: 12 },
@@ -96,7 +96,7 @@ function buildKBOI() {
       { id: "D", segments: [R.seg(120, -96, 120, 78)], width: 12 },
       // Connector M (east end — Runway 28R & 28L thresholds)
       { id: "M", segments: [R.seg(225, -96, 225, 18), R.seg(250, 18, 250, 78)], width: 12 },
-      // FBO Ramp lead-in from Jackson Jet Center
+      // FBO Ramp lead-in from the FBO
       { id: "RAMP_IN", label: "", segments: [R.seg(-145, -142, -145, -96)], width: 12 },
     ],
     twyLabels: [
@@ -110,8 +110,8 @@ function buildKBOI() {
       { ...R.pt(-239, -68), t: "W" },
     ],
     aprons: [
-      { id: "fbo", label: "JACKSON JET FBO", ...R.pt(-152, -154), w: 94, h: 42, angleDeg: 10, nonMovement: true },
-      { id: "terminal", label: "BOI TERMINAL", ...R.pt(55, -154), w: 124, h: 42, angleDeg: 10, nonMovement: true },
+      { id: "fbo", label: "FBO RAMP", ...R.pt(-152, -154), w: 94, h: 42, angleDeg: 10, nonMovement: true },
+      { id: "terminal", label: "TERMINAL", ...R.pt(55, -154), w: 124, h: 42, angleDeg: 10, nonMovement: true },
       { id: "runup", label: "RUN-UP", ...R.pt(182, -116), w: 38, h: 20, angleDeg: 10, nonMovement: false },
     ],
     hotSpots: [
@@ -147,10 +147,10 @@ function buildKBOI() {
       { ...R.pt(18, -68), type: "hold", text: "10L-28R", loc: "C", angle: R.ang(Math.PI) },
     ],
     buildings: [
-      { type: "tower", ...R.pt(-38, -134), label: "BOISE TOWER" },
-      { type: "hangar", ...R.pt(-176, -182), w: 46, d: 24, h: 12, angle: R.ang(0), label: "JACKSON JET" },
+      { type: "tower", ...R.pt(-38, -134), label: "TOWER" },
+      { type: "hangar", ...R.pt(-176, -182), w: 46, d: 24, h: 12, angle: R.ang(0), label: "FBO" },
       { type: "hangar", ...R.pt(-122, -182), w: 36, d: 20, h: 10, angle: R.ang(0) },
-      { type: "terminal", ...R.pt(55, -186), w: 118, d: 26, h: 15, angle: R.ang(0), label: "BOISE TERMINAL" },
+      { type: "terminal", ...R.pt(55, -186), w: 118, d: 26, h: 15, angle: R.ang(0), label: "TERMINAL" },
       { type: "windsock", ...R.pt(-56, 128) },
     ],
     towerPos: { ...R.pt(-38, -134), y: 29 },
@@ -167,7 +167,7 @@ function buildKBOI() {
     ],
     nodes: {
       // Ground nodes (North FBO -> Taxiway B -> 28R or cross 28R at F -> Alpha -> 28L)
-      ramp:       N(-145, -148, 0, 180, { area: "Jackson Jet FBO Ramp", ground: true }),
+      ramp:       N(-145, -148, 0, 180, { area: "the FBO Ramp", ground: true }),
       ramp_edge:  N(-145, -122, 0, 180, { area: "FBO Movement Boundary", ground: true }),
       twy_b_w:    N(-145, -96,  0, 90,  { area: "Taxiway B (West)", ground: true }),
       twy_b_f:    N(-115, -96,  0, 90,  { area: "Taxiway B at Foxtrot", ground: true }),
@@ -198,24 +198,24 @@ function buildKBOI() {
       // Airborne nodes (Right traffic 28R is north of 28R)
       upwind_28r: N(-270, -42,  44,  285, { altFt: 3500, distNm: 1.4, area: "Upwind — Runway 28R", ground: false }),
       upwind_28l: N(-250, 78,   44,  270, { altFt: 3500, distNm: 1.4, area: "Upwind — Runway 28L", ground: false }),
-      dep_west:   N(-620, -42,  92,  270, { altFt: 4500, distNm: 6.2, area: "Departing Westbound (toward KEUL)", ground: false }),
-      crosswind:  N(-245, -210, 64,  15,  { altFt: 3870, distNm: 1.8, area: "Right Crosswind — Runway 28R", ground: false }),
-      inbound_e:  N(900,  -220, 128, 256, { altFt: 5500, distNm: 10.0, area: "10 Miles East — Inbound Boise", ground: false }),
-      dw_entry:   N(230,  -240, 68,  270, { altFt: 3870, distNm: 2.2, area: "Entering Right Downwind — Rwy 28R", ground: false }),
-      dw_mid:     N(0,    -210, 64,  90,  { altFt: 3870, distNm: 1.1, area: "Midfield Right Downwind — Rwy 28R", ground: false }),
-      dw_ext:     N(290,  -210, 60,  125, { altFt: 3870, distNm: 1.9, area: "Turning Right Base — Runway 28R", ground: false }),
-      base_28r:   N(320,  -95,  36,  218, { altFt: 3520, distNm: 1.6, area: "Turning Final — Runway 28R", ground: false }),
-      final_28r:  N(315,  -42,  22,  270, { altFt: 3250, distNm: 1.4, area: "Final — Runway 28R", ground: false }),
-      final_2mi:  N(435,  -42,  36,  270, { altFt: 3480, distNm: 2.2, area: "2-Mile Final — Runway 28R", ground: false }),
-      short_fin:  N(255,  -42,  10,  270, { altFt: 3050, distNm: 0.6, area: "Short Final — Runway 28R", ground: false }),
-      go_around:  N(-140, -68,  48,  270, { altFt: 3550, distNm: 0.8, area: "Go-Around Climb — Runway 28R", ground: false }),
+      dep_west:   N(-620, -42,  92,  270, { altFt: 4500, distNm: 6.2, area: "Departing Westbound (toward KSQF)", ground: false }),
+      crosswind:  N(-245, -210, 64,  15,  { altFt: 3800, distNm: 1.8, area: "Right Crosswind — Runway 28R", ground: false }),
+      inbound_e:  N(900,  -220, 128, 256, { altFt: 5500, distNm: 10.0, area: "10 Miles East — Inbound Squawk Regional", ground: false }),
+      dw_entry:   N(230,  -240, 68,  270, { altFt: 3800, distNm: 2.2, area: "Entering Right Downwind — Rwy 28R", ground: false }),
+      dw_mid:     N(0,    -210, 64,  90,  { altFt: 3800, distNm: 1.1, area: "Midfield Right Downwind — Rwy 28R", ground: false }),
+      dw_ext:     N(290,  -210, 60,  125, { altFt: 3800, distNm: 1.9, area: "Turning Right Base — Runway 28R", ground: false }),
+      base_28r:   N(320,  -95,  36,  218, { altFt: 3450, distNm: 1.6, area: "Turning Final — Runway 28R", ground: false }),
+      final_28r:  N(315,  -42,  22,  270, { altFt: 3150, distNm: 1.4, area: "Final — Runway 28R", ground: false }),
+      final_2mi:  N(435,  -42,  36,  270, { altFt: 3400, distNm: 2.2, area: "2-Mile Final — Runway 28R", ground: false }),
+      short_fin:  N(255,  -42,  10,  270, { altFt: 3000, distNm: 0.6, area: "Short Final — Runway 28R", ground: false }),
+      go_around:  N(-140, -68,  48,  270, { altFt: 3500, distNm: 0.8, area: "Go-Around Climb — Runway 28R", ground: false }),
     },
   };
 }
 
-function buildKEUL() {
-  // Real KEUL orientation: Runway 12/30 = 120° / 300° (+30° CW from E-W)
-  // Real KEUL pattern: Runway 12 = Left Traffic, Runway 30 = Right Traffic (both Northeast of runway!)
+function buildKSQF() {
+  // Real KSQF orientation: Runway 12/30 = 120° / 300° (+30° CW from E-W)
+  // Real KSQF pattern: Runway 12 = Left Traffic, Runway 30 = Right Traffic (both Northeast of runway!)
   const R = makeRotator(30);
   const N = (u, v, y, hdg, extra = {}) => {
     const p = R.pt(u, v);
@@ -223,19 +223,19 @@ function buildKEUL() {
   };
 
   return {
-    id: "KEUL",
-    name: "Caldwell Executive",
-    shortName: "Caldwell",
-    city: "Caldwell, ID",
+    id: "KSQF",
+    name: "Squawk Field",
+    shortName: "Squawk Field",
+    city: "Fictional airport",
     type: "nontowered",
     airspace: "Class G / E",
     rotDeg: 30,
-    elevation: 2431,
-    tpa: 3431,
-    description: "Non-towered Treasure Valley training field in Caldwell, ID. Runway 12/30 (Right Traffic 30 · Left Traffic 12), parallel Taxiway A, Silverhawk Aviation FBO, CTAF 123.0.",
+    elevation: 2400,
+    tpa: 3400,
+    description: "Fictional non-towered training field. Single Runway 12/30 with a parallel Taxiway A. Runway 30 uses right traffic and Runway 12 left traffic (published so both patterns stay northeast of the field). CTAF/UNICOM 122.8.",
     freqs: {
-      awos: { freq: "135.075", label: "Caldwell AWOS", short: "AWOS" },
-      ctaf: { freq: "123.0",   label: "Caldwell Traffic (CTAF)", short: "CTAF" },
+      awos: { freq: "118.325", label: "Squawk Field AWOS", short: "AWOS" },
+      ctaf: { freq: "122.8",   label: "Squawk Field Traffic (CTAF)", short: "CTAF" },
     },
     defaultWind: { dir: 300, speed: 8 },
     activeRunway: "30",
@@ -249,7 +249,7 @@ function buildKEUL() {
       },
     ],
     taxiways: [
-      // Full parallel Taxiway A on the North-Northeast side (real KEUL layout!)
+      // Full parallel Taxiway A on the North-Northeast side (real KSQF layout!)
       { id: "A", segments: [R.seg(-195, -56, 195, -56)], width: 11 },
       { id: "A1", label: "A", segments: [R.seg(-195, -56, -195, 0)], width: 11 },
       { id: "A2", label: "A", segments: [R.seg(-35, -56, -35, 0)], width: 11 },
@@ -263,7 +263,7 @@ function buildKEUL() {
       { ...R.pt(140, -68), t: "A" },
     ],
     aprons: [
-      { id: "ramp", label: "SILVERHAWK FBO", ...R.pt(-85, -118), w: 94, h: 42, angleDeg: 30, nonMovement: true },
+      { id: "ramp", label: "FBO RAMP", ...R.pt(-85, -118), w: 94, h: 42, angleDeg: 30, nonMovement: true },
       { id: "runup", label: "RUN-UP", ...R.pt(158, -74), w: 34, h: 20, angleDeg: 30, nonMovement: false },
     ],
     hotSpots: [],
@@ -279,7 +279,7 @@ function buildKEUL() {
       { ...R.pt(-60, -64), type: "loc", text: "A", angle: R.ang(Math.PI / 2) },
     ],
     buildings: [
-      { type: "hangar", ...R.pt(-108, -144), w: 42, d: 22, h: 11, angle: R.ang(0), label: "SILVERHAWK" },
+      { type: "hangar", ...R.pt(-108, -144), w: 42, d: 22, h: 11, angle: R.ang(0), label: "FBO" },
       { type: "hangar", ...R.pt(-56, -144), w: 32, d: 18, h: 9.5, angle: R.ang(0) },
       { type: "segcircle", ...R.pt(25, 62) },
       { type: "windsock", ...R.pt(25, 62) },
@@ -296,8 +296,8 @@ function buildKEUL() {
       { ...R.pt(195, 0),    y: 8 },
     ],
     nodes: {
-      // Ground nodes (North Silverhawk FBO -> Taxiway A -> Runway 30)
-      ramp:          N(-75, -112, 0, 180, { area: "Silverhawk Aviation Ramp", ground: true }),
+      // Ground nodes (North the FBO FBO -> Taxiway A -> Runway 30)
+      ramp:          N(-75, -112, 0, 180, { area: "FBO Ramp", ground: true }),
       twy_a_w:       N(-75, -56,  0, 90,  { area: "Taxiway A", ground: true }),
       twy_a_mid:     N(-35, -56,  0, 90,  { area: "Taxiway A (Midfield)", ground: true }),
       twy_a_a3:      N(85,  -56,  0, 90,  { area: "Taxiway A (East-Mid)", ground: true }),
@@ -313,33 +313,33 @@ function buildKEUL() {
       // Extra traffic rollout/clear nodes
       rwy_30_a3:     N(85,  0,    0, 0,   { area: "Exiting Runway 30 at Alpha-3", ground: true, onRunway: "30" }),
       clear_a3:      N(85,  -38,  0, 0,   { area: "Clear of Runway 30 on Alpha", ground: true }),
-      clear_ramp:    N(-75, -80,  0, 0,   { area: "Taxiing to Silverhawk Ramp", ground: true }),
+      clear_ramp:    N(-75, -80,  0, 0,   { area: "Taxiing to the FBO ramp", ground: true }),
       // Airborne nodes (Right traffic 30 is Northeast = -v in local frame!)
-      upwind_30:     N(-230, 0,    44,  285, { altFt: 3080, distNm: 1.1, area: "Upwind — Turning Right Crosswind 30", ground: false }),
-      cross_30:      N(-205, -165, 62,  15,  { altFt: 3430, distNm: 1.4, area: "Right Crosswind — Runway 30", ground: false }),
+      upwind_30:     N(-230, 0,    44,  285, { altFt: 3050, distNm: 1.1, area: "Upwind — Turning Right Crosswind 30", ground: false }),
+      cross_30:      N(-205, -165, 62,  15,  { altFt: 3400, distNm: 1.4, area: "Right Crosswind — Runway 30", ground: false }),
       dep_ne:        N(-420, -420, 92,  315, { altFt: 4200, distNm: 6.2, area: "Departing Pattern Northbound", ground: false }),
       // 10 miles NE (right-traffic entry side for Rwy 30!)
       inbound_ne:    N(40,   -880, 122, 180, { altFt: 4500, distNm: 10.0, area: "10 Miles Northeast — Inbound", ground: false }),
       // 8 miles SW (opposite side from right traffic 30 -> midfield overflight + teardrop!)
       inbound_sw:    N(-20,  720,  118, 0,   { altFt: 4500, distNm: 8.0, area: "8 Miles Southwest — Opposite Side", ground: false }),
-      midfield_over: N(0,    0,    84,  0,   { altFt: 3930, distNm: 0.1, area: "Overflying Midfield (TPA + 500 ft)", ground: false }),
-      teardrop_out:  N(-65,  -305, 70,  40,  { altFt: 3650, distNm: 2.2, area: "Descending Clear of Pattern (Teardrop)", ground: false }),
-      entry_45:      N(-85,  -255, 62,  135, { altFt: 3430, distNm: 1.6, area: "45° Entry to Right Downwind — Rwy 30", ground: false }),
-      dw_30:         N(15,   -165, 62,  90,  { altFt: 3430, distNm: 0.9, area: "Midfield Right Downwind — Runway 30", ground: false }),
+      midfield_over: N(0,    0,    84,  0,   { altFt: 3900, distNm: 0.1, area: "Overflying Midfield (TPA + 500 ft)", ground: false }),
+      teardrop_out:  N(-65,  -305, 70,  40,  { altFt: 3600, distNm: 2.2, area: "Descending Clear of Pattern (Teardrop)", ground: false }),
+      entry_45:      N(-85,  -255, 62,  135, { altFt: 3400, distNm: 1.6, area: "45° Entry to Right Downwind — Rwy 30", ground: false }),
+      dw_30:         N(15,   -165, 62,  90,  { altFt: 3400, distNm: 0.9, area: "Midfield Right Downwind — Runway 30", ground: false }),
       // Start of Base Turn (45° past Runway 30 threshold, nose just starting right turn toward base!)
-      dw_30_ext:     N(260,  -165, 58,  125, { altFt: 3380, distNm: 1.5, area: "Turning Right Base — Runway 30", ground: false }),
+      dw_30_ext:     N(260,  -165, 58,  125, { altFt: 3350, distNm: 1.5, area: "Turning Right Base — Runway 30", ground: false }),
       // Start of Final Turn (on right base, just rolling into final with Runway 30 ahead!)
-      base_30:       N(290,  -64,  34,  218, { altFt: 3040, distNm: 1.4, area: "Turning Final — Runway 30", ground: false }),
-      final_30:      N(285,  0,    22,  270, { altFt: 2820, distNm: 1.2, area: "Final — Runway 30", ground: false }),
-      final_3mi:     N(450,  0,    42,  270, { altFt: 3200, distNm: 3.0, area: "3-Mile Straight-In — Runway 30", ground: false }),
-      short_fin:     N(225,  0,    10,  270, { altFt: 2620, distNm: 0.5, area: "Short Final — Runway 30", ground: false }),
+      base_30:       N(290,  -64,  34,  218, { altFt: 3000, distNm: 1.4, area: "Turning Final — Runway 30", ground: false }),
+      final_30:      N(285,  0,    22,  270, { altFt: 2800, distNm: 1.2, area: "Final — Runway 30", ground: false }),
+      final_3mi:     N(450,  0,    42,  270, { altFt: 3150, distNm: 3.0, area: "3-Mile Straight-In — Runway 30", ground: false }),
+      short_fin:     N(225,  0,    10,  270, { altFt: 2600, distNm: 0.5, area: "Short Final — Runway 30", ground: false }),
     },
   };
 }
 
 export const AIRPORTS = {
-  KBOI: buildKBOI(),
-  KEUL: buildKEUL(),
+  KSQR: buildKSQR(),
+  KSQF: buildKSQF(),
 };
 
 export const ATIS_LETTERS = [

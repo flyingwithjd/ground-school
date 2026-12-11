@@ -20,13 +20,13 @@ const STORE_KEY = "sqs.radio.v1";
 const SLANG_REFERENCE = [
   {
     hear: `"Contact ground point seven" / "Tower eighteen-one"`,
-    mean: `Real-world KBOI shorthand for Boise Ground 121.7 MHz and Boise Tower 118.1 MHz. Ground drops "121", Tower drops the leading "1" and "point".`,
+    mean: `Real-world KSQR shorthand for Squawk Ground 121.7 MHz and Squawk Tower 118.1 MHz. Ground drops "121", Tower drops the leading "1" and "point".`,
     reply: `Good reply: "Ground point seven, Skyhawk 2SP" or "118.1, 2SP"`,
   },
   {
     hear: `"Aircraft calling, standby" vs. "Skyhawk 2SP, standby"`,
-    mean: `14 CFR 91.130 Class C rule at KBOI: hearing YOUR callsign establishes two-way comms (you may enter). "Aircraft calling, standby" does NOT — stay outside the 5 NM ring!`,
-    reply: `Action: Orbit outside Class C until Big Sky Approach says your callsign.`,
+    mean: `14 CFR 91.130 Class C rule at KSQR: hearing YOUR callsign establishes two-way comms (you may enter). "Aircraft calling, standby" does NOT — stay outside the 5 NM ring!`,
+    reply: `Action: Orbit outside Class C until Squawk Approach says your callsign.`,
   },
   {
     hear: `"Ready for departure" (NOT "ready for takeoff")`,
@@ -221,8 +221,8 @@ function renderHub() {
       <div class="rd-filterbar">
         <div class="chips" role="group" aria-label="Filter missions">
           <button type="button" class="chip ${store.filter === "all" ? "on" : ""}" data-filter="all">All (${MISSION_CATALOG.length})</button>
-          <button type="button" class="chip ${store.filter === "towered" ? "on" : ""}" data-filter="towered">Towered · KBOI (${twrCount})</button>
-          <button type="button" class="chip ${store.filter === "nontowered" ? "on" : ""}" data-filter="nontowered">Non-Towered · KEUL (${ntCount})</button>
+          <button type="button" class="chip ${store.filter === "towered" ? "on" : ""}" data-filter="towered">Towered · KSQR (${twrCount})</button>
+          <button type="button" class="chip ${store.filter === "nontowered" ? "on" : ""}" data-filter="nontowered">Non-Towered · KSQF (${ntCount})</button>
         </div>
         <span class="mono faint">Full-screen HUD · Voice PTT + Tap-to-Build · Live GPS</span>
       </div>
@@ -278,7 +278,7 @@ function renderHub() {
     audio.unlock();
     const c = buildCallsign(store.tail, store.type);
     audio.speak({
-      text: `${c.abbrevTts}, Boise Tower, Runway two eight right, cleared for takeoff, wind two eight zero at niner.`,
+      text: `${c.abbrevTts}, Squawk Tower, Runway two eight right, cleared for takeoff, wind two eight zero at niner.`,
       role: "tower",
       realism: store.realism,
     });
@@ -297,7 +297,7 @@ function renderHub() {
     landingDesc.textContent =
       store.landingType === "touch_and_go"
         ? `Touch main wheels on the runway, roll accelerating, rotate & climb out upwind, call right crosswind, and rejoin downwind for closed traffic.`
-        : `Touch down, roll out, clear completely past the hold-short bar onto the taxiway, and call clear of the runway (or Boise Ground to FBO).`;
+        : `Touch down, roll out, clear completely past the hold-short bar onto the taxiway, and call clear of the runway (or Squawk Ground to FBO).`;
   }
 
   function refreshRealismDesc() {
@@ -651,7 +651,7 @@ function startMission(meta) {
           <div class="rd-kb-cell"><label for="kb-rwy">RWY</label><input id="kb-rwy" maxlength="5" value="${esc(state.kb.rwy)}" placeholder="${esc(airport.activeRunway)}"></div>
           <div class="rd-kb-cell"><label for="kb-taxi">TAXI</label><input id="kb-taxi" maxlength="10" value="${esc(state.kb.taxi)}" placeholder="${airport.type === "towered" ? "B, F" : "A"}"></div>
           <div class="rd-kb-cell"><label for="kb-hold">HOLD</label><input id="kb-hold" maxlength="6" value="${esc(state.kb.hold)}" placeholder="${airport.type === "towered" ? "28R" : "30"}"></div>
-          <div class="rd-kb-cell"><label for="kb-freq">NEXT</label><input id="kb-freq" maxlength="7" value="${esc(state.kb.freq)}" placeholder="${airport.type === "towered" ? "118.1" : "123.0"}"></div>
+          <div class="rd-kb-cell"><label for="kb-freq">NEXT</label><input id="kb-freq" maxlength="7" value="${esc(state.kb.freq)}" placeholder="${airport.type === "towered" ? "118.1" : "122.8"}"></div>
         </div>
         <p class="dim" style="font-size:13.5px;margin:12px 0 0">Jot clearances here just like on a cockpit kneeboard — saved for this flight.</p>
       `;
@@ -879,7 +879,7 @@ function startMission(meta) {
       state.feedback = {
         kind: "warn",
         title: "Stepped on transmission!",
-        body: `Wait for the squelch tail on ${airport.freqs?.ctaf?.freq || "123.0"} before keying your mic (AIM 4-2-2).`,
+        body: `Wait for the squelch tail on ${airport.freqs?.ctaf?.freq || "122.8"} before keying your mic (AIM 4-2-2).`,
         checklist: [],
         tips: [],
       };

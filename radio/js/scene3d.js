@@ -1,5 +1,5 @@
 // 3D Airport + Multi-Aircraft Flight Engine for Squawk School Radio Trainer (v5 Graphics Overhaul).
-// - Real Three.js PBR lighting (twilight hemisphere + dusk directional key + cool rim) + 3D Boise Foothills terrain.
+// - Real Three.js PBR lighting (twilight hemisphere + dusk directional key + cool rim) + 3D foothills terrain.
 // - High-polygon shaded + wireframe aircraft models (C172S Skyhawk, V-Tail Bonanza, Cherokee/Mooney, Yellow Cub, Business/Regional Jet).
 // - Mathematically verified coordinated bank direction (YZX Tait-Bryan: right turn -> right wing down, left turn -> left wing down).
 // - Choreographed real-time traffic animation: traffic planes actually fly approaches, flare, roll out, and exit runways onto taxiways!
@@ -56,7 +56,7 @@ function smootherstep(t) {
 
 function inferModelKind(label = "") {
   const s = String(label).toLowerCase();
-  if (/skywest|horizon|southwest|citation|lear|jet|embraer|crj|boeing/.test(s)) return "jet";
+  if (/express|horizon|southwest|citation|lear|jet|embraer|crj|boeing/.test(s)) return "jet";
   if (/bonanza|v35/.test(s)) return "bonanza";
   if (/cub|pa18|j3/.test(s)) return "cub";
   if (/cherokee|pa28|archer|warrior|mooney|cirrus|da40/.test(s)) return "lowwing";
@@ -265,7 +265,7 @@ function buildSignMesh(sign) {
   return g;
 }
 
-// Sculpted 3D Treasure Valley / Boise Foothills terrain ring along the horizon!
+// Sculpted 3D valley / foothills terrain ring along the horizon!
 function buildFoothillsTerrain() {
   const g = new THREE.Group();
   const segs = 96;
@@ -279,7 +279,7 @@ function buildFoothillsTerrain() {
     const a = (i / segs) * Math.PI * 2;
     const ca = Math.cos(a);
     const sa = Math.sin(a);
-    // Higher Boise Foothills along the North / Northeast (-Z / +X, a around -PI/2 to 0)
+    // Higher foothills along the North / Northeast (-Z / +X, a around -PI/2 to 0)
     const northBias = Math.max(0.25, Math.sin(-a + 0.45) * 0.65 + 0.6);
     const peakH = (32 + Math.sin(a * 5) * 20 + Math.cos(a * 11 + 1.1) * 14 + Math.sin(a * 23) * 7) * northBias;
     const backH = peakH * 0.55 + 8;
@@ -347,7 +347,7 @@ function buildAirportGeometry(airport, glows) {
     return sp;
   };
 
-  // Subtle dark Treasure Valley ground plane + radar grid
+  // Subtle dark valley ground plane + radar grid
   const groundPlane = new THREE.Mesh(
     new THREE.CircleGeometry(1850, 64),
     new THREE.MeshStandardMaterial({ color: 0x0b0d12, roughness: 0.96, metalness: 0.04 })
@@ -379,7 +379,7 @@ function buildAirportGeometry(airport, glows) {
     );
   }
 
-  // Sculpted Boise Foothills mountain range + atmospheric twilight sky dome
+  // Sculpted foothills mountain range + atmospheric twilight sky dome
   root.add(buildFoothillsTerrain());
 
   const skyDome = new THREE.Mesh(
@@ -401,7 +401,7 @@ function buildAirportGeometry(airport, glows) {
   );
   root.add(skyDome);
 
-  // Subtle stars & distant Treasure Valley city lights
+  // Subtle stars & distant valley city lights
   const starPos = [];
   const starCol = [];
   for (let i = 0; i < 280; i++) {
@@ -644,7 +644,7 @@ function buildAirportGeometry(airport, glows) {
         rGroup.add(bar);
       }
 
-      const isActiveEnd = ec.label === airport.activeRunway || (airport.id === "KBOI" && ec.label === "28L");
+      const isActiveEnd = ec.label === airport.activeRunway || (airport.id === "KSQR" && ec.label === "28L");
       for (let tx = -w / 2 + 2; tx <= w / 2 - 2; tx += 4.4) {
         rGroup.add(makeLight(isActiveEnd ? glows.green : glows.red, tx, 1.15, ec.zSign * (len / 2 - 0.5), 4.0, 0.9));
       }
@@ -825,7 +825,7 @@ function buildAirportGeometry(airport, glows) {
         hg.add(doorGlow);
         hg.add(makeLight(glows.amber, 0, b.h - 1, b.d / 2 + 1.2, 8, 0.45));
       } else {
-        // Illuminated Boise Airport terminal concourse glass strip
+        // Illuminated Squawk Regional Airport terminal concourse glass strip
         const winStrip = new THREE.Mesh(
           new THREE.PlaneGeometry(b.w * 0.88, b.h * 0.38),
           new THREE.MeshBasicMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.48 })

@@ -5,7 +5,7 @@
 //   - "c172"    : Cessna 172S Skyhawk (high-poly lofted Squawk School model + shaded skin & prop blur)
 //   - "lowwing" : Tapered low-wing GA single (Piper Cherokee / Mooney / V-tail Beechcraft Bonanza)
 //   - "cub"     : Classic Piper J-3 Yellow Cub (high strut-braced wings, rounded tail, taildragger gear)
-//   - "jet"     : Sleek Business / Regional Jet (Citation / Embraer / SkyWest at KBOI Class C)
+//   - "jet"     : Sleek Business / Regional Jet (Citation / Embraer / Express at KSQR Class C)
 
 import { buildPlane } from "../../js/viz/c172-model.js?v=8dc35a50b8";
 
@@ -582,7 +582,7 @@ function buildCubModel(THREE, glows, opts = {}) {
   };
 }
 
-// 4. Sleek Business / Regional Jet (Citation / Embraer / SkyWest at KBOI Class C)
+// 4. Sleek Business / Regional Jet (Citation / Embraer / Express at KSQR Class C)
 function buildJetModel(THREE, glows, opts = {}) {
   const accentHex = opts.accentHex ?? 0x38bdf8;
   const skinHex = opts.skinHex ?? 0x222836;
@@ -607,7 +607,7 @@ function buildJetModel(THREE, glows, opts = {}) {
   });
   const wireMat = new THREE.LineBasicMaterial({ color: wireHex, transparent: true, opacity: 0.62 });
 
-  // Sleek pressurized jet fuselage (larger presence at KBOI!)
+  // Sleek pressurized jet fuselage (larger presence at KSQR!)
   const stations = [
     [5.6, 0.12, 1.32, 1.54, 2.0],
     [4.7, 0.56, 1.05, 1.88, 2.2],

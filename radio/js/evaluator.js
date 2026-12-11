@@ -88,8 +88,6 @@ export function normalizeAviationText(raw) {
     .replace(/\bfull\s+stop\b/g, "full stop")
     .replace(/\bcleared\s+for\s+the\s+option\b/g, "cleared for the option")
     .replace(/\bclear\s+of\b/g, "clear of")
-    .replace(/\bcedar\s+creek\b/g, "cedar creek")
-    .replace(/\bsquawk\s+regional\b/g, "squawk")
     .replace(/\bsquawk\s+ground\b/g, "squawk ground")
     .replace(/\bsquawk\s+tower\b/g, "squawk tower")
     .replace(/\btake\s+off\b/g, "takeoff")
@@ -413,7 +411,7 @@ export function evaluateTransmission(rawText, spec, ctx) {
       norm.text.endsWith(`${short} traffic`) ||
       norm.text.endsWith(`${short} executive`);
     const hasClosing = appearsTwice || endsWithApt;
-    const ctafFreq = airport.freqs?.ctaf?.freq || "123.0";
+    const ctafFreq = airport.freqs?.ctaf?.freq || "122.8";
     checkItem(hasClosing, `Closing (${airport.shortName})`, false);
     if (!hasClosing) {
       polishTips.push(
