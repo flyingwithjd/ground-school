@@ -87,6 +87,7 @@ export function createRadioAudio() {
   // unlock() must be called from a user gesture (Start, Test, any button): it resumes WebAudio and
   // speaks a silent utterance once so later ATC transmissions (fired from timers) are allowed to play.
   let speechUnlocked = false;
+  let unlockPending = false; // the silent unlock utterance must never be cancelled, or iOS stays locked
   function unlock() {
     try { ensureCtx(); } catch (e) {}
     if (speechUnlocked || !("speechSynthesis" in window)) return;
@@ -95,6 +96,9 @@ export function createRadioAudio() {
       const u = new SpeechSynthesisUtterance(" ");
       u.volume = 0;
       u.rate = 2;
+      unlockPending = true;
+      u.onend = u.onerror = () => { unlockPending = false; };
+      setTimeout(() => { unlockPending = false; }, 1500);
       window.speechSynthesis.speak(u);
     } catch (e) {}
     if (!rankedVoices.length) pollVoices();
@@ -230,7 +234,7 @@ export function createRadioAudio() {
       // Only cancel when something is queued: iOS drops the next utterance after a needless cancel().
       try {
         const ss = window.speechSynthesis;
-        if (ss.speaking || ss.pending) ss.cancel();
+        if ((ss.speaking || ss.pending) && !unlockPending) ss.cancel();
       } catch (e) {}
     }
   }
@@ -254,7 +258,7 @@ export function createRadioAudio() {
 
   let lastSpeechOk = null; // null = unknown, true = a voice started, false = no voice played
   function speak({ text, role = "ground", realism = "guided", audioUrl = null, onStart = null, onEnd = null, onNoVoice = null } = {}) {
-    const wasSpeaking = "speechSynthesis" in window && (window.speechSynthesis.speaking || window.speechSynthesis.pending);
+    const wasSpeaking = !unlockPending && "speechSynthesis" in window && (window.speechSynthesis.speaking || window.speechSynthesis.pending);
     stop();
     const mySeq = speechSeq;
     const prof = ROLE_PROFILES[role] || ROLE_PROFILES.ground;
