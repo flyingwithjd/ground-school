@@ -1,9 +1,9 @@
-import { lessons } from "../data/decisions.js?v=d0c36e62b5";
-import { questions,startDrill } from "./drills.js?v=d0c36e62b5";
-import { esc } from "../../js/core/util.js?v=d0c36e62b5";
-import { createAirportDiagram } from "./diagram.js?v=d0c36e62b5";
-import { AIRPORTS } from "../data/airports.js?v=d0c36e62b5";
-import { MISSION_CATALOG } from "../data/missions.js?v=d0c36e62b5";
+import { lessons } from "../data/decisions.js?v=44a2475dad";
+import { questions,startDrill } from "./drills.js?v=44a2475dad";
+import { esc } from "../../js/core/util.js?v=44a2475dad";
+import { createAirportDiagram } from "./diagram.js?v=44a2475dad";
+import { AIRPORTS } from "../data/airports.js?v=44a2475dad";
+import { MISSION_CATALOG } from "../data/missions.js?v=44a2475dad";
 
 const ordered = [...MISSION_CATALOG].sort((a,b)=>a.order-b.order);
 const find = id=>ordered.find(m=>m.id===id);
@@ -29,12 +29,17 @@ export function welcome(store) {
 export function library(store) {
   return `<div class="rd-settings">
     <label>Controller speed <select id="rate">${[.75,.9,1,1.15].map(v=>`<option value="${v}" ${store.rate===v?"selected":""}>${v}×</option>`).join("")}</select></label>
+    <label>Lighting <select id="lighting">${["day","dusk","night"].map(v=>`<option value="${v}" ${store.lighting===v?"selected":""}>${v}</option>`).join("")}</select></label>
+    <label><input type="checkbox" id="haze" ${store.haze?"checked":""}> Visual haze</label>
     <label>Mic <select id="press"><option value="hold">Hold to talk</option><option value="tap" ${store.tap?"selected":""}>Tap to talk</option></select></label>
     <label><input type="checkbox" id="clean" ${store.clean?"checked":""}> Clear audio</label>
     <label><input type="checkbox" id="light" ${store.light?"checked":""}> Map only</label>
     <label><input type="checkbox" id="left" ${store.left?"checked":""}> Left-handed</label>
+    <label>ATC volume <input type="range" min="0" max="1" step=".05" id="radioVolume" value="${Number(store.radioVolume)}"></label>
+    <label>Traffic volume <input type="range" min="0" max="1" step=".05" id="trafficVolume" value="${Number(store.trafficVolume)}"></label>
+    <label><input type="checkbox" id="record" ${store.record?"checked":""}> Record my calls for this session</label>
     <button class="rd-mini-btn" id="mic-test">Test mic</button>
-    <small>Speech recognition may use your browser’s online service. Your current flight and its transcripts stay in this browser until completion or replacement.</small>
+    <small>Optional recordings stay in memory for the debrief and are discarded when you leave the flight or debrief. Speech recognition may use your browser’s online service. Your current flight and its transcripts stay in this browser until completion or replacement.</small>
     ${store.resume?'<button class="rd-mini-btn" id="discard">Forget unfinished flight</button>':""}
     <div id="mic-status" role="status"></div>
   </div></details>
@@ -81,7 +86,11 @@ export function bindTraining({main,store,audio,save,launch,home,hub,recognizer,s
   });
   el("rate").onchange=e=>{store.rate=+e.target.value;save(store)};
   el("press").onchange=e=>{store.tap=e.target.value==="tap";save(store)};
-  for(const k of ["clean","light","left"]) el(k).onchange=e=>{store[k]=e.target.checked;save(store)};
+  el("lighting").onchange=e=>{store.lighting=e.target.value;save(store)};
+  for(const k of ["radioVolume","trafficVolume"]) el(k).oninput=e=>{store[k]=Number(e.target.value);save(store)};
+  el("record").disabled=!recognizer.supported || !window.MediaRecorder || !navigator.mediaDevices?.getUserMedia;
+  el("record").onchange=e=>store.record=e.target.checked;
+  for(const k of ["clean","light","left","haze"]) el(k).onchange=e=>{store[k]=e.target.checked;save(store)};
   if(el("discard")) el("discard").onclick=()=>{store.resume=null;save(store);home()};
   const mic=el("mic-test"),status=el("mic-status");
   mic.disabled=!recognizer.supported;

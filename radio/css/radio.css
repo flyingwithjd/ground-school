@@ -1215,3 +1215,7 @@ body.in-sim .rd-top {
 .rd-skill-row progress{width:100%;height:7px;accent-color:var(--acc)}
 .rd-skill-row .mono{text-align:right}
 @media(max-width:360px){.rd-skill-row{grid-template-columns:105px 1fr 42px}}
+.fs-ptt.live{background:linear-gradient(90deg,#166534 var(--level,0%),#153323 var(--level,0%))}
+.rd-review audio{width:100%;margin-block:8px}
+.rd-settings input[type=range]{accent-color:var(--acc);width:110px}
+.rd-settings input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}

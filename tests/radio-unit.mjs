@@ -187,6 +187,8 @@ test("all 9 KSQR/KSQF curated missions + 20 generated random flights pass end-to
   const tails = [
     ["N172SP", "Skyhawk"],
     ["N831FW", "Skyhawk"],
+    ["N12345", "Skyhawk"],
+    ["N731XB", "Archer"],
     ["N418JD", "Archer"],
     ["N7392K", "November"],
   ];
@@ -378,6 +380,17 @@ test("Squawk Field voice only aliases in airport positions",()=>{
     }
   }
   assert.ok(!evaluateTransmission("Boulder Field traffic Skyhawk 1FW right base 30 Boulder Field",spec,ctx).passed);
+});
+test("callsign letters do not provide ATIS, taxi route or clearance",()=>{
+  const callsign=buildCallsign("N731XB","Skyhawk");
+  const ctx={callsign,airport:AIRPORTS.KSQR,weather:{atisCode:"B",atisWord:"Bravo"}};
+  const text="Skyhawk seven three one X-ray Bravo";
+  assert.ok(!evaluateTransmission(text,{atis:true},ctx).passed);
+  assert.ok(evaluateTransmission(text+" with information Bravo",{atis:true},ctx).perfect);
+  const taxi={taxiways:["B"],taxiCritical:true};
+  assert.ok(!evaluateTransmission("via Alpha "+text,taxi,ctx).passed);
+  assert.ok(!evaluateTransmission("Runway 28 right "+text,taxi,ctx).passed);
+  assert.ok(!evaluateTransmission("via Bravo Foxtrot "+text,taxi,ctx).passed);
 });
 if (!process.exitCode) {
   console.log(`radio-unit: ${passed} test suites passed (${MISSION_CATALOG.length} curated missions + 20 random flights verified).`);

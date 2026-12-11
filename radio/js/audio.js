@@ -257,7 +257,7 @@ export function createRadioAudio() {
   }
 
   let lastSpeechOk = null; // null = unknown, true = a voice started, false = no voice played
-  function speak({ speed=1, clean=false, text, role = "ground", realism = "guided", audioUrl = null, onStart = null, onEnd = null, onNoVoice = null } = {}) {
+  function speak({ volume=1,speed=1, clean=false, text, role = "ground", realism = "guided", audioUrl = null, onStart = null, onEnd = null, onNoVoice = null } = {}) {
     const wasSpeaking = !unlockPending && "speechSynthesis" in window && (window.speechSynthesis.speaking || window.speechSynthesis.pending);
     stop();
     const mySeq = speechSeq;
@@ -271,7 +271,7 @@ export function createRadioAudio() {
       transmitting = true;
       if (onStart) onStart();
       // The radio-static graph must never block speech: any WebAudio failure is ignored.
-      try { playKeyDown(); if(!clean) startStaticBed(prof.staticVol); } catch (e) {}
+      try { playKeyDown(); if(!clean) startStaticBed(prof.staticVol*volume); } catch (e) {}
 
       let done = false;
       const finish = (spoken = true) => {
@@ -296,7 +296,7 @@ export function createRadioAudio() {
       let retriedDefault = false;
       const v = pickVoice(role);
       const isNatural = v && (NATURAL_BONUS.test(v.name) || GOOGLE_BONUS.test(v.name));
-      const safetyMs = Math.max(4500, (text || "").length * 115);
+      const safetyMs = Math.max(4500, (text || "").length * 115 / speed);
       activeTimer = setTimeout(() => finish(started), safetyMs);
 
       // If no voice has started after 2.5 s, assume the browser blocked it (common on iOS).
@@ -315,7 +315,7 @@ export function createRadioAudio() {
           if (useVoice && v) { u.voice = v; u.lang = v.lang || "en-US"; } else { u.lang = "en-US"; }
           u.rate = speed * (realism === "real" ? prof.rateReal : prof.rateClean);
           u.pitch = isNatural ? 1.0 + (prof.pitch - 1.0) * 0.35 : prof.pitch;
-          u.volume = 1;
+          u.volume = volume;
           u.onstart = () => { started = true; lastSpeechOk = true; };
           u.onend = () => sayChunk(i + 1, useVoice);
           u.onerror = (ev) => {

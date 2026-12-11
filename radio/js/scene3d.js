@@ -6,7 +6,7 @@
 // - Silky 1.3s smootherstep cinematic camera dolly transitions between your aircraft, speaking traffic, and the Control Tower.
 
 import * as THREE from "three";
-import { buildAircraftModel } from "./aircraft-models.js?v=d0c36e62b5";
+import { buildAircraftModel } from "./aircraft-models.js?v=44a2475dad";
 
 const BG = 0x0a0b0e;
 // Dusk palette (Squawk School Dark Ink). Fog colour = the horizon haze so the ground, the
@@ -287,7 +287,7 @@ function ridgeHeight(a, seed, base, amp) {
   return Math.max(base * 0.45, (base + amp * (h + 0.55)) * north);
 }
 
-function buildFoothillsTerrain(center = { x: 0, z: 0 }) {
+function buildFoothillsTerrain(center,day) {
   const g = new THREE.Group();
   const ranges = [
     { r: 3350, base: 150, amp: 260, seed: 2.3, low: 0x0e141d, high: 0x172130 },
@@ -297,8 +297,8 @@ function buildFoothillsTerrain(center = { x: 0, z: 0 }) {
   const c = new THREE.Color();
   const rgb = (hex) => (c.setHex(hex), [c.r, c.g, c.b]); // sRGB hex -> working (linear) colour
   for (const rg of ranges) {
-    const lo = rgb(rg.low);
-    const hi = rgb(rg.high);
+    const lo = rgb(day?0x99abba:rg.low);
+    const hi = rgb(day?(rg.r>3000?0x99adbf:0x768d9a):rg.high);
     const pos = [];
     const col = [];
     const idx = [];
@@ -330,7 +330,8 @@ function buildFoothillsTerrain(center = { x: 0, z: 0 }) {
   return g;
 }
 
-function buildAirportGeometry(airport, glows) {
+function buildAirportGeometry(airport, glows, lighting) {
+  const day=lighting==="day",night=lighting==="night";
   const root = new THREE.Group();
   const wigwags = [];
   const windsocks = [];
@@ -343,7 +344,7 @@ function buildAirportGeometry(airport, glows) {
       new THREE.SpriteMaterial({
         map: tex,
         transparent: true,
-        opacity: op,
+        opacity: day ? op*.35 : op,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       })
@@ -356,7 +357,7 @@ function buildAirportGeometry(airport, glows) {
   // Subtle dark valley ground plane + radar grid
   const groundPlane = new THREE.Mesh(
     new THREE.CircleGeometry(3300, 96),
-    new THREE.MeshStandardMaterial({ color: 0x0e121a, roughness: 0.96, metalness: 0.04 })
+    new THREE.MeshStandardMaterial({ color: day?0x435644:night?0x060910:0x0e121a, roughness: 0.96, metalness: 0.04 })
   );
   groundPlane.rotation.x = -Math.PI / 2;
   groundPlane.position.y = -0.25;
@@ -365,7 +366,32 @@ function buildAirportGeometry(airport, glows) {
   const grid = new THREE.GridHelper(2400, 96, 0x2a3242, 0x1a2030);
   grid.position.y = -0.1;
   grid.material.transparent = true;
-  grid.material.opacity = 0.42;
+  grid.material.opacity = day ? .045 : .26;
+  // Tile the valley with irregular strips of farmland, leaving the airport clear.
+  let seed=732;
+  const sample=()=>{seed=Math.imul(seed,1664525)+1013904223|0;return (seed>>>0)/4294967296};
+  const fields=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),new THREE.MeshStandardMaterial({roughness:1}),1800);
+  const patch=new THREE.Object3D();
+  const palette=day?[0x6b7951,0x79835a,0x556d48,0x937f56,0x60795a]:night?[0x060910,0x090e19,0x090d17]:[0x101825,0x111a23,0x101922,0x121928];
+  let count=0;
+  for(let z=-2190;z<2190;) {
+    const h=78+sample()*92;
+    for(let x=-2100;x<2100;) {
+      const w=70+sample()*150;
+      if ((x+w< -350 || x>350 || z+h< -255 || z>255) && count<1800) {
+        patch.rotation.x=-Math.PI/2;
+        patch.position.set(x+w/2,-.21,z+h/2);
+        patch.scale.set(w-2,h-2,1);
+        patch.updateMatrix();
+        fields.setMatrixAt(count,patch.matrix);
+        fields.setColorAt(count++,new THREE.Color(palette[Math.floor(sample()*palette.length)]));
+      }
+      x+=w;
+    }
+    z+=h;
+  }
+  fields.count=count;
+  root.add(fields);
   root.add(grid);
 
   // Calibrated NM range rings (2 NM, 5 NM Class C / 4 NM, 8 NM, 10 NM)
@@ -380,13 +406,13 @@ function buildAirportGeometry(airport, glows) {
     root.add(
       new THREE.Line(
         new THREE.BufferGeometry().setFromPoints(pts),
-        new THREE.LineBasicMaterial({ color: r === innerRingR && airport.type === "towered" ? 0xc084fc : ACC, transparent: true, opacity: op })
+        new THREE.LineBasicMaterial({ color: r === innerRingR && airport.airspace === "Class C" ? 0xc084fc : ACC, transparent: true, opacity: op })
       )
     );
   }
 
   // Distant mountain ranges (centred on the field)
-  root.add(buildFoothillsTerrain(center));
+  root.add(buildFoothillsTerrain(center,day));
 
   // Dusk sky dome + stars. This group follows the camera every frame, so the sky never warps or
   // shows an edge however far out the inbound views start.
@@ -396,10 +422,10 @@ function buildAirportGeometry(airport, glows) {
     new THREE.MeshBasicMaterial({
       map: makeCanvasTexture(16, 512, (ctx, w, h) => {
         const g = ctx.createLinearGradient(0, 0, 0, h);
-        g.addColorStop(0.0, SKY_TOP);
-        g.addColorStop(0.3, SKY_MID);
-        g.addColorStop(0.47, SKY_HORIZON);
-        g.addColorStop(0.5, "#141c2a");
+        g.addColorStop(0.0, day?"#2674bc":night?"#02040a":SKY_TOP);
+        g.addColorStop(0.3, day?"#73b7ed":night?"#050919":SKY_MID);
+        g.addColorStop(0.47,day?"#cedde6":night?"#141e33":SKY_HORIZON);
+        g.addColorStop(0.5,day?"#c2d4df":night?"#091020":"#141c2a");
         g.addColorStop(1.0, "#0b0e14");
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, w, h);
@@ -415,7 +441,7 @@ function buildAirportGeometry(airport, glows) {
   skyDome.material.map.needsUpdate = true;
   skyGroup.add(skyDome);
   const starPos = [];
-  for (let i = 0; i < 260; i++) {
+  for (let i = 0; i < (day ? 0 : night ? 580 : 260); i++) {
     const a = i * 2.39996;
     const el = 0.12 + ((i * 0.61803) % 1) * 1.25;
     const r = 3700;
@@ -913,13 +939,18 @@ export function createAirportScene(container, airport, weather = null) {
   renderer.debug.checkShaderErrors = false;
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(HAZE, 0.00042);
+  const day=weather?.lighting==="day",night=weather?.lighting==="night";
+  scene.fog = new THREE.FogExp2(day?0xc2d4df:night?0x091020:HAZE, weather?.haze ? 0.00165 : 0.00042);
 
   // Real PBR twilight lighting so aircraft skins, wings, tower glass, and foothills have real depth!
   const hemi = new THREE.HemisphereLight(0x9dc2ff, 0x161b26, 1.25);
+  if(day) {hemi.color.setHex(0xfff9ee);hemi.intensity=2.1}
+  if(night) hemi.intensity=.6;
   scene.add(hemi);
   const keyLight = new THREE.DirectionalLight(0xf0f6ff, 1.45);
   keyLight.position.set(-420, 560, -280);
+  if(day)keyLight.intensity=2.6;
+  if(night)keyLight.intensity=.48;
   scene.add(keyLight);
   const rimLight = new THREE.DirectionalLight(0x3b82f6, 0.55);
   rimLight.position.set(460, 220, 380);
@@ -935,7 +966,7 @@ export function createAirportScene(container, airport, weather = null) {
     green: makeGlowTexture("34,197,94"),
   };
 
-  const env = buildAirportGeometry(airport, glows);
+  const env = buildAirportGeometry(airport, glows,weather?.lighting);
   scene.add(env.root);
   scene.add(env.skyGroup);
 
@@ -945,7 +976,7 @@ export function createAirportScene(container, airport, weather = null) {
   });
 
   // Player's upgraded high-poly shaded + wireframe Cessna 172S
-  const playerModel = buildAircraftModel(THREE, "c172", glows, { isPlayer: true });
+  const playerModel = buildAircraftModel(THREE, weather?.lowWing?"lowwing":"c172", glows, { isPlayer: true });
   const planeWrap = new THREE.Group();
   planeWrap.add(playerModel.root);
 
@@ -1298,6 +1329,7 @@ export function createAirportScene(container, airport, weather = null) {
 
   function startCameraDolly(dur = 1350, lift = 22) {
     if (!camSnapped) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {camSnapped=false;camDolly=null;return;}
     camDolly = {
       fromPos: camPos.clone(),
       fromLook: camLook.clone(),
@@ -1508,10 +1540,22 @@ export function createAirportScene(container, airport, weather = null) {
   ro.observe(container);
   resize();
 
-  const onCanvasPointerDown = () => {
+  let azimuth=.65,elevation=.4,drag=null;
+  canvas.style.touchAction="none";
+  const onCanvasPointerDown = e => {
+    if(state.camMode==="orbit") {
+      canvas.setPointerCapture(e.pointerId);
+      drag={x:e.clientX,y:e.clientY,azimuth,elevation};
+    }
     if (speakerFocus) clearSpeakerFocus();
   };
   canvas.addEventListener("pointerdown", onCanvasPointerDown);
+  canvas.onpointermove=e=>{
+    if (!drag || state.camMode!=="orbit") return;
+    azimuth=drag.azimuth-(e.clientX-drag.x)*.012;
+    elevation=clamp(drag.elevation+(e.clientY-drag.y)*.009,.06,1.48);
+  };
+  canvas.onlostpointercapture=()=>drag=null;
 
   let rafId = null;
   let lastT = performance.now();
@@ -1756,7 +1800,15 @@ export function createAirportScene(container, airport, weather = null) {
       }
     } else {
       const fwd = hdgToVec(state.hdg);
-      if (state.camMode === "overhead") {
+      if (state.camMode==="orbit") {
+        const radius=state.onGround?35:62;
+        targetCamPos.set(state.x+radius*Math.cos(elevation)*Math.sin(azimuth),state.y+2+radius*Math.sin(elevation),state.z+radius*Math.cos(elevation)*Math.cos(azimuth));
+        targetCamLook.set(state.x,state.y+2,state.z);
+      } else if (state.camMode==="tower" && airport.towerPos) {
+        const tower=airport.towerPos;
+        targetCamPos.set(tower.x+8,tower.y+7,tower.z+6);
+        targetCamLook.set(state.x,state.y+1.4,state.z);
+      } else if (state.camMode === "overhead") {
         const distFromField = Math.hypot(state.x - center.x, state.z - center.z);
         const h = state.onGround ? 300 : clamp(390 + distFromField * 0.55, 390, 960);
         targetCamPos.set(state.x * 0.45, h, state.z * 0.45 + h * 0.42);
@@ -1826,6 +1878,8 @@ export function createAirportScene(container, airport, weather = null) {
       camLook.lerp(targetCamLook, k);
     }
 
+    const fov=state.camMode==="tower" && !speakerFocus ? clamp(1450/Math.max(1,camPos.distanceTo(camLook)),7,46):46;
+    if(Math.abs(camera.fov-fov)>.05){camera.fov=fov;camera.updateProjectionMatrix()}
     camera.position.copy(camPos);
     camera.lookAt(camLook);
     env.skyGroup.position.copy(camPos);
@@ -1901,6 +1955,17 @@ export function createAirportScene(container, airport, weather = null) {
       if (io) io.disconnect();
       document.removeEventListener("visibilitychange", onVis);
       canvas.removeEventListener("pointerdown", onCanvasPointerDown);
+      const materials=new Set(),geometries=new Set(),textures=new Set();
+      scene.traverse(o=>{
+        if(o.geometry) geometries.add(o.geometry);
+        if(o.material) for(const m of [].concat(o.material)) materials.add(m);
+      });
+      for(const m of materials) {
+        for(const t of Object.values(m)) if(t?.isTexture) textures.add(t);
+        m.dispose();
+      }
+      for(const t of textures)t.dispose();
+      for(const g of geometries)g.dispose();
       renderer.dispose();
       canvas.remove();
     },

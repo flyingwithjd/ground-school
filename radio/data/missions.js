@@ -1,4 +1,4 @@
-import {airspaceMissions,normalPattern,enroute} from "./airspace.js?v=d0c36e62b5";
+import {airspaceMissions,normalPattern,enroute} from "./airspace.js?v=44a2475dad";
 // 9 Generic Aviation Radio Missions + Dynamic Random Flight Generator.
 // - 5 Towered Class C missions at KSQR (Squawk Regional, Squawk Regional ID)
 // - 4 Non-Towered CTAF missions at KSQF (Squawk Field Airport, Squawk Field ID — Right Traffic Rwy 30!)
@@ -10,7 +10,7 @@ import {
   speakRunway,
   speakFreq,
   speakAltimeter,
-} from "../js/callsign.js?v=d0c36e62b5";
+} from "../js/callsign.js?v=44a2475dad";
 
 function wrongAtisWord(currentWord) {
   const pool = ["Alfa", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Kilo", "Mike", "Romeo", "Tango"];
@@ -673,7 +673,7 @@ export const MISSION_CATALOG = [
               allowAbbrev: true,
               runway: "28R",
               runwayCritical: true,
-              keywords: [{ any: ["cleared for takeoff", "cleared takeoff", "takeoff"], label: "Cleared for takeoff", critical: true }],
+              keywords: [{ any: ["cleared for takeoff", "cleared takeoff"], label: "Cleared for takeoff", critical: true }],
             },
             readbackChallenge: {
               role: "tower",
@@ -846,9 +846,9 @@ export const MISSION_CATALOG = [
               callsign: true,
               allowAbbrev: true,
               crossRunway: "28R",
-              taxiways: ["A"],
+              taxiways: ["A"], taxiCritical:true, crossAt:"F", destination:"28L",
               freq: "118.1",
-              freqCritical: false,
+              freqCritical: true,
             },
             readbackChallenge: {
               role: "ground",
@@ -915,7 +915,7 @@ export const MISSION_CATALOG = [
               allowAbbrev: true,
               runway: "28L",
               runwayCritical: true,
-              keywords: [{ any: ["line up and wait", "line up"], label: "Line up and wait", critical: true }],
+              keywords: [{ any: ["line up and wait","line up wait","lining up and waiting"], label: "Line up and wait", critical: true }],
             },
             builder: [
               { label: "Instruction", opts: ["Runway 28 Left, line up and wait", "Cleared for takeoff Runway 28 Left", "Holding short Runway 28 Left"] },
@@ -966,7 +966,7 @@ export const MISSION_CATALOG = [
               allowAbbrev: true,
               runway: "28L",
               runwayCritical: true,
-              keywords: [{ any: ["cleared for takeoff", "takeoff"], label: "Cleared for takeoff", critical: true }],
+              keywords: [{ any: ["cleared for takeoff", "cleared takeoff"], label: "Cleared for takeoff", critical: true }],
             },
             builder: [
               { label: "Clearance", opts: ["Cleared for takeoff Runway 28 Left, runway heading", "Line up and wait Runway 28 Left"] },
@@ -1145,7 +1145,7 @@ export const MISSION_CATALOG = [
             evalSpec: {
               callsign: true,
               allowAbbrev: true,
-              keywords: [{ any: ["extend", "downwind", "wilco", "looking", "traffic in sight"], label: "Extend downwind / traffic status", critical: true }],
+              keywords: [{ any: ["extend downwind","extending downwind","extend right downwind"],label:"Extend downwind",critical:true }, {any:["looking","negative contact","traffic in sight"],label:"Traffic report",critical:true }],
             },
             builder: [
               { label: "Response", opts: ["Extend downwind, traffic in sight", "Extend downwind, looking for traffic", "Turning base now"] },
@@ -1210,7 +1210,7 @@ export const MISSION_CATALOG = [
               runwayCritical: true,
               keywords: isTnG
                 ? [{ any: ["touch and go", "touch n go", "cleared touch"], label: "Cleared touch and go", critical: true }]
-                : [{ any: ["cleared to land", "land"], label: "Cleared to land", critical: true }],
+                : [{ any: ["cleared to land"], label: "Cleared to land", critical: true }],
             },
             builder: [
               {
@@ -1398,7 +1398,7 @@ export const MISSION_CATALOG = [
               runwayCritical: true,
               keywords: isTnG
                 ? [{ any: ["touch and go", "touch n go", "cleared touch"], label: "Cleared touch and go", critical: true }]
-                : [{ any: ["cleared to land", "land"], label: "Cleared to land", critical: true }],
+                : [{ any: ["cleared to land"], label: "Cleared to land", critical: true }],
             },
             builder: [
               {
@@ -1614,7 +1614,7 @@ export const MISSION_CATALOG = [
               runwayCritical: true,
               keywords: isTnG
                 ? [{ any: ["touch and go", "touch n go", "cleared touch"], label: "Cleared touch and go", critical: true }]
-                : [{ any: ["cleared to land", "land"], label: "Cleared to land", critical: true }],
+                : [{ any: ["cleared to land"], label: "Cleared to land", critical: true }],
             },
             builder: [
               {
@@ -2049,7 +2049,7 @@ export const MISSION_CATALOG = [
               runwayCritical: true,
               ctafClosing: true,
               keywords: [
-                { any: ["8 miles", "southwest", "inbound"], label: "Position (8 miles southwest)", critical: true },
+                { any: ["8 miles southwest","8 southwest"], label: "Position (8 miles southwest)", critical: true },
                 { any: ["midfield", "overfly", "overflying", "crossing midfield"], label: "Crossing midfield", critical: true }, { any: ["right downwind", "teardrop"], label: "Joining right downwind (teardrop)" },
               ],
             },
@@ -2432,7 +2432,7 @@ export function generateRandomMission(scope = "any") {
               freqKey: "tower",
               prompt: `Read back cleared for takeoff Runway ${assignedRwy}!`,
               hint: `Cleared for takeoff Runway ${rwySpoken}, ${cs.abbrevSpoken}.`,
-              evalSpec: { callsign: true, allowAbbrev: true, runway: assignedRwy, runwayCritical: true, keywords: [{ any: ["cleared for takeoff", "takeoff"], label: "Cleared for takeoff", critical: true }] },
+              evalSpec: { callsign: true, allowAbbrev: true, runway: assignedRwy, runwayCritical: true, keywords: [{ any: ["cleared for takeoff", "cleared takeoff"], label: "Cleared for takeoff", critical: true }] },
               builder: [
                 { label: "Clearance", opts: [`Cleared for takeoff Runway ${rwySpoken}`, `Holding short Runway ${rwySpoken}`] },
                 { label: "Callsign", opts: [cs.abbrevSpoken, cs.fullSpoken] },
@@ -2627,7 +2627,7 @@ export function generateRandomMission(scope = "any") {
                 runwayCritical: true,
                 keywords: isTnG
                   ? [{ any: ["touch and go", "touch n go", "cleared touch"], label: "Cleared touch and go", critical: true }]
-                  : [{ any: ["cleared to land", "land"], label: "Cleared to land", critical: true }],
+                  : [{ any: ["cleared to land"], label: "Cleared to land", critical: true }],
               },
               builder: [
                 {

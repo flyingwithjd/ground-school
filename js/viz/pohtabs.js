@@ -1,8 +1,8 @@
 // The POH's nine sections (PHAK 9; GAMA Specification No. 1 layout): a closed book with tabs. Browse a tab to see what it
 // holds, or switch to Find it and tap the tab where you'd look. Static scene: redraws only on a tap or a resize.
-import { chips } from "./base.js?v=d0c36e62b5";
-import { pxScene, T, R, P, L, C, hit, wrapT, BODY, ACC, INK, GRAY, DIM, ACCF } from "./kit.js?v=d0c36e62b5";
-import { h } from "../core/util.js?v=d0c36e62b5";
+import { chips } from "./base.js?v=44a2475dad";
+import { pxScene, T, R, P, L, C, hit, wrapT, BODY, ACC, INK, GRAY, DIM, ACCF } from "./kit.js?v=44a2475dad";
+import { h } from "../core/util.js?v=44a2475dad";
 // a small schematic of what each section looks like inside, drawn in the box x,y,w,h
 function glyph(g, i, x, y, w, h) {
   const cx = x + w / 2, cy = y + h / 2, m = Math.min(w, h);

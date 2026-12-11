@@ -1,5 +1,6 @@
-import {welcome,library,bindTraining} from "./training.js?v=d0c36e62b5";
-import {createMapScene} from "./map-scene.js?v=d0c36e62b5";
+import {localClips} from "./voice.js?v=44a2475dad";
+import {welcome,library,bindTraining} from "./training.js?v=44a2475dad";
+import {createMapScene} from "./map-scene.js?v=44a2475dad";
 // Squawk School Radio Trainer — v3 Full-Screen Glass Cockpit Controller.
 // Hub: Callsign setup, natural multi-voice selector, Random Flight Generator, smooth in-place filtering,
 //      and research-backed Real-World Slang Decoder.
@@ -7,16 +8,16 @@ import {createMapScene} from "./map-scene.js?v=d0c36e62b5";
 //      moving map (with magenta Direct-To line + Class D ring), floating ATC subtitle, and an ALWAYS-VISIBLE
 //      bottom thumb dock (Hold-to-Talk PTT, compact Tap-to-Build drawer, Type bar, Retry Call & Continue).
 
-import { whenUnlocked } from "../../js/gate.js?v=d0c36e62b5";
-import { esc } from "../../js/core/util.js?v=d0c36e62b5";
-import { AIRPORTS, randomWeather } from "../data/airports.js?v=d0c36e62b5";
-import { journey,secondLeg,MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=d0c36e62b5";
-import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail } from "./callsign.js?v=d0c36e62b5";
-import { createRadioAudio } from "./audio.js?v=d0c36e62b5";
-import { interpretAirport,evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=d0c36e62b5";
-import { createAirportScene } from "./scene3d.js?v=d0c36e62b5";
-import { createAirportDiagram } from "./diagram.js?v=d0c36e62b5";
-import { termify, initTermPopovers } from "./terms.js?v=d0c36e62b5";
+import { whenUnlocked } from "../../js/gate.js?v=44a2475dad";
+import { esc } from "../../js/core/util.js?v=44a2475dad";
+import { AIRPORTS, randomWeather } from "../data/airports.js?v=44a2475dad";
+import { journey,secondLeg,MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=44a2475dad";
+import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail } from "./callsign.js?v=44a2475dad";
+import { createRadioAudio } from "./audio.js?v=44a2475dad";
+import { interpretAirport,evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=44a2475dad";
+import { createAirportScene } from "./scene3d.js?v=44a2475dad";
+import { createAirportDiagram } from "./diagram.js?v=44a2475dad";
+import { termify, initTermPopovers } from "./terms.js?v=44a2475dad";
 
 const STORE_KEY = "sqs.radio.v1";
 
@@ -33,7 +34,7 @@ const SLANG_REFERENCE = [
   },
   {
     hear: `"Ready for departure" (NOT "ready for takeoff")`,
-    mean: `FAA JO 7110.65 §4-3-1 reserves the word "takeoff" strictly for takeoff clearances and cancellations so nobody mishears it.`,
+    mean: `Practice saying “ready for departure” to distinguish the request from a takeoff clearance.`,
     reply: `Good call: "Holding short Runway 28 Right at Mike, ready for departure."`,
   },
   {
@@ -82,6 +83,7 @@ function loadStore() {
         voice: parsed.voice || "auto",
         mode: parsed.mode || (parsed.realism==="real"?"practice":"learn"),
         drills:parsed.drills || {}, resume:parsed.resume, rate:parsed.rate || 1, tap:!!parsed.tap,
+        lighting:parsed.lighting || "dusk",haze:!!parsed.haze,radioVolume:parsed.radioVolume??1,trafficVolume:parsed.trafficVolume??1,
         light:!!parsed.light,clean:!!parsed.clean,left:!!parsed.left,weak:parsed.weak || [],
         missions: migrateMissions(parsed.missions || {}),
       };
@@ -94,7 +96,7 @@ function loadStore() {
     inputMode: "ptt",
     filter: "all",
     voice: "auto",
-    missions: {}, mode:"learn", drills:{}, rate:1, weak:[],
+    missions: {}, lighting:"dusk",radioVolume:1,trafficVolume:1,mode:"learn", drills:{}, rate:1, weak:[],
   };
 }
 
@@ -130,6 +132,8 @@ const muteBtn = document.getElementById("rd-mute-btn");
 const brandLink = document.getElementById("rd-brand-link");
 const toastEl = document.getElementById("toast");
 
+const clips=localClips();
+window.addEventListener("pagehide",()=>clips.clear());
 const audio = createRadioAudio();
 const recognizer = createSpeechRecognizer();
 const store = loadStore();
@@ -168,6 +172,7 @@ brandLink.addEventListener("click", (e) => {
 });
 
 function clearActive() {
+  clips.stop();
   document.body.classList.remove("in-sim");
   audio.stop();
   recognizer.stop();
@@ -180,13 +185,12 @@ function clearActive() {
 // ==================== HUB VIEW ====================
 function renderHub() {
   clearActive();
+  clips.clear();
   hubBtn.hidden = true;
   document.title = "Radio Trainer · Squawk School";
   window.scrollTo({ top: 0, behavior: "instant" });
 
-  const completedCount = MISSION_CATALOG.filter((m) => store.missions[m.id]?.done).length;
-  const twrCount = MISSION_CATALOG.filter((m) => m.kind === "towered").length;
-  const ntCount = MISSION_CATALOG.filter((m) => m.kind === "nontowered").length;
+
 
   const voiceNote = !audio.speechSupported()
     ? "This browser can't speak ATC voices. Every transmission is shown as text instead."
@@ -461,6 +465,7 @@ function skillReport(attempts) {
 }
 
 function startMission(meta, resume=null, single=null, carry=null) {
+  if(!carry) clips.clear();
   if (resume?.arrival) meta=secondLeg;
   let unable=resume?.unable || single?.startsWith("normal-") || false;
   clearActive();
@@ -506,8 +511,8 @@ function startMission(meta, resume=null, single=null, carry=null) {
   document.body.classList.add("in-sim");
   document.title = `${meta.title} · Radio · Squawk School`;
 
-  const CAM_ORDER = ["chase", "cockpit", "overhead"];
-  const CAM_LABELS = { chase: "Chase", cockpit: "Cockpit", overhead: "Overhead" };
+  const CAM_ORDER = ["chase","cockpit","overhead","orbit",...(airport.towerPos?["tower"]:[])];
+  const CAM_LABELS = { chase: "Chase", cockpit: "Cockpit", overhead: "Overhead",orbit:"Orbit",tower:"Tower" };
 
   const state = {
     stepIdx: 0,
@@ -550,6 +555,7 @@ function startMission(meta, resume=null, single=null, carry=null) {
   if (resume) {
     for(const key of ["nodeId","activeFreq","abbrevAllowed","attempts","incursions","radioLog","kb","intents","tngCount","lastAtc"]) state[key]=resume[key];
     state.tipsCollected=new Set(resume.tips);
+    for (const a of state.attempts) delete a.clip;
   }
   if (single) state.abbrevAllowed=!!previousMessage?.setsAbbrev;
   const freqEntries = Object.entries(airport.freqs);
@@ -634,7 +640,7 @@ function startMission(meta, resume=null, single=null, carry=null) {
 
   let scene3d;
   if (!store.light) {
-    try { scene3d=createAirportScene(canvasHost,airport,weather); }
+    try { scene3d=createAirportScene(canvasHost,airport,{...weather,lighting:store.lighting,haze:store.haze,lowWing:["Archer","Warrior","Cherokee"].includes(callsign.type)}); }
     catch (e) { showToast("3D unavailable. Switched to the airport map."); }
   }
   if (!scene3d) {
@@ -769,6 +775,7 @@ function startMission(meta, resume=null, single=null, carry=null) {
     scene3d.clearSpeakerFocus();
     scene3d.setCamMode(state.camMode);
     camBtn.textContent = CAM_LABELS[state.camMode];
+    if(state.camMode==="orbit") showToast("Drag the scene to look around.");
   });
 
   // Modals: Full GPS Diagram, Kneeboard, Radio Log
@@ -904,7 +911,8 @@ function startMission(meta, resume=null, single=null, carry=null) {
     return audio.speak({
       text: msg.tts || msg.text,
       role: msg.voiceRole || msg.role || "ground",
-      realism: store.realism, speed:slow?.75:store.rate, clean:store.clean,
+      realism: store.realism, speed:slow ? .75 : store.rate, clean:store.clean,
+      volume:/traffic|ambient/.test(msg.voiceRole||msg.role)?store.trafficVolume:store.radioVolume,
       onStart: () => { ledEl.className = "rd-com-led rx"; },
       onNoVoice: () => {
         if (!state.voiceFail) {
@@ -1121,7 +1129,7 @@ function startMission(meta, resume=null, single=null, carry=null) {
     }
     state.editHeard = false;
     addLog(callsign.displayFull+" (YOU)", rawText, "pilot");
-    state.attempts.push({ arrival:!!meta.arrival,step:step.id, text:rawText, example:step.hint, original:editing ? previous.original : rawText,
+    state.attempts.push({ clip:editing?previous.clip:voice?state.clip:null,arrival:!!meta.arrival,step:step.id, text:rawText, example:step.hint, original:editing ? previous.original : rawText,
       score:res.score, passed:res.passed, checks:res.checklist, notes:res.polishTips, critical:res.needsReadback });
 
     if (res.needsReadback) {
@@ -1299,6 +1307,12 @@ function startMission(meta, resume=null, single=null, carry=null) {
   }
 
   function renderDock() {
+    if(state.pttLive) {
+      state.pttFinish=null;
+      state.pttLive=false;
+      clips.stop();
+      recognizer.stop();
+    }
     const step = currentStep();
     if (!step) return;
 
@@ -1567,7 +1581,7 @@ function startMission(meta, resume=null, single=null, carry=null) {
 
     const pttBtn = dockEl.querySelector("#fs-ptt-btn");
     if (pttBtn && recognizer.supported && !recognizer.denied) {
-      const beginPtt = (e) => {
+      const beginPtt = async (e) => {
         e.preventDefault();
         if (state.pttLive) return;
         audio.unlock();
@@ -1577,6 +1591,8 @@ function startMission(meta, resume=null, single=null, carry=null) {
           saveStore(store);
         }
         state.alternatives = [];
+        state.clip=null;
+
         state.pttLive = true;
         state.pttReleased = false;
         state.voiceDraft = "";
@@ -1586,6 +1602,7 @@ function startMission(meta, resume=null, single=null, carry=null) {
         state.pttFinish = (text) => {
           if (gotEnd || currentStep() !== step || !dockEl.isConnected) return;
           gotEnd = true;
+          state.clip=clips.stop() || state.clip;
           const t = (text || state.voiceDraft || "").trim();
           if (t) handlePilotTransmission(t,true);
           else { showToast("Didn't catch that. Hold the button, talk, then let go."); renderDock(); }
@@ -1593,6 +1610,11 @@ function startMission(meta, resume=null, single=null, carry=null) {
         ledEl.className = "rd-com-led tx";
         audio.playKeyDown();
         pttBtn.classList.add("live");
+        if(store.record) {
+          pttBtn.querySelector("span:last-child").textContent="Starting mic…";
+          await clips.begin(pttBtn,()=>showToast("Local replay unavailable. Voice grading remains on."));
+          if(!state.pttLive || !pttBtn.isConnected || gotEnd) return;
+        }
         pttBtn.querySelector("span:last-child").textContent = store.tap?"Tap to finish":"Listening… Release";
         recognizer.start({
           onEnd: (best, alternatives) => {
@@ -1613,6 +1635,7 @@ function startMission(meta, resume=null, single=null, carry=null) {
             if (d) d.textContent = txt ? `"${txt}"` : "Listening...";
           },
           onError: (err) => {
+            clips.stop();
             state.pttLive = false;
             state.pttFinish = null;
             ledEl.className = "rd-com-led";
@@ -1631,6 +1654,13 @@ function startMission(meta, resume=null, single=null, carry=null) {
         if (!state.pttLive) return;
         state.pttLive = false;
         state.pttReleased = true;
+        state.clip=clips.stop();
+        if(store.record && !recognizer.isListening()) {
+          ledEl.className="rd-com-led";
+          showToast("Wait for the listening indicator before speaking.");
+          renderDock();
+          return;
+        }
         pttBtn.querySelector("span:last-child").textContent="Processing…";
         pttBtn.disabled=true;
         ledEl.className = "rd-com-led";
@@ -1681,10 +1711,17 @@ function startMission(meta, resume=null, single=null, carry=null) {
       }
     }
   };
+  const cancelMic=()=>{
+    if(!state.pttLive)return;
+    renderDock();
+    showToast("Microphone paused. Try that call again.");
+  };
+  window.addEventListener("blur",cancelMic);
   document.addEventListener("keydown", onKeyDown);
   document.addEventListener("keyup", onKeyUp);
 
   activeCleanup = () => {
+    window.removeEventListener("blur",cancelMic);
     clearInterval(syncInterval);
     clearTimeout(speakerReturnTimer);
     document.removeEventListener("keydown", onKeyDown);
@@ -1766,7 +1803,8 @@ function startMission(meta, resume=null, single=null, carry=null) {
         </section>
         <section class="rd-review"><h2>Call review</h2><p class="dim">${first.filter(a=>a.passed).length} of ${first.length} calls accepted on your first try.</p>
           ${state.attempts.map((a,i)=>`<details class="rd-prefs"><summary>Call ${i+1} · ${a.score}% · ${esc(a.checks.find(c=>!c.ok)?.label || (a.passed?"Accepted":"Review"))}</summary>
-          <p>${esc(a.text)}</p>${a.original!==a.text?`<p class="dim">Original transcript · ${esc(a.original)}</p>`:""}
+          <p>${esc(a.text)}</p>
+          ${a.clip?`<audio controls hidden preload="none" data-clip="${a.clip}"></audio>`:""}${a.original!==a.text?`<p class="dim">Original transcript · ${esc(a.original)}</p>`:""}
           <p class="label">Example</p><p>${esc(a.example)}</p>
           <div class="rd-checks">${a.checks.map(c=>`<span class="rd-chk ${c.ok?"ok":"miss"}">${c.ok?"✓":"×"} ${esc(c.label)}</span>`).join("")}</div>
           ${!meta.isRandom?`<button class="btn" data-repeat="${i}">Practice this call</button>`:""}</details>`).join("")}
@@ -1782,6 +1820,7 @@ function startMission(meta, resume=null, single=null, carry=null) {
       </div>
     `;
 
+    main.querySelectorAll("[data-clip]").forEach(player=>clips.attach(player,+player.dataset.clip));
     main.querySelectorAll("[data-repeat]").forEach(btn=>btn.onclick=()=>{
       const a=state.attempts[+btn.dataset.repeat];
       startMission(meta===secondLeg && !a.arrival?journey:meta,null,a.step);

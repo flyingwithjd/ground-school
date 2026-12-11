@@ -3,7 +3,7 @@
 // real-world slang ("nineteen one", "point niner", "wilco"), mandatory readbacks (AIM 4-4-7),
 // and returns a full item-by-item checklist for crisp retryable feedback.
 
-import { PHONETIC } from "./callsign.js?v=d0c36e62b5";
+import { PHONETIC } from "./callsign.js?v=44a2475dad";
 
 const WORD_TO_DIGIT = {
   zero: "0", oh: "0", o: "0",
@@ -66,6 +66,7 @@ Object.assign(PHONETIC_TO_CHAR, {
 // and allow a small edit distance against an aviation vocabulary. Left/right and leg names are never
 // swapped for each other, so a genuinely wrong leg or side still fails.
 const MISHEARD = [
+  [/\bx\s+ray\b/g,"xray"],
   [/\b(?:squawk|squat|squak|skwak|squock)\s*(?:field|filled|feeld)\b/g, "squawk field"],
   [/\bfox trot\b/g,"foxtrot"],
   [/\b(?:28|two eight|twenty eight)\s*(?:left|right|l|r) correction (?:runway )?((?:28|two eight|twenty eight)\s*(?:left|right|l|r))\b/g,"$1"],
@@ -214,6 +215,7 @@ export function normalizeAviationText(raw) {
     .replace(/\b(\d)\s+thousand\b/g, (_, t) => String(+t * 1000))
     .replace(/\b(\d{2})\s+hundred\b/g, (_, n) => String(+n * 100))
     .replace(/\b(\d)\s+hundred\b/g, (_, n) => String(+n * 100))
+    .replace(/((?:\d\s*){2,}\d)\s+(?=\d+ miles\b)/g, "$1 | ")
     .replace(/(\d)\s+(?=\d)/g, "$1")
     .replace(/(\d)\s*\.\s*(\d)/g, "$1.$2")
     .replace(/\.\s+(\d)/g, ".$1");
@@ -244,6 +246,7 @@ function matchesCallsign(norm, callsign, allowAbbrev = true) {
     if (!/^n?\d+[a-z]{0,2}$/.test(parts[i])) continue;
     let id = parts[i].replace(/^n/,"");
     while (i+1<parts.length && !["for","to","too"].includes(norm.words[i+1])) {
+      if (norm.words[i+2]==="miles") break;
       const next = parts[i+1];
       if (/^\d+[a-z]{0,2}$/.test(next) && !/[a-z]$/.test(id) ||
           /^[a-z]$/.test(next) && !/[a-z]{2}$/.test(id) && norm.words[i+1]!=="a" ||
@@ -459,9 +462,10 @@ export function evaluateTransmission(rawText, spec, ctx) {
   if (spec.atis) {
     const letter = weather.atisCode.toLowerCase();
     const word = weather.atisWord.toLowerCase();
-    const hasLetter =
-      norm.text.includes(word) ||
-      new RegExp(`\\b(information|info|atis|with|have)\\s+${letter}\\b`).test(norm.text);
+    // ATIS must be connected to a weather cue. A tail ending in Mike
+    // or a taxi clearance via Bravo is not evidence of receiving ATIS.
+    const reports=[...norm.text.matchAll(/\b(?:information|info|atis|with|have)\s+(?:the )?(?:information |info |atis )?([a-z]+)\b/g)];
+    const hasLetter=reports.some(m=>m[1]===word || m[1]===letter);
     checkItem(hasLetter, `ATIS Information ${weather.atisWord}`, true);
     if (!hasLetter && /\bwith the numbers\b|\bgot the numbers\b/.test(norm.text)) {
       polishTips.push(
@@ -492,14 +496,27 @@ export function evaluateTransmission(rawText, spec, ctx) {
 
   // 4c. Taxiway(s)
   if (spec.taxiways && spec.taxiways.length) {
-    if (spec.taxiways.length>1) {
-      const route = norm.text.split(/\bvia\b/).pop().split(/\b(?:hold|holding|cross|skyhawk|cessna|november)\b/)[0];
-      const spoken = route.split(" ").map(w => PHONETIC_TO_CHAR[w] || (/^[a-z]$/.test(w) ? w : "")).join("");
-      checkItem(spoken.startsWith(spec.taxiways.join("").toLowerCase()), "Taxi route in order ("+spec.taxiways.join(" → ")+")",true);
-    }
-    for (const tw of spec.taxiways) {
-      const ok = matchesTaxiway(norm, tw);
-      checkItem(ok, `Taxiway ${PHONETIC[tw.toUpperCase()] || tw}`, Boolean(spec.taxiCritical));
+    const via = norm.text.match(/\bvia\s+(.+)/);
+    if (via && spec.taxiCritical) {
+      const route=[];
+      for (const token of via[1].split(" ")) {
+        if (["taxiway","taxiways","and","then"].includes(token)) continue;
+        if (token==="november" && route.length>=spec.taxiways.length) break;
+        const code=PHONETIC_TO_CHAR[token] || (/^[a-z]$/.test(token)?token:null);
+        if (!code) break;
+        route.push(code);
+      }
+      checkItem(route.join("")===spec.taxiways.join("").toLowerCase(),"Taxi via "+spec.taxiways.join(" → "),true);
+    } else {
+      if(spec.taxiways.length>1) {
+        const words=spec.taxiways.map(t=>PHONETIC[t].toLowerCase());
+        checkItem(norm.text.includes(words.join(" ")),"Taxi route in order ("+spec.taxiways.join(" → ")+")",true);
+      }
+      for (const tw of spec.taxiways) {
+        const beforeId=norm.text.split(/\b(?:skyhawk|cessna|archer|cherokee|warrior|november)\b/)[0];
+        const route=spec.taxiCritical && beforeId.trim()?beforeId:norm.text;
+        checkItem(matchesTaxiway({text:route},tw),"Taxiway "+(PHONETIC[tw] || tw),Boolean(spec.taxiCritical));
+      }
     }
   }
 
@@ -519,10 +536,22 @@ export function evaluateTransmission(rawText, spec, ctx) {
     checkItem(hasCross && hasRwy, `Cross Runway ${spec.crossRunway}`, true);
   }
 
+  if (spec.crossAt) {
+    const spot=PHONETIC[spec.crossAt].toLowerCase();
+    checkItem(hasPhrase("at "+spot) || hasPhrase("at "+spec.crossAt),"Cross at "+PHONETIC[spec.crossAt],true);
+  }
+  if (spec.destination) {
+    const continuation=normalizeAviationText(norm.text.replace(/\bto (?=(?:runway )?(?:\d|two eight))/g,"to runway ")).digitText.split(/\b(?:cross|crossing)\b/).at(-1).replace(/^\s*(?:runway )?\d+\s*(?:left|right|l|r)?/,"");
+    checkItem(matchesRunway({digitText:continuation,text:continuation},spec.destination),"Continue to "+spec.destination,true);
+  }
+  if ((spec.holdShort || spec.crossRunway || spec.taxiCritical || spec.runwayCritical) &&
+      /\b(?:do not|dont|not cleared|cancel|unable|negative clearance)\b/.test(norm.text)) {
+    checkItem(false,"Clarify conflicting instructions",true);
+  }
   // 4f. Frequency readback
   if (spec.freq) {
     const fr = matchesFreq(norm, spec.freq);
-    checkItem(fr.ok, `Frequency ${spec.freq}`, Boolean(spec.freqCritical));
+    checkItem(fr.ok, `Frequency ${spec.freq}`, true);
     if (fr.ok && fr.usedSlang) {
       positiveNotes.push(`Nice real-world shorthand — ATC knows "${spec.freq}" from that call.`);
     }
@@ -545,7 +574,7 @@ export function evaluateTransmission(rawText, spec, ctx) {
     }
   }
 
-  // Common real-world pilot habit coaching (AIM 4-1-9, 4-2-4, JO 7110.65 §4-3-1)
+  // Phraseology coaching
   if (/\bready for takeoff\b/.test(norm.text)) {
     polishTips.push(
       `Practice saying “ready for departure” to distinguish your request from a takeoff clearance.`
