@@ -1238,3 +1238,13 @@ body.in-sim .rd-top {
   .rd-axis{gap:4px 8px}
   .rd-axis output{font-size:13px}
 }
+#fs-reset{min-width:36px;font-size:17px}
+#fs-reset span{font-size:11px}
+@media(max-width:430px){
+  .fs-top .fs-pillrow{gap:3px}
+  .fs-top .fs-iconbtn{padding-inline:6px;letter-spacing:.02em}
+}
+@media(max-width:360px){
+  .fs-top .fs-iconbtn{padding-inline:4px;font-size:11px}
+  #fs-step-pill{border:none;background:transparent}
+}

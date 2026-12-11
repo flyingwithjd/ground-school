@@ -1,10 +1,10 @@
-import {runwayPlan} from "../data/runways.js?v=b1db6f04e2";
-import { lessons } from "../data/decisions.js?v=b1db6f04e2";
-import { questions,startDrill,identificationRound,phoneticRound } from "./drills.js?v=b1db6f04e2";
-import { esc } from "../../js/core/util.js?v=b1db6f04e2";
-import { createAirportDiagram } from "./diagram.js?v=b1db6f04e2";
-import { createAirport } from "../data/airports.js?v=b1db6f04e2";
-import { MISSION_CATALOG } from "../data/missions.js?v=b1db6f04e2";
+import {runwayPlan} from "../data/runways.js?v=036b3809db";
+import { lessons } from "../data/decisions.js?v=036b3809db";
+import { questions,startDrill,identificationRound,phoneticRound } from "./drills.js?v=036b3809db";
+import { esc } from "../../js/core/util.js?v=036b3809db";
+import { createAirportDiagram } from "./diagram.js?v=036b3809db";
+import { createAirport } from "../data/airports.js?v=036b3809db";
+import { MISSION_CATALOG } from "../data/missions.js?v=036b3809db";
 
 const ordered = [...MISSION_CATALOG].sort((a,b)=>a.order-b.order);
 const find = id=>ordered.find(m=>m.id===id);

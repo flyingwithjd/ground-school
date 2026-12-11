@@ -1,4 +1,4 @@
-import {airspaceMissions,normalPattern,enroute} from "./airspace.js?v=b1db6f04e2";
+import {airspaceMissions,normalPattern,enroute} from "./airspace.js?v=036b3809db";
 // 9 Generic Aviation Radio Missions + Dynamic Random Flight Generator.
 // - 5 Towered Class C missions at KSQR (Squawk Regional, Squawk Regional ID)
 // - 4 Non-Towered CTAF missions at KSQF (Squawk Field Airport, Squawk Field ID — Right Traffic Rwy 30!)
@@ -10,7 +10,7 @@ import {
   speakRunway,
   speakFreq,
   speakAltimeter,
-} from "../js/callsign.js?v=b1db6f04e2";
+} from "../js/callsign.js?v=036b3809db";
 
 function wrongAtisWord(currentWord) {
   const pool = ["Alfa", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Kilo", "Mike", "Romeo", "Tango"];

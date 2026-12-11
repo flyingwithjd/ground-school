@@ -44,6 +44,28 @@ try {
  assert.match(await p.innerText(".fs-hint"),/Runway three zero/i);
  await say("squawkfield traffic Skyhawk 1 foxtrot whiskey taking Runway 30 for departure to the north squawk field");
  assert.match(await p.innerText(".fs-fb"),/Excellent/);
+ await p.goto("http://127.0.0.1:8765/radio/?flight=sqf-inbound");
+ await say("squawkfield traffic Skyhawk 831 Fox Trot whiskey 10 miles north east at 4500 inbound for right downwind Runway 30 squat traffic");
+ assert.match(await p.innerText(".fs-fb"),/✓ Position/);
+ await p.click("#fs-edit-heard");
+ const transcript=await p.inputValue("#fs-type-in");
+ await p.fill("#fs-type-in",transcript.replace("squat traffic","Squawk Field"));
+ await p.click("#fs-type-form button");
+ assert.match(await p.innerText(".fs-fb"),/Excellent/);
+ assert.equal(await p.evaluate(()=>window.__rd.state.attempts.length),1);
+ await p.click("#fs-continue-btn");
+ await p.click("#fs-reset");
+ await p.click("#cancel-reset");
+ assert.equal(await p.evaluate(()=>window.__rd.state.stepIdx),1);
+ await p.click("#fs-reset");
+ await p.click("#confirm-reset");
+ assert.deepEqual(await p.evaluate(()=>[window.__rd.state.stepIdx,window.__rd.state.attempts.length]),[0,0]);
+ await p.addInitScript(()=>{speechSynthesis.speak=u=>{u.onstart?.();if(u.text.trim()) window.lastVoice=u}});
+ await p.goto("http://127.0.0.1:8765/radio/?flight=sqf-busy-saturday");
+ await p.click("#fs-listen-next");
+ assert.equal(await p.evaluate(()=>window.__rd.step.id),"listen-busy-1");
+ await p.evaluate(()=>window.lastVoice.onend());
+ await p.waitForFunction(()=>window.__rd.step.id==="ctaf-sequence");
  assert.deepEqual(errors,[]);
  console.log("Voice paths passed");
 } finally {await b.close()}

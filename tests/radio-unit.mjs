@@ -380,6 +380,25 @@ test("real voice transcript, registration boundaries and independent CTAF booken
   assert.equal(grade(call.replace("30","12")).passed,false);
   assert.equal(grade(call.replace("right base","left base right base")).passed,false);
 });
+test("position reports match only the reported distance and compass sector",()=>{
+  const callsign=buildCallsign("N831FW","Skyhawk");
+  const airport=AIRPORTS.KSQF;
+  const spec=MISSION_CATALOG.find(m=>m.id==="sqf-inbound").build(callsign,{},"guided").steps.find(s=>s.evalSpec?.altitude).evalSpec;
+  const raw="squawkfield traffic Skyhawk 831 Fox Trot whiskey 10 miles north east at 4500 inbound for right downwind Runway 30 squat traffic";
+  const grade=(pos,custom=spec)=>evaluateTransmission(raw.replace("10 miles north east",pos),custom,{voice:true,airport,callsign});
+  for (const pos of ["10 miles north east","10 miles northeast","ten nautical miles north-east","10NM NE","10 mi. N.E.","10 mile to the northeast","one zero miles north east","ten miles due northeast","10 northeast","10 miles N E"]) {
+    const result=grade(pos);
+    assert.ok(result.passed,pos+" "+result.summary);
+    assert.deepEqual(result.missingStandard,["Closing (Squawk Field)"]);
+  }
+  const dirs=["north","northeast","east","southeast","south","southwest","west","northwest"];
+  for (const sector of dirs) {
+    const custom={...spec,keywords:[{any:["10 miles "+sector],label:"Position",critical:true}]};
+    for(const dir of dirs) assert.equal(grade("ten miles "+dir.replace(/^(north|south)(east|west)$/,"$1 $2"),custom).passed,sector===dir);
+  }
+  for(const pos of ["12 miles northeast","10 miles northwest","110 miles northeast","10 miles north","10 miles","10 miles northeast 8 miles southwest"]) assert.ok(!grade(pos).passed,pos);
+});
+
 test("departure prepositions do not change runway numbers",()=>{
   const callsign=buildCallsign("N831FW","Skyhawk");
   const spec=MISSION_CATALOG.find(m=>m.id==="sqf-dep").build(callsign,{},"guided").steps.find(s=>s.id==="ctaf-depart").evalSpec;

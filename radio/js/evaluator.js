@@ -3,7 +3,7 @@
 // real-world slang ("nineteen one", "point niner", "wilco"), mandatory readbacks (AIM 4-4-7),
 // and returns a full item-by-item checklist for crisp retryable feedback.
 
-import { PHONETIC, speakRunway } from "./callsign.js?v=b1db6f04e2";
+import { PHONETIC, speakRunway } from "./callsign.js?v=036b3809db";
 
 const WORD_TO_DIGIT = {
   zero: "0", oh: "0", o: "0",
@@ -139,6 +139,17 @@ function fuzzToken(w) {
   return best && bestD <= tol ? best : w;
 }
 
+// Match a reported position independently of the expected sector. Converting
+// before keyword matching also prevents "north east" passing as just "north".
+const compass = {n:"north",ne:"northeast",e:"east",se:"southeast",s:"south",sw:"southwest",w:"west",nw:"northwest"};
+function normalizePosition(text) {
+  return text.replace(/\b(north|south)[\s‐‑–-]+(east|west)\b/gi, "$1$2")
+    .replace(/\b(north|south|northwest|northeast|southeast|southwest|west|east)[\s‐‑–-]+bound\b/gi,"$1bound")
+    .replace(/(\d)(?=nm\b|mi(?:les?)?\b)/gi,"$1 ")
+    .replace(/\b(?:nautical[\s-]+miles?|n\s*\.?\s*m\.?|mi\.?|miles?|myles)\b[\s,.-]+(?:(?:out |off )?(?:to the |to |due |directly )?)([ns]\s*\.?\s*[ew]|[nsew]|(?:north|south)?(?:east|west)|north|south)\b/gi,
+      (_,dir)=>"miles "+(compass[dir.toLowerCase().replace(/[.\s]/g,"")] || dir.toLowerCase()));
+}
+
 export function repairTranscript(text) {
   let s = String(text || "").toLowerCase().replace(/[.,!?;:"()]/g, " ").replace(/-/g, " ").replace(/\s+/g, " ").trim();
   for (const [re, to] of MISHEARD) s = s.replace(re, to);
@@ -167,7 +178,7 @@ export function normalizeAviationText(raw) {
   s = s.replace(/(\d)\.(?=\d)/g, "$1 point ");
   s = s.replace(/[.,!?;:"'()]/g, " ");
   s = s.replace(/-/g, " ");
-  s = repairTranscript(s);
+  s = repairTranscript(normalizePosition(s));
 
   s = s
     .replace(/\bnine\s*er\b/g, "niner")
@@ -336,6 +347,7 @@ function matchesTaxiway(norm, twy) {
  * Returns { passed, perfect, needsReadback, checklist, missingCritical, missingStandard, polishTips, summary, score }.
  */
 export function interpretAirport(text,spec,ctx) {
+  text = normalizePosition(text);
   if (!ctx.voice || ctx.airport?.id!=="KSQF" || !spec.ctafClosing) return text;
   // Only the airport positions of a CTAF voice call. Preserve ambiguous names
   // everywhere else, including typed calls and references to other traffic.
@@ -402,6 +414,17 @@ export function evaluateTransmission(rawText, spec, ctx) {
       return;
     }
     const side = (kw.label.match(/^(?:midfield |entering )?(left|right) (base|downwind|crosswind|closed)/i) || []).slice(1).map((x) => x.toLowerCase());
+    const position=kw.any.find(p=>/^\d+ miles (?:north|south|east|west)/i.test(p));
+    if (position) {
+      const [distance,,bearing]=position.toLowerCase().split(" ");
+      const reports=[...norm.digitText.matchAll(/\b(\d+) (?:miles )?((?:north|south)?(?:east|west)|north|south)\b/g)];
+      const ok=reports.length>0 && reports.every(m=>m[1]===distance && m[2]===bearing);
+      checkItem(ok,kw.label,Boolean(kw.critical));
+      if (!ok) polishTips.push(reports.length
+        ? "Check the position. I heard "+reports.map(m=>m[1]+" miles "+m[2]).join(" and ")+"."
+        : "Give your distance and direction from the airport together.");
+      return;
+    }
     let phrases = kw.any;
     if (side.length) {
       // A pattern leg with a side: the side word is required ("right base", not just "base").
@@ -595,7 +618,9 @@ export function evaluateTransmission(rawText, spec, ctx) {
     const hasClosing = endsWithApt;
     const ctafFreq = airport.freqs?.ctaf?.freq || "122.8";
     checkItem(hasClosing, `Closing (${airport.shortName})`, false);
-    if (!hasClosing) {
+    if (!hasClosing && ctx.voice && /\b(?:squat|squawk|scott|rock) traffic$/.test(norm.text)) {
+      polishTips.push("I couldn’t confirm the closing airport name. If you said "+airport.shortName+", edit the transcript to correct it.");
+    } else if (!hasClosing) {
       polishTips.push(
         `AIM 4-1-9: End CTAF calls with "${airport.shortName}" too — nearby airports often share ${ctafFreq} MHz.`
       );

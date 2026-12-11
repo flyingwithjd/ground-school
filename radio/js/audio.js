@@ -35,6 +35,7 @@ export function createRadioAudio() {
   let muted = false;
   let transmitting = false;
   let activeTimer = null;
+  let cancelSpeech = null;
   let rankedVoices = [];
   let preferredVoiceName = "auto";
   let onVoicesReadyCbs = [];
@@ -227,6 +228,8 @@ export function createRadioAudio() {
   let speechSeq = 0;
   function stop() {
     speechSeq++;
+    cancelSpeech?.();
+    cancelSpeech=null;
     if (activeTimer) { clearTimeout(activeTimer); activeTimer = null; }
     stopStaticBed();
     transmitting = false;
@@ -277,6 +280,7 @@ export function createRadioAudio() {
       const finish = (spoken = true) => {
         if (done) return;
         done = true;
+        cancelSpeech=null;
         if (mySeq === speechSeq) transmitting = false;
         if (activeTimer) { clearTimeout(activeTimer); activeTimer = null; }
         try { stopStaticBed(); playSquelchTail(0.12); } catch (e) {}
@@ -284,6 +288,8 @@ export function createRadioAudio() {
         resolve({ spoken });
       };
 
+      // Resolve waiters even when the browser never fires onend after cancel().
+      cancelSpeech=()=>{done=true;resolve({spoken:false,cancelled:true})};
       if (muted || !("speechSynthesis" in window)) {
         const ms = Math.max(900, Math.min(4200, (text || "").length * 26));
         activeTimer = setTimeout(() => finish(false), ms);
@@ -320,7 +326,8 @@ export function createRadioAudio() {
           u.onend = () => sayChunk(i + 1, useVoice);
           u.onerror = (ev) => {
             const err = ev && ev.error;
-            if (err === "interrupted" || err === "canceled") return;
+            if (done || mySeq!==speechSeq) return;
+            if (err === "interrupted" || err === "canceled") return finish(false);
             // A chosen voice that isn't installed fails instantly on some Android phones: retry with the default voice.
             if (!started && useVoice && v && !retriedDefault) { retriedDefault = true; sayChunk(i, false); return; }
             if (!started && onNoVoice) { lastSpeechOk = false; onNoVoice(err || "error"); }
