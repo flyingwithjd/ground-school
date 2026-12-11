@@ -40,6 +40,9 @@ try {
      }
      try {await p.waitForFunction(id=>document.querySelector(".rd-debrief") || window.__rd.step?.id!==id,st.id)}
      catch(e){console.error(flight,st.id,await p.innerText("#fs-dock"));throw e}
+     if (flight==="municipal-arrival" && st.id==="initial") {
+       assert.equal(await p.evaluate(()=>window.__rd.state.radioLog.filter(x=>x.text==="Aircraft calling Municipal Tower, standby.").length),1);
+     }
    }
    assert.ok(await p.locator(".rd-debrief").count());
    if(branch==="unable") assert.ok(seen.includes("normal-base")&&!seen.includes("fly-short-app"));

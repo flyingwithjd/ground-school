@@ -1,9 +1,36 @@
-import { lessons } from "../data/decisions.js?v=44a2475dad";
-import { esc } from "../../js/core/util.js?v=44a2475dad";
+import { buildCallsign, spellString } from "./callsign.js?v=0e68c98132";
+import { lessons } from "../data/decisions.js?v=0e68c98132";
+import { esc } from "../../js/core/util.js?v=0e68c98132";
 
 export const questions = lessons.flatMap(([topic,section,items],group)=>items.map(([text,prompt,answer,other,why],i)=>({
   topic,section,text,prompt,answer,other,why,group,id:group+"-"+i
 })));
+
+export function identificationRound(store) {
+  const own = buildCallsign(store.tail, store.type);
+  return [0,1,2,0,3].map(offset=>{
+    const digit = (Number(own.body[0]) || 0) % 9;
+    const target = offset ? buildCallsign("N"+((digit+offset-1)%9+1)+own.body.slice(1),own.type) : own;
+    const yes="Acknowledge the handoff", no="Keep listening";
+    return {topic:"Was that for you?",section:"4_2",
+      text:target.fullSpoken+", contact Tower one one eight point one.",
+      prompt:"You’re "+own.displayFull+". Was that for you?",
+      answer:offset ? no : yes, other:offset ? yes : no,
+      why:offset ? "That was for "+target.displayFull+". Compare the first digit with "+own.displayFull+"." : "The entire callsign matches "+own.displayFull+"."};
+  });
+}
+
+export function phoneticRound() {
+  const pick=letters=>letters[Math.floor(Math.random()*letters.length)];
+  return Array.from({length:5},()=>{
+    const letters="ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    const first=pick(letters), last=pick(letters);
+    const code=first+pick("0123456789")+last;
+    return {topic:"Phonetics and numbers",section:"4_2",text:spellString(code),
+      prompt:"Which three characters did you hear?",answer:code,
+      other:code.slice(0,2)+pick(letters.replace(last,"")),why:code+" sounds like "+spellString(code)+"."};
+  });
+}
 
 export function startDrill({queue,main,store,save,audio,home}) {
   let index=0;
@@ -40,8 +67,7 @@ export function startDrill({queue,main,store,save,audio,home}) {
       audio.stop();
       const good=options[+btn.dataset.choice]===q.answer;
       if (!good) errors.push(q);
-      store.drills[q.id]=good;
-      save(store);
+      if (q.id) { store.drills[q.id]=good; save(store); }
       block.hidden=false;
       main.querySelectorAll("[data-choice]").forEach(b=>{
         b.disabled=true;

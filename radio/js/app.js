@@ -1,6 +1,6 @@
-import {localClips} from "./voice.js?v=44a2475dad";
-import {welcome,library,bindTraining} from "./training.js?v=44a2475dad";
-import {createMapScene} from "./map-scene.js?v=44a2475dad";
+import {localClips} from "./voice.js?v=0e68c98132";
+import {welcome,library,bindTraining} from "./training.js?v=0e68c98132";
+import {createMapScene} from "./map-scene.js?v=0e68c98132";
 // Squawk School Radio Trainer — v3 Full-Screen Glass Cockpit Controller.
 // Hub: Callsign setup, natural multi-voice selector, Random Flight Generator, smooth in-place filtering,
 //      and research-backed Real-World Slang Decoder.
@@ -8,16 +8,16 @@ import {createMapScene} from "./map-scene.js?v=44a2475dad";
 //      moving map (with magenta Direct-To line + Class D ring), floating ATC subtitle, and an ALWAYS-VISIBLE
 //      bottom thumb dock (Hold-to-Talk PTT, compact Tap-to-Build drawer, Type bar, Retry Call & Continue).
 
-import { whenUnlocked } from "../../js/gate.js?v=44a2475dad";
-import { esc } from "../../js/core/util.js?v=44a2475dad";
-import { AIRPORTS, randomWeather } from "../data/airports.js?v=44a2475dad";
-import { journey,secondLeg,MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=44a2475dad";
-import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail } from "./callsign.js?v=44a2475dad";
-import { createRadioAudio } from "./audio.js?v=44a2475dad";
-import { interpretAirport,evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=44a2475dad";
-import { createAirportScene } from "./scene3d.js?v=44a2475dad";
-import { createAirportDiagram } from "./diagram.js?v=44a2475dad";
-import { termify, initTermPopovers } from "./terms.js?v=44a2475dad";
+import { whenUnlocked } from "../../js/gate.js?v=0e68c98132";
+import { esc } from "../../js/core/util.js?v=0e68c98132";
+import { AIRPORTS, randomWeather } from "../data/airports.js?v=0e68c98132";
+import { journey,secondLeg,MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=0e68c98132";
+import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail } from "./callsign.js?v=0e68c98132";
+import { createRadioAudio } from "./audio.js?v=0e68c98132";
+import { interpretAirport,evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=0e68c98132";
+import { createAirportScene } from "./scene3d.js?v=0e68c98132";
+import { createAirportDiagram } from "./diagram.js?v=0e68c98132";
+import { termify, initTermPopovers } from "./terms.js?v=0e68c98132";
 
 const STORE_KEY = "sqs.radio.v1";
 
@@ -1021,16 +1021,14 @@ function startMission(meta, resume=null, single=null, carry=null) {
     renderDock();
   }
 
-  function proceedFromPassedStep() {
-    const reply = state.pendingAtcReply;
-    state.pendingAtcReply = null;
-    if (reply) {
-      playBroadcast(reply).then(() => {
-        if (dockEl.isConnected) enterStep(state.stepIdx + 1);
-      });
-    } else {
-      enterStep(state.stepIdx + 1);
+  async function proceedFromPassedStep() {
+    if (!state.waitingForContinue) return;
+    const pending = state.pendingAtcReply;
+    if (pending) {
+      await pending.play();
+      if (!dockEl.isConnected || pending !== state.pendingAtcReply) return;
     }
+    enterStep(state.stepIdx + 1);
   }
 
   function checkCorrectFreq(step) {
@@ -1201,21 +1199,19 @@ function startMission(meta, resume=null, single=null, carry=null) {
     };
     state.waitingForContinue = true;
 
-    if (reply && res.perfect && !single) {
-      state.pendingAtcReply = null;
-      renderDock();
-      setTimeout(() => {
-        if (!dockEl.isConnected || currentStep()!==liveStep || !state.waitingForContinue) return;
-        playBroadcast(reply).then(() => {
-          const next = run.steps[state.stepIdx + 1];
-          if (dockEl.isConnected && currentStep()===liveStep && next && next.kind === "readback" && state.waitingForContinue) {
-            enterStep(state.stepIdx + 1);
-          }
-        });
+    // Manual Continue and automatic playback share one transmission per attempt.
+    let playback;
+    const pending = reply && !single ? { play: () => playback ??= playBroadcast(reply) } : null;
+    state.pendingAtcReply = pending;
+    renderDock();
+    if (pending && res.perfect) {
+      setTimeout(async () => {
+        if (!dockEl.isConnected || state.pendingAtcReply !== pending) return;
+        await pending.play();
+        if (dockEl.isConnected && state.pendingAtcReply === pending && run.steps[state.stepIdx + 1]?.kind === "readback") {
+          enterStep(state.stepIdx + 1);
+        }
       }, 260);
-    } else {
-      state.pendingAtcReply = reply;
-      renderDock();
     }
   }
 

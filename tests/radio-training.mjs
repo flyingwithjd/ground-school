@@ -20,6 +20,14 @@ try {
     await shot("home");
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await click("[data-tab='3']");
+    for (const key of ["identity","phonetic"]) {
+      await click("[data-drill="+key+"]");
+      if (key==="identity") assert.match(await p.innerText(".rd-drill h1"),/831FW/);
+      await click(".rd-answer");
+      await click("#next");
+      await click("#rd-hub-btn");
+      await click("[data-tab='3']");
+    }
     await click("[data-drill='0']");
     await click(".rd-answer");
     await click("#next");

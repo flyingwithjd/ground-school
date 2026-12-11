@@ -1,9 +1,9 @@
-import { lessons } from "../data/decisions.js?v=44a2475dad";
-import { questions,startDrill } from "./drills.js?v=44a2475dad";
-import { esc } from "../../js/core/util.js?v=44a2475dad";
-import { createAirportDiagram } from "./diagram.js?v=44a2475dad";
-import { AIRPORTS } from "../data/airports.js?v=44a2475dad";
-import { MISSION_CATALOG } from "../data/missions.js?v=44a2475dad";
+import { lessons } from "../data/decisions.js?v=0e68c98132";
+import { questions,startDrill,identificationRound,phoneticRound } from "./drills.js?v=0e68c98132";
+import { esc } from "../../js/core/util.js?v=0e68c98132";
+import { createAirportDiagram } from "./diagram.js?v=0e68c98132";
+import { AIRPORTS } from "../data/airports.js?v=0e68c98132";
+import { MISSION_CATALOG } from "../data/missions.js?v=0e68c98132";
 
 const ordered = [...MISSION_CATALOG].sort((a,b)=>a.order-b.order);
 const find = id=>ordered.find(m=>m.id===id);
@@ -47,7 +47,10 @@ export function library(store) {
     ${["All flights","Non-towered","Towered","Listening","Single calls","Random","Reference"].map((t,i)=>`<button class="chip" data-tab="${i}">${t}</button>`).join("")}
   </nav>
   <section id="drill-list" hidden><h2>Listen and decide</h2><p class="dim">Use headphones or follow the transcript. Each round includes an explanation and an FAA reference.</p>
-  <div class="rd-missions">${lessons.map(([name,,items],i)=>`<button class="rd-mcard" data-drill="${i}"><span class="label">${items.filter((_,j)=>store.drills[i+"-"+j]).length} / ${items.length} correct</span><h3>${name} →</h3><p>${esc(items[0][1])}</p></button>`).join("")}</div></section>
+  <div class="rd-missions">
+  <button class="rd-mcard" data-drill="identity"><span class="label">5 calls · Your aircraft</span><h3>Was that for you? →</h3><p>Pick out your full callsign among similar ones.</p></button>
+  <button class="rd-mcard" data-drill="phonetic"><span class="label">5 groups · Random</span><h3>Phonetics and numbers →</h3><p>Decode three characters at a time.</p></button>
+  ${lessons.map(([name,,items],i)=>`<button class="rd-mcard" data-drill="${i}"><span class="label">${items.filter((_,j)=>store.drills[i+"-"+j]).length} / ${items.length} correct</span><h3>${name} →</h3><p>${esc(items[0][1])}</p></button>`).join("")}</div></section>
   <section id="single-list" hidden><h2>Practice one call</h2><p class="dim">Jump directly to a transmission or readback. Your saved flight stays in place.</p></section>`;
 }
 
@@ -74,8 +77,8 @@ export function bindTraining({main,store,audio,save,launch,home,hub,recognizer,s
   select(0);
   main.querySelectorAll("[data-drill]").forEach(b=>b.onclick=()=>{
     const key=b.dataset.drill;
-    let queue=questions.filter(q=>key==="review"?store.drills[q.id]===false:key==="mix" || q.group===+key);
-    if (key==="mix") {
+    let queue=key==="identity"?identificationRound(store):key==="phonetic"?phoneticRound():questions.filter(q=>key==="review"?store.drills[q.id]===false:key==="mix" || q.group===+key);
+    if (key==="mix" || key==="identity") {
       for(let i=queue.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]]}
       queue=queue.slice(0,5);
     }
