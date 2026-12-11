@@ -604,56 +604,68 @@ export function evaluateTransmission(rawText, spec, ctx) {
 }
 
 /**
- * Browser Web Speech Recognition wrapper (gracefully detects support).
+ * Browser speech recognition wrapper (Chrome/Edge/Android: SpeechRecognition; Safari/iOS: webkitSpeechRecognition).
+ * Reports `denied` when the mic permission is refused so the app can fall back to Build/Type.
+ * onEnd(text) always receives the best transcript we have (final results, else the last interim text),
+ * because iOS often delivers the final result only after stop().
  */
 export function createSpeechRecognizer() {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const SR = typeof window !== "undefined" && (window.SpeechRecognition || window.webkitSpeechRecognition);
   if (!SR) {
-    return { supported: false, start: () => {}, stop: () => {} };
+    return { supported: false, denied: false, start: () => {}, stop: () => {}, isListening: () => false };
   }
+  const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
   let rec = null;
   let active = false;
-
-  return {
+  const api = {
     supported: true,
+    denied: false,
     isListening: () => active,
     start({ onInterim, onFinal, onError, onEnd } = {}) {
       if (active && rec) {
-        try { rec.stop(); } catch (e) {}
+        try { rec.abort(); } catch (e) {}
       }
       rec = new SR();
       rec.lang = "en-US";
-      rec.continuous = true;
+      // iOS Safari's continuous mode is unreliable; a single utterance per press works best there.
+      rec.continuous = !isIOS;
       rec.interimResults = true;
-      rec.maxAlternatives = 2;
+      rec.maxAlternatives = 1;
       active = true;
 
       let finalTranscript = "";
+      let lastInterim = "";
+      let ended = false;
 
       rec.onresult = (event) => {
         let interim = "";
         for (let i = event.resultIndex; i < event.results.length; i++) {
           const t = event.results[i][0].transcript;
           if (event.results[i].isFinal) {
-            finalTranscript += (finalTranscript ? " " : "") + t;
+            finalTranscript += (finalTranscript ? " " : "") + t.trim();
           } else {
             interim += t;
           }
         }
-        const combined = (finalTranscript + (interim ? " " + interim : "")).trim();
-        if (onInterim) onInterim(combined);
+        lastInterim = (finalTranscript + (interim ? " " + interim : "")).trim();
+        if (onInterim) onInterim(lastInterim);
       };
 
       rec.onerror = (event) => {
-        active = false;
-        if (onError) onError(event.error || "speech-error");
+        const err = event.error || "speech-error";
+        if (err === "not-allowed" || err === "service-not-allowed") api.denied = true;
+        if (err === "aborted" || err === "no-speech") return;
+        if (onError) onError(err);
       };
 
       rec.onend = () => {
         active = false;
-        if (onFinal && finalTranscript.trim()) onFinal(finalTranscript.trim());
-        if (onEnd) onEnd(finalTranscript.trim());
+        if (ended) return;
+        ended = true;
+        const best = (finalTranscript || lastInterim).trim();
+        if (onFinal && best) onFinal(best);
+        if (onEnd) onEnd(best);
       };
 
       try {
@@ -667,7 +679,7 @@ export function createSpeechRecognizer() {
       if (rec && active) {
         try { rec.stop(); } catch (e) {}
       }
-      active = false;
     },
   };
+  return api;
 }

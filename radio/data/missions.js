@@ -483,12 +483,13 @@ export const MISSION_CATALOG = [
     id: "sqr-cold-dep",
     airportId: "KSQR",
     kind: "towered",
-    badge: "Class C · Departure",
-    level: "Fundamentals",
-    title: "Squawk Regional Cold Departure to Runway 28R",
-    short: "Squawk ATIS (127.4), Ground taxi from the FBO via Bravo, run-up, Tower (118.1), and westbound departure toward Squawk Field.",
+    badge: "Towered · Departure",
+    level: "Towered 1",
+    title: "Towered departure: ATIS, Ground, Tower",
+    short: "Copy the ATIS, get a taxi clearance from Ground and read it back, do your run-up, and get cleared for takeoff from Tower on Runway 28R.",
     duration: "4 min",
-    skills: ["ATIS 127.4", "Squawk Ground 121.7", "Taxiway Bravo readback", "Squawk Tower 118.1", "Runway 28R departure"],
+    skills: ["ATIS letter", "Taxi readback", "Ready for departure", "Takeoff clearance"],
+    order: 6,
     build(cs, w, realism) {
       const badAtis = wrongAtisWord(w.atisWord);
       const real = realism === "real";
@@ -713,12 +714,13 @@ export const MISSION_CATALOG = [
     id: "sqr-holdshort-hs1",
     airportId: "KSQR",
     kind: "towered",
-    badge: "Class C · Parallel Crossing",
-    level: "Intermediate",
-    title: "Hold Short Runway 28R & Cross to 28L",
-    short: "Mandatory hold-short readback at Hot Spot HS 1 while a Express regional jet lands on 28R, runway crossing, and Line Up & Wait on 28L.",
+    badge: "Towered · Runway crossing",
+    level: "Towered 2",
+    title: "Hold short and cross a runway",
+    short: "Read back a hold-short instruction at a hot spot while a regional jet lands, cross Runway 28R only when cleared, then line up and wait on 28L.",
     duration: "5 min",
-    skills: ["Hold short 28R readback", "Watch landing jet clear", "Cross 28R at Foxtrot", "Line Up and Wait 28L"],
+    skills: ["Hold-short readback", "Crossing clearance", "Line up and wait"],
+    order: 7,
     build(cs, w, realism) {
       const real = realism === "real";
       const gndCall = real ? cs.slangSpoken : cs.abbrevSpoken;
@@ -992,12 +994,13 @@ export const MISSION_CATALOG = [
     id: "sqr-arrival",
     airportId: "KSQR",
     kind: "towered",
-    badge: "Class C · Arrival",
-    level: "Intermediate",
-    title: "Squawk Regional Class C Arrival, Sequencing & Ramp Taxi",
-    short: "10-mile initial call to Squawk Approach (124.6), handoff to Squawk Tower (118.1), watch Cherokee 412M land & clear, land 28R, and 'ground point seven'.",
+    badge: "Towered · Arrival",
+    level: "Towered 3",
+    title: "Class C arrival: Approach, Tower, Ground",
+    short: "Call Squawk Approach 10 miles out with the ATIS, switch to Tower, extend downwind behind a Cherokee, say your intentions, land 28R, and taxi in with Ground.",
     duration: "5 min",
-    skills: ["Squawk Approach 124.6", "Squawk Tower 118.1", "Extend downwind", "Watch traffic clear", "'Point seven' (121.7)"],
+    skills: ["Initial call", "Extend downwind", "Landing clearance", "Ground handoff"],
+    order: 8,
     build(cs, w, realism, opts = {}) {
       const real = realism === "real";
       const isTnG = lapIntent(opts.intents, 0);
@@ -1237,12 +1240,13 @@ export const MISSION_CATALOG = [
     id: "sqr-pattern-slang",
     airportId: "KSQR",
     kind: "towered",
-    badge: "Class C · Pattern & Slang",
-    level: "Challenging",
-    title: "Squawk Regional Pattern: Short Approach, Option & Go-Around",
-    short: "Real-world Tower cadence on 118.1: 'make short approach', 'cleared for the option', and a Tower go-around while a Skyhawk finishes clearing 28R.",
+    badge: "Towered · Pattern work",
+    level: "Towered 4",
+    title: "Tower pattern work: short approach, option, go-around",
+    short: "Fast real-world Tower cadence: accept or refuse a short approach, fly the option, and go around when the runway isn't clear.",
     duration: "4 min",
-    skills: ["Short approach", "Cleared for the option", "Go-around readback", "Watch traffic clear runway"],
+    skills: ["Short approach", "Cleared for the option", "Go-around readback"],
+    order: 9,
     build(cs, w, realism, opts = {}) {
       const isTnG = lapIntent(opts.intents, 0);
       const shortCall = realism === "real" ? cs.slangSpoken : cs.abbrevSpoken;
@@ -1423,12 +1427,13 @@ export const MISSION_CATALOG = [
     id: "sqr-standby-trap",
     airportId: "KSQR",
     kind: "towered",
-    badge: "Class C · Airspace Trap",
-    level: "Challenging",
-    title: 'Class C "Aircraft Calling, Standby" Trap',
-    short: "14 CFR 91.130 Class C rule at KSQR: know when 'Standby' lets you cross the 5 NM ring vs. when you MUST remain outside!",
+    badge: "Towered · Class C entry",
+    level: "Towered 5",
+    title: "Class C entry: when \"standby\" is not permission",
+    short: "Learn the 14 CFR 91.130 two-way communication rule: \"Aircraft calling, standby\" means stay outside Class C; your callsign plus \"standby\" means you may enter.",
     duration: "4 min",
-    skills: ["14 CFR 91.130 Class C", "'Aircraft calling, standby'", "Squawk Approach 124.6", "Traffic point-out"],
+    skills: ["Two-way communication", "Hold outside Class C", "Traffic advisory"],
+    order: 10,
     build(cs, w, realism, opts = {}) {
       const real = realism === "real";
       const isTnG = lapIntent(opts.intents, 0);
@@ -1633,17 +1638,71 @@ export const MISSION_CATALOG = [
     },
   },
 
+  // ======================== START HERE · FIRST PATTERN (SQUAWK FIELD) ========================
+  {
+    id: "sqf-pattern-first",
+    airportId: "KSQF",
+    kind: "nontowered",
+    badge: "Non-towered · Pattern",
+    level: "Start here",
+    title: "Your first traffic pattern",
+    short: "You're already on right downwind for Runway 30 at Squawk Field. Call downwind, base and final. On final, say \"touch and go\" to fly another lap or \"full stop\" to land.",
+    duration: "3–8 min",
+    skills: ["Downwind, base, final", "Say your intentions", "Touch-and-go laps"],
+    order: 1,
+    build(cs, w, realism, opts = {}) {
+      const isTnG = lapIntent(opts.intents, 0);
+      return {
+        startNode: "dw_30",
+        startFreq: "122.8",
+        initialTraffic: [],
+        steps: [
+          {
+            id: "pf-downwind",
+            lap: 0,
+            kind: "transmit",
+            freqKey: "ctaf",
+            prompt: "You're on right downwind for Runway 30 at 3,400 ft (pattern altitude). At a non-towered field nobody answers: you tell other pilots where you are. Say who you're talking to, who you are, where you are, and end with the airport name.",
+            hint: `Squawk Field traffic, ${cs.fullSpoken}, right downwind Runway 30, Squawk Field.`,
+            ref: "AIM 4-1-9",
+            evalSpec: {
+              facility: ["squawk field"],
+              facilityLabel: "Squawk Field traffic",
+              callsign: true,
+              allowAbbrev: true,
+              runway: "30",
+              runwayCritical: true,
+              ctafClosing: true,
+              keywords: [
+                { any: ["right downwind"], label: "Right downwind", critical: true },
+                intentSpec(isTnG, false, true),
+              ],
+            },
+            builder: [
+              { label: "Start", opts: ["Squawk Field traffic", "Squawk Tower"] },
+              { label: "Callsign", opts: [cs.fullSpoken, cs.abbrevSpoken] },
+              { label: "Leg", opts: ["right downwind Runway 30", "left downwind Runway 30"] },
+              { label: "End", opts: ["Squawk Field", ""] },
+            ],
+          },
+          ...buildFieldPatternTail(cs, isTnG, { intents: opts.intents || [], lap: 0, prefix: "pf", fromExt: false }),
+        ],
+      };
+    },
+  },
+
   // ======================== NON-TOWERED CTAF · KSQF (SQUAWK FIELD · FICTIONAL) ========================
   {
     id: "sqf-dep",
     airportId: "KSQF",
     kind: "nontowered",
-    badge: "Non-Towered · Departure",
-    level: "Fundamentals",
-    title: "Squawk Field Departure — Runway 30 (Right Traffic)",
-    short: "Squawk Field AWOS (118.325), self-announced taxi from the FBO ramp on CTAF 122.8, Runway 30 takeoff, and right crosswind departure.",
+    badge: "Non-towered · Departure",
+    level: "Non-towered 2",
+    title: "Non-towered departure on Runway 30",
+    short: "Listen to the AWOS, announce your taxi and takeoff on the CTAF, and depart the right-traffic pattern the right way.",
     duration: "4 min",
-    skills: ["AWOS 118.325", "CTAF 122.8", "Runway 30 Right Traffic", "Airport name start & end"],
+    skills: ["AWOS", "Taxi call", "Takeoff call", "Departing the pattern"],
+    order: 2,
     build(cs, w, realism) {
       return {
         startNode: "ramp",
@@ -1744,12 +1803,13 @@ export const MISSION_CATALOG = [
     id: "sqf-inbound",
     airportId: "KSQF",
     kind: "nontowered",
-    badge: "Non-Towered · Full Pattern",
-    level: "Fundamentals",
-    title: "Squawk Field 45° Entry & Full Right Pattern (Rwy 30)",
-    short: "10 miles northeast of Squawk Field at 4,500 ft: make EVERY AIM 4-1-9 call — 10 miles, 45° to right downwind 30, right base, final, and clear of Runway 30.",
+    badge: "Non-towered · Arrival",
+    level: "Non-towered 3",
+    title: "Arriving: the 45° entry to downwind",
+    short: "Make the 10-mile call, enter right downwind on the 45° at pattern altitude, call every leg, and say your intentions on final.",
     duration: "5 min",
-    skills: ["10-mile call + altitude", "45° Right Downwind 30", "Turn-start Base & Final", "Full Stop or Touch-and-Go"],
+    skills: ["10-mile call", "45° entry", "Every pattern leg", "Intentions on final"],
+    order: 3,
     build(cs, w, realism, opts = {}) {
       const isTnG = lapIntent(opts.intents, 0);
       const intent = intentPhrase(isTnG);
@@ -1835,12 +1895,13 @@ export const MISSION_CATALOG = [
     id: "sqf-busy-saturday",
     airportId: "KSQF",
     kind: "nontowered",
-    badge: "Non-Towered · Live Traffic",
-    level: "Challenging",
-    title: "Squawk Field Busy Saturday (Choreographed Traffic)",
-    short: "Listen to V-tail Bonanza 44B on 3-mile straight-in, extend right downwind, WATCH both the Yellow Cub and Bonanza actually land & clear onto Alpha, then fly base/final!",
+    badge: "Non-towered · Traffic",
+    level: "Non-towered 4",
+    title: "Busy pattern: follow traffic",
+    short: "A Bonanza is on a straight-in and a Cub is in the pattern. Extend downwind, follow them as number two, and wait until the runway is clear.",
     duration: "5 min",
-    skills: ["Don't step on calls", "Watch traffic land & clear", "Spacing behind straight-in", "Full Stop or Touch-and-Go"],
+    skills: ["Listen and picture traffic", "Extend downwind", "Number two"],
+    order: 4,
     build(cs, w, realism, opts = {}) {
       const isTnG = lapIntent(opts.intents, 0);
       return {
@@ -1951,12 +2012,13 @@ export const MISSION_CATALOG = [
     id: "sqf-teardrop",
     airportId: "KSQF",
     kind: "nontowered",
-    badge: "Non-Towered · Teardrop",
-    level: "Intermediate",
-    title: "Squawk Field Opposite-Side Midfield Teardrop Entry",
-    short: "Arrive from the southwest (opposite side of KSQF's right traffic 30!), overfly midfield 500 ft above TPA, teardrop to the 45°, and call every leg.",
+    badge: "Non-towered · Entry",
+    level: "Non-towered 5",
+    title: "Arriving from the wrong side: midfield crossing",
+    short: "Arrive from the southwest, cross midfield 500 ft above pattern altitude (3,900 ft), teardrop back to the 45°, and fly the pattern.",
     duration: "6 min",
-    skills: ["Opposite-side entry", "Midfield overflight (TPA + 500)", "45° teardrop to Rwy 30", "Full Stop or Touch-and-Go"],
+    skills: ["Midfield crossing", "TPA + 500 ft", "Teardrop to the 45°"],
+    order: 5,
     build(cs, w, realism, opts = {}) {
       const isTnG = lapIntent(opts.intents, 0);
       const intent = intentPhrase(isTnG);

@@ -83,9 +83,35 @@ export function createRadioAudio() {
     return ctx;
   }
 
+  // iOS Safari and Android Chrome only allow speech after a speak() that happens inside a tap.
+  // unlock() must be called from a user gesture (Start, Test, any button): it resumes WebAudio and
+  // speaks a silent utterance once so later ATC transmissions (fired from timers) are allowed to play.
+  let speechUnlocked = false;
   function unlock() {
-    ensureCtx();
+    try { ensureCtx(); } catch (e) {}
+    if (speechUnlocked || !("speechSynthesis" in window)) return;
+    speechUnlocked = true;
+    try {
+      const u = new SpeechSynthesisUtterance(" ");
+      u.volume = 0;
+      u.rate = 2;
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+    if (!rankedVoices.length) pollVoices();
   }
+
+  // Some browsers (iOS) never fire voiceschanged; poll getVoices() for a few seconds instead.
+  let pollTimer = null;
+  function pollVoices() {
+    if (pollTimer || !("speechSynthesis" in window)) return;
+    let tries = 0;
+    pollTimer = setInterval(() => {
+      tries++;
+      loadVoices();
+      if (rankedVoices.length || tries > 20) { clearInterval(pollTimer); pollTimer = null; }
+    }, 250);
+  }
+  pollVoices();
 
   function makeBandpass(c, freq = 1350, q = 1.1) {
     const bp = c.createBiquadFilter();
@@ -194,17 +220,43 @@ export function createRadioAudio() {
     return topPool[prof.slot % topPool.length];
   }
 
+  let speechSeq = 0;
   function stop() {
+    speechSeq++;
     if (activeTimer) { clearTimeout(activeTimer); activeTimer = null; }
     stopStaticBed();
     transmitting = false;
     if ("speechSynthesis" in window) {
-      try { window.speechSynthesis.cancel(); } catch (e) {}
+      // Only cancel when something is queued: iOS drops the next utterance after a needless cancel().
+      try {
+        const ss = window.speechSynthesis;
+        if (ss.speaking || ss.pending) ss.cancel();
+      } catch (e) {}
     }
   }
 
-  function speak({ text, role = "ground", realism = "guided", audioUrl = null, onStart = null, onEnd = null } = {}) {
+  // Split long transmissions into short sentences: Chrome cuts utterances off after ~15 s and
+  // iOS sometimes stalls on long ones.
+  function chunkText(text) {
+    const parts = String(text || "").split(/(?<=[.!?])\s+/).filter(Boolean);
+    const out = [];
+    for (const p of parts) {
+      if (p.length <= 170) { out.push(p); continue; }
+      let cur = "";
+      for (const piece of p.split(/,\s*/)) {
+        if ((cur + ", " + piece).length > 170 && cur) { out.push(cur); cur = piece; }
+        else cur = cur ? `${cur}, ${piece}` : piece;
+      }
+      if (cur) out.push(cur);
+    }
+    return out.length ? out : [String(text || "")];
+  }
+
+  let lastSpeechOk = null; // null = unknown, true = a voice started, false = no voice played
+  function speak({ text, role = "ground", realism = "guided", audioUrl = null, onStart = null, onEnd = null, onNoVoice = null } = {}) {
+    const wasSpeaking = "speechSynthesis" in window && (window.speechSynthesis.speaking || window.speechSynthesis.pending);
     stop();
+    const mySeq = speechSeq;
     const prof = ROLE_PROFILES[role] || ROLE_PROFILES.ground;
 
     if (audioUrl && !muted) {
@@ -214,49 +266,73 @@ export function createRadioAudio() {
     return new Promise((resolve) => {
       transmitting = true;
       if (onStart) onStart();
-      playKeyDown();
-      startStaticBed(prof.staticVol);
+      // The radio-static graph must never block speech: any WebAudio failure is ignored.
+      try { playKeyDown(); startStaticBed(prof.staticVol); } catch (e) {}
 
-      const finish = () => {
-        if (!transmitting) return;
-        transmitting = false;
+      let done = false;
+      const finish = (spoken = true) => {
+        if (done) return;
+        done = true;
+        if (mySeq === speechSeq) transmitting = false;
         if (activeTimer) { clearTimeout(activeTimer); activeTimer = null; }
-        stopStaticBed();
-        playSquelchTail(0.12);
+        try { stopStaticBed(); playSquelchTail(0.12); } catch (e) {}
         if (onEnd) onEnd();
-        resolve();
+        resolve({ spoken });
       };
 
       if (muted || !("speechSynthesis" in window)) {
         const ms = Math.max(900, Math.min(4200, (text || "").length * 26));
-        activeTimer = setTimeout(finish, ms);
+        activeTimer = setTimeout(() => finish(false), ms);
+        if (!muted && onNoVoice) onNoVoice("unsupported");
         return;
       }
 
-      try {
-        const u = new SpeechSynthesisUtterance(text);
-        const v = pickVoice(role);
-        if (v) {
-          u.voice = v;
-          u.lang = v.lang || "en-US";
-        } else {
-          u.lang = "en-US";
+      const chunks = chunkText(text);
+      let started = false;
+      let retriedDefault = false;
+      const v = pickVoice(role);
+      const isNatural = v && (NATURAL_BONUS.test(v.name) || GOOGLE_BONUS.test(v.name));
+      const safetyMs = Math.max(4500, (text || "").length * 115);
+      activeTimer = setTimeout(() => finish(started), safetyMs);
+
+      // If no voice has started after 2.5 s, assume the browser blocked it (common on iOS).
+      const startWatch = setTimeout(() => {
+        if (!started && !done && mySeq === speechSeq) {
+          lastSpeechOk = false;
+          if (onNoVoice) onNoVoice("blocked");
         }
-        // Keep pitch near 1.0 on neural/natural voices so they never sound warbly or robotic
-        const isNatural = v && (NATURAL_BONUS.test(v.name) || GOOGLE_BONUS.test(v.name));
-        u.rate = realism === "real" ? prof.rateReal : prof.rateClean;
-        u.pitch = isNatural ? 1.0 + (prof.pitch - 1.0) * 0.35 : prof.pitch;
-        u.volume = 0.96;
+      }, 2500);
 
-        const safetyMs = Math.max(4500, (text || "").length * 115);
-        activeTimer = setTimeout(finish, safetyMs);
-
-        u.onend = finish;
-        u.onerror = finish;
-        window.speechSynthesis.speak(u);
-      } catch (e) {
-        activeTimer = setTimeout(finish, 1400);
-      }
+      const sayChunk = (i, useVoice) => {
+        if (done || mySeq !== speechSeq) return;
+        if (i >= chunks.length) { clearTimeout(startWatch); finish(true); return; }
+        try {
+          const u = new SpeechSynthesisUtterance(chunks[i]);
+          if (useVoice && v) { u.voice = v; u.lang = v.lang || "en-US"; } else { u.lang = "en-US"; }
+          u.rate = realism === "real" ? prof.rateReal : prof.rateClean;
+          u.pitch = isNatural ? 1.0 + (prof.pitch - 1.0) * 0.35 : prof.pitch;
+          u.volume = 1;
+          u.onstart = () => { started = true; lastSpeechOk = true; };
+          u.onend = () => sayChunk(i + 1, useVoice);
+          u.onerror = (ev) => {
+            const err = ev && ev.error;
+            if (err === "interrupted" || err === "canceled") return;
+            // A chosen voice that isn't installed fails instantly on some Android phones: retry with the default voice.
+            if (!started && useVoice && v && !retriedDefault) { retriedDefault = true; sayChunk(i, false); return; }
+            if (!started && onNoVoice) { lastSpeechOk = false; onNoVoice(err || "error"); }
+            sayChunk(i + 1, useVoice);
+          };
+          window.speechSynthesis.speak(u);
+          // Chrome and Safari can leave the queue paused after a tab switch.
+          try { if (window.speechSynthesis.paused) window.speechSynthesis.resume(); } catch (e) {}
+        } catch (e) {
+          clearTimeout(startWatch);
+          finish(false);
+        }
+      };
+      // Safari drops an utterance queued in the same tick as cancel(): wait a moment if we just cancelled.
+      if (wasSpeaking) setTimeout(() => sayChunk(0, true), 80);
+      else sayChunk(0, true);
     });
   }
 
@@ -310,6 +386,8 @@ export function createRadioAudio() {
     setPreferredVoice: (name) => { preferredVoiceName = name || "auto"; },
     getPreferredVoice: () => preferredVoiceName,
     isTransmitting: () => transmitting,
+    speechStatus: () => lastSpeechOk,
+    speechSupported: () => "speechSynthesis" in window,
     isMuted: () => muted,
     setMuted(m) {
       muted = Boolean(m);
