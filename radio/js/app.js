@@ -1,5 +1,5 @@
-import {welcome,library,bindTraining} from "./training.js?v=afb071c022";
-import {createMapScene} from "./map-scene.js?v=afb071c022";
+import {welcome,library,bindTraining} from "./training.js?v=d0c36e62b5";
+import {createMapScene} from "./map-scene.js?v=d0c36e62b5";
 // Squawk School Radio Trainer — v3 Full-Screen Glass Cockpit Controller.
 // Hub: Callsign setup, natural multi-voice selector, Random Flight Generator, smooth in-place filtering,
 //      and research-backed Real-World Slang Decoder.
@@ -7,16 +7,16 @@ import {createMapScene} from "./map-scene.js?v=afb071c022";
 //      moving map (with magenta Direct-To line + Class D ring), floating ATC subtitle, and an ALWAYS-VISIBLE
 //      bottom thumb dock (Hold-to-Talk PTT, compact Tap-to-Build drawer, Type bar, Retry Call & Continue).
 
-import { whenUnlocked } from "../../js/gate.js?v=afb071c022";
-import { esc } from "../../js/core/util.js?v=afb071c022";
-import { AIRPORTS, randomWeather } from "../data/airports.js?v=afb071c022";
-import { journey,secondLeg,MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=afb071c022";
-import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail } from "./callsign.js?v=afb071c022";
-import { createRadioAudio } from "./audio.js?v=afb071c022";
-import { evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=afb071c022";
-import { createAirportScene } from "./scene3d.js?v=afb071c022";
-import { createAirportDiagram } from "./diagram.js?v=afb071c022";
-import { termify, initTermPopovers } from "./terms.js?v=afb071c022";
+import { whenUnlocked } from "../../js/gate.js?v=d0c36e62b5";
+import { esc } from "../../js/core/util.js?v=d0c36e62b5";
+import { AIRPORTS, randomWeather } from "../data/airports.js?v=d0c36e62b5";
+import { journey,secondLeg,MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=d0c36e62b5";
+import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail } from "./callsign.js?v=d0c36e62b5";
+import { createRadioAudio } from "./audio.js?v=d0c36e62b5";
+import { interpretAirport,evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=d0c36e62b5";
+import { createAirportScene } from "./scene3d.js?v=d0c36e62b5";
+import { createAirportDiagram } from "./diagram.js?v=d0c36e62b5";
+import { termify, initTermPopovers } from "./terms.js?v=d0c36e62b5";
 
 const STORE_KEY = "sqs.radio.v1";
 
@@ -971,6 +971,7 @@ function startMission(meta, resume=null, single=null, carry=null) {
     state.waitingForContinue = false;
     state.pendingAtcReply = null;
     state.lastHeard = "";
+    state.interpreted="";
     state.alternatives = [];
     state.editHeard = false;
     state.partial=null;
@@ -1037,7 +1038,7 @@ function startMission(meta, resume=null, single=null, carry=null) {
     return false;
   }
 
-  function handlePilotTransmission(rawText) {
+  function handlePilotTransmission(rawText,voice=false) {
     const step = currentStep();
     if (!step || (step.kind !== "transmit" && step.kind !== "readback")) return;
     if (!rawText || !rawText.trim()) {
@@ -1068,7 +1069,10 @@ function startMission(meta, resume=null, single=null, carry=null) {
     const partial=state.partial && !state.editHeard && !/\b(?:tower|approach|ground)\b/i.test(rawText);
     const gradingText=partial?state.partial+" "+rawText:rawText;
     const spec=decline?{callsign:true,allowAbbrev:true,keywords:[{label:"Unable",any:["unable"],critical:true}]}:step.evalSpec;
+    const interpreted=interpretAirport(rawText,spec,{voice,airport});
+    state.interpreted=interpreted.toLowerCase()!==rawText.toLowerCase()?interpreted:"";
     const res = evaluateTransmission(gradingText, spec, {
+      voice,
       callsign,
       weather,
       airport,
@@ -1324,6 +1328,7 @@ function startMission(meta, resume=null, single=null, carry=null) {
         <div class="fs-fb ${esc(state.feedback.kind)}">
           <div><b>${esc(state.feedback.title)}</b>: ${termify(state.feedback.body, seenT)}</div>
           ${heardHtml}
+          ${state.interpreted?`<div class="fs-heard"><span class="mono">Interpreted</span> ${esc(state.interpreted)}</div>`:""}
           ${!state.waitingForContinue && state.alternatives?.length ? '<details><summary>Other transcripts</summary>'+state.alternatives.map((t,i)=>'<button class="rd-opt" data-alt="'+i+'">'+esc(t)+'</button>').join("")+'</details>' : ""}
           ${checksHtml}
           ${state.feedback.tips && state.feedback.tips.length
@@ -1462,7 +1467,7 @@ function startMission(meta, resume=null, single=null, carry=null) {
 
     dockEl.querySelectorAll("[data-alt]").forEach(btn=>btn.onclick=()=>{
       state.editHeard=true;
-      handlePilotTransmission(state.alternatives[+btn.dataset.alt]);
+      handlePilotTransmission(state.alternatives[+btn.dataset.alt],true);
     });
     // Bind dock listeners
     const skipAnimBtn = dockEl.querySelector("#fs-skip-anim");
@@ -1582,7 +1587,7 @@ function startMission(meta, resume=null, single=null, carry=null) {
           if (gotEnd || currentStep() !== step || !dockEl.isConnected) return;
           gotEnd = true;
           const t = (text || state.voiceDraft || "").trim();
-          if (t) handlePilotTransmission(t);
+          if (t) handlePilotTransmission(t,true);
           else { showToast("Didn't catch that. Hold the button, talk, then let go."); renderDock(); }
         };
         ledEl.className = "rd-com-led tx";

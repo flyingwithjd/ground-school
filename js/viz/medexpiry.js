@@ -1,7 +1,7 @@
 // Medical certificate duration for private pilot privileges (14 CFR 61.23(d)): exam month + age → last day it's valid.
-import { htmlScene } from "./kit.js?v=afb071c022";
-import { chips } from "./base.js?v=afb071c022";
-import { h } from "../core/util.js?v=afb071c022";
+import { htmlScene } from "./kit.js?v=d0c36e62b5";
+import { chips } from "./base.js?v=d0c36e62b5";
+import { h } from "../core/util.js?v=d0c36e62b5";
 const MO = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 export function mount(host) {
   const now = new Date();

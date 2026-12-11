@@ -364,6 +364,21 @@ test("ground instructions bind each runway to its action and preserve route orde
   assert.ok(!grade("Cross runway 28 left at foxtrot alpha to 28 right tower 118.1","readback-cross28r").passed);
 });
 
+test("Squawk Field voice only aliases in airport positions",()=>{
+  const callsign=buildCallsign("N831FW","Skyhawk");
+  const ctx={callsign,airport:AIRPORTS.KSQF,voice:true};
+  const spec=MISSION_CATALOG.find(m=>m.id==="sqf-pattern-first").build(callsign,{},"guided").steps.find(s=>s.id==="pf-base").evalSpec;
+  for(const first of ["scott field","rockfield","Scottfield","Rock Field"]) {
+    for (const end of ["Scott Field","rockfield","rock-field.","scott field traffic"]) {
+      const text=first+" traffic Skyhawk 1 foxtrot whiskey turning right base 30 "+end;
+      assert.ok(evaluateTransmission(text,spec,ctx).perfect,text);
+      assert.ok(!evaluateTransmission(text,spec,{...ctx,voice:false}).passed);
+      assert.ok(!evaluateTransmission(text.replace("right base","left base"),spec,ctx).passed);
+      assert.ok(!evaluateTransmission(text.replace("30","12"),spec,ctx).passed);
+    }
+  }
+  assert.ok(!evaluateTransmission("Boulder Field traffic Skyhawk 1FW right base 30 Boulder Field",spec,ctx).passed);
+});
 if (!process.exitCode) {
   console.log(`radio-unit: ${passed} test suites passed (${MISSION_CATALOG.length} curated missions + 20 random flights verified).`);
 }

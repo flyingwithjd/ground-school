@@ -1,7 +1,7 @@
 // See and avoid (AIM 8-1-6; PHAK 17): the view out the windshield split into 10° blocks. Step through the scan; only the
 // block you're looking at is in sharp focus, so a distant airplane shows up only when your scan reaches it. Static scene.
-import { slider, row } from "./base.js?v=afb071c022";
-import { pxScene, T, L, R, ACC, INK, GRAY, ACCF } from "./kit.js?v=afb071c022";
+import { slider, row } from "./base.js?v=d0c36e62b5";
+import { pxScene, T, L, R, ACC, INK, GRAY, ACCF } from "./kit.js?v=d0c36e62b5";
 const N = 9, TGT = 6;
 export function mount(host) {
   let b = 1;

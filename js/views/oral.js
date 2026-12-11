@@ -1,9 +1,9 @@
 // Checkride oral practice by ACS task (#/oral, #/oral/<task code>, #/oral/mix). Read the examiner-style question, answer out
 // loud, reveal the points a good answer covers, grade yourself. Grades are saved only on this device under sqs.oral.v1
 // (never in ppg.v1). The buttons sit above the revealed points, so revealing never moves them.
-import { h, esc } from "../core/util.js?v=afb071c022";
-import { rich, autoTerms } from "../core/rich.js?v=afb071c022";
-import { AREAS, TASKS, ORAL } from "../../data/oral.js?v=afb071c022";
+import { h, esc } from "../core/util.js?v=d0c36e62b5";
+import { rich, autoTerms } from "../core/rich.js?v=d0c36e62b5";
+import { AREAS, TASKS, ORAL } from "../../data/oral.js?v=d0c36e62b5";
 const KEY = "sqs.oral.v1";
 export const oralGrades = () => { try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { return {}; } };
 const save = (g) => { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch (e) {} };

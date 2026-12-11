@@ -3,7 +3,7 @@
 // real-world slang ("nineteen one", "point niner", "wilco"), mandatory readbacks (AIM 4-4-7),
 // and returns a full item-by-item checklist for crisp retryable feedback.
 
-import { PHONETIC } from "./callsign.js?v=afb071c022";
+import { PHONETIC } from "./callsign.js?v=d0c36e62b5";
 
 const WORD_TO_DIGIT = {
   zero: "0", oh: "0", o: "0",
@@ -323,8 +323,17 @@ function matchesTaxiway(norm, twy) {
  * Evaluate a pilot transmission (from voice, typed text, or Tap-to-Build) against step expectations.
  * Returns { passed, perfect, needsReadback, checklist, missingCritical, missingStandard, polishTips, summary, score }.
  */
+export function interpretAirport(text,spec,ctx) {
+  if (!ctx.voice || ctx.airport?.id!=="KSQF" || !spec.ctafClosing) return text;
+  // Only the airport positions of a CTAF voice call. Preserve ambiguous names
+  // everywhere else, including typed calls and references to other traffic.
+  return text
+    .replace(/^\s*(?:scott|scot|rock|squawk|squat)[\s-]*(?:field|filled|feeld)\b(?=[\s,.:;-]+traffic\b)/i,"Squawk Field")
+    .replace(/\b(?:scott|scot|rock|squawk|squat)[\s-]*(?:field|filled|feeld)\b(?=(?:[\s,.-]+traffic)?[\s,.!?]*$)/i,"Squawk Field");
+}
+
 export function evaluateTransmission(rawText, spec, ctx) {
-  const norm = normalizeAviationText(rawText);
+  const norm = normalizeAviationText(interpretAirport(rawText,spec,ctx));
   const { callsign, weather, airport, abbrevAllowed } = ctx;
 
   if (/\bsay again\b|\brepeat\b/.test(norm.text) && norm.words.length <= 8) {
