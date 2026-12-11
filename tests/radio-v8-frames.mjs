@@ -17,11 +17,11 @@ await pg.addInitScript(() => {
   window.speechSynthesis.speak = (u) => { setTimeout(() => { u.onstart && u.onstart(); setTimeout(() => u.onend && u.onend(), 3500); }, 5); };
 });
 const errs = [];
-pg.on("pageerror", (e) => errs.push(e.message));
+pg.on("pageerror", (e) => {console.error(e);errs.push(e.message)});
 const snap = async (name) => { await pg.screenshot({ path: `${OUT}/${which}_${dev.tag}_${name}.png` }); console.log("shot", name); };
 async function start(id) {
   await pg.goto("http://127.0.0.1:8765/radio/");
-  await pg.waitForSelector(".rd-mcard");
+  await pg.waitForSelector("[data-mission]");
   await pg.locator(`[data-mission="${id}"] h3`).click();
   await pg.waitForFunction(() => window.__rd && window.__rd.step);
   await pg.waitForTimeout(1500);

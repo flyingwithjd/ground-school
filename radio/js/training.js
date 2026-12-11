@@ -1,0 +1,96 @@
+import { lessons } from "../data/decisions.js?v=dd79083678";
+import { questions,startDrill } from "./drills.js?v=dd79083678";
+import { esc } from "../../js/core/util.js?v=dd79083678";
+import { createAirportDiagram } from "./diagram.js?v=dd79083678";
+import { AIRPORTS } from "../data/airports.js?v=dd79083678";
+import { MISSION_CATALOG } from "../data/missions.js?v=dd79083678";
+
+const ordered = [...MISSION_CATALOG].sort((a,b)=>a.order-b.order);
+const find = id=>ordered.find(m=>m.id===id);
+const next = store=>find(store.resume?.id) || ordered.find(m=>!store.missions[m.id]?.done) || ordered[0];
+export function welcome(store) {
+  const mission = next(store);
+  const resume = mission.id===store.resume?.id;
+  const completed = ordered.filter(m=>store.missions[m.id]?.done).length;
+  const review = questions.filter(q=>store.drills[q.id]===false).length;
+  return `<section class="rd-opening">
+    <div><span class="label">Radio · ${completed} of ${ordered.length} flights complete</span>
+    <h1 class="ul">Talk the pattern.</h1>
+    <p>Listen to traffic, make the call and see what happens from the cockpit.</p>
+    <div class="rd-upnext"><span class="label">${resume?"In progress · Step "+(store.resume.stepIdx+1):mission.duration+" · "+mission.airportId}</span>
+    <h2>${esc(mission.title)}</h2>
+    <div class="btns"><button class="btn pri arrow" id="launch">${resume?"Resume flight":"Start flight"}</button>
+    <button class="btn" data-drill="${review?"review":"mix"}">${review?"Review "+review+" missed":"Quick drill"}</button></div></div></div>
+    <div id="chart-preview"><span class="label">${mission.airportId} · ${mission.kind==="towered"?"Tower":"CTAF"}</span></div>
+  </section>
+  <details class="rd-prefs"><summary>Aircraft &amp; audio <span class="mono" id="profile"></span></summary>`;
+}
+
+export function library(store) {
+  return `<div class="rd-settings">
+    <label>Controller speed <select id="rate">${[.75,.9,1,1.15].map(v=>`<option value="${v}" ${store.rate===v?"selected":""}>${v}×</option>`).join("")}</select></label>
+    <label>Mic <select id="press"><option value="hold">Hold to talk</option><option value="tap" ${store.tap?"selected":""}>Tap to talk</option></select></label>
+    <label><input type="checkbox" id="clean" ${store.clean?"checked":""}> Clear audio</label>
+    <label><input type="checkbox" id="light" ${store.light?"checked":""}> Map only</label>
+    <label><input type="checkbox" id="left" ${store.left?"checked":""}> Left-handed</label>
+    <button class="rd-mini-btn" id="mic-test">Test mic</button>
+    <small>Speech recognition may use your browser’s online service. Your current flight and its transcripts stay in this browser until completion or replacement.</small>
+    ${store.resume?'<button class="rd-mini-btn" id="discard">Forget unfinished flight</button>':""}
+    <div id="mic-status" role="status"></div>
+  </div></details>
+  <nav class="rd-tabs" aria-label="Practice library">
+    ${["All flights","Non-towered","Towered","Listening","Single calls","Random","Reference"].map((t,i)=>`<button class="chip" data-tab="${i}">${t}</button>`).join("")}
+  </nav>
+  <section id="drill-list" hidden><h2>Listen and decide</h2><p class="dim">Use headphones or follow the transcript. Each round includes an explanation and an FAA reference.</p>
+  <div class="rd-missions">${lessons.map(([name,,items],i)=>`<button class="rd-mcard" data-drill="${i}"><span class="label">${items.filter((_,j)=>store.drills[i+"-"+j]).length} / ${items.length} correct</span><h3>${name} →</h3><p>${esc(items[0][1])}</p></button>`).join("")}</div></section>
+  <section id="single-list" hidden><h2>Practice one call</h2><p class="dim">Jump directly to a transmission or readback. Your saved flight stays in place.</p></section>`;
+}
+
+export function bindTraining({main,store,audio,save,launch,home,hub,recognizer,singles}) {
+  const el = id=>main.querySelector("#"+id);
+  const mission=next(store);
+  const ap=AIRPORTS[mission.airportId];
+  const map=createAirportDiagram(el("chart-preview"),ap);
+  const node=ap.nodes[mission.kind==="towered"?"inbound_e":"dw_30"];
+  map.updateOwnship(node.x,node.z,node.hdg,false);
+  if (mission.kind==="nontowered") map.setRouteHint(["dw_30","dw_30_ext","base_30","final_30","short_fin"]);
+  el("launch").onclick=()=>{audio.unlock();launch(mission,mission.id===store.resume?.id?store.resume:null)};
+  const tabs=main.querySelectorAll("[data-tab]");
+  function select(n) {
+    tabs.forEach(b=>{b.classList.toggle("on",+b.dataset.tab===n);b.setAttribute("aria-pressed",String(+b.dataset.tab===n))});
+    main.querySelectorAll(".rd-group").forEach((g,i)=>g.hidden=n!==0 && n!==i+1);
+    el("drill-list").hidden=n!==3;
+    el("single-list").hidden=n!==4;
+    main.querySelector(".rd-gen").hidden=n!==5;
+    main.querySelector(".rd-slang-sec").hidden=n!==6;
+    if (n===4) singles(el("single-list"));
+  }
+  tabs.forEach(b=>b.onclick=()=>select(+b.dataset.tab));
+  select(0);
+  main.querySelectorAll("[data-drill]").forEach(b=>b.onclick=()=>{
+    const key=b.dataset.drill;
+    let queue=questions.filter(q=>key==="review"?store.drills[q.id]===false:key==="mix" || q.group===+key);
+    if (key==="mix") {
+      for(let i=queue.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]]}
+      queue=queue.slice(0,5);
+    }
+    recognizer.stop();
+    audio.unlock();
+    hub.hidden=false;
+    startDrill({queue,main,store,save,audio,home});
+  });
+  el("rate").onchange=e=>{store.rate=+e.target.value;save(store)};
+  el("press").onchange=e=>{store.tap=e.target.value==="tap";save(store)};
+  for(const k of ["clean","light","left"]) el(k).onchange=e=>{store[k]=e.target.checked;save(store)};
+  if(el("discard")) el("discard").onclick=()=>{store.resume=null;save(store);home()};
+  const mic=el("mic-test"),status=el("mic-status");
+  mic.disabled=!recognizer.supported;
+  mic.onclick=()=>{
+    if(recognizer.isListening()){recognizer.stop();return}
+    audio.stop();
+    status.textContent="Say your callsign, then tap Stop. Your browser may process speech online.";
+    mic.textContent="Stop";
+    const reset=t=>{mic.textContent="Test mic";status.textContent=t};
+    recognizer.start({onInterim:t=>status.textContent=t,onEnd:t=>reset(t?"Heard “"+t+"”":"No speech detected. Check microphone access."),onError:()=>reset("Microphone unavailable. You can still type or build calls.")});
+  };
+}

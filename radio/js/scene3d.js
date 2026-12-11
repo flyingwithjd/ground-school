@@ -6,7 +6,7 @@
 // - Silky 1.3s smootherstep cinematic camera dolly transitions between your aircraft, speaking traffic, and the Control Tower.
 
 import * as THREE from "three";
-import { buildAircraftModel } from "./aircraft-models.js?v=463312f5e3";
+import { buildAircraftModel } from "./aircraft-models.js?v=dd79083678";
 
 const BG = 0x0a0b0e;
 // Dusk palette (Squawk School Dark Ink). Fog colour = the horizon haze so the ground, the

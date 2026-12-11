@@ -1103,3 +1103,111 @@ body.in-sim .rd-top {
   .fs-freq { padding: 0 8px; }
   .fs-com { gap: 4px; }
 }
+
+/* Training library and review */
+.radio-app [hidden]{display:none!important}
+.rd-opening{display:grid;grid-template-columns:1fr 42%;align-items:center;gap:5%;padding:10px 0 36px}
+.rd-opening h1{font-size:clamp(40px,5vw,76px);margin:15px 0;letter-spacing:-.055em;line-height:1.04}
+.rd-opening p,.rd-drill p,.rd-review p{color:var(--ink2);line-height:1.6;max-width:45ch;font-size:17px}
+.rd-upnext{margin-top:30px}
+.rd-upnext h2,.rd-review h2{font-size:clamp(20px,2vw,28px);margin:6px 0 18px;letter-spacing:-.03em}
+#chart-preview{position:relative;overflow:hidden;border:1px solid var(--line2);border-radius:22px;background:radial-gradient(ellipse at 45% 55%,#14253d,#090e17 82%);aspect-ratio:1.32;display:grid;align-items:center}
+#chart-preview .label{position:absolute;top:18px;left:18px;color:#91beff}
+#chart-preview svg{width:100%;height:auto}
+.rd-prefs{border-block-start:1px solid var(--line2);padding:16px 0}
+.rd-prefs summary{display:flex;align-items:center;gap:12px;font-weight:600;cursor:pointer;min-height:34px;list-style:none}
+.rd-prefs summary::-webkit-details-marker{display:none}
+.rd-prefs summary:after{content:"+";font-size:23px;margin-left:auto;color:var(--acc)}
+.rd-prefs[open] summary:after{content:"−"}
+.rd-prefs[open] summary{margin-bottom:16px}
+#profile{font-size:13px;color:var(--ink2);margin-left:auto;text-transform:capitalize}
+.rd-settings,.rd-tabs{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.rd-tabs{border-top:1px solid var(--line2);padding:24px 0;gap:8px}
+.rd-tabs .chip,.rd-settings .rd-mini-btn{min-height:42px}
+.rd-prefs .chip{text-transform:capitalize}
+.rd-settings label{font-size:14px;display:flex;gap:8px;align-items:center}
+.rd-settings select,.rd-drill input{background:var(--panel);border:1px solid var(--line2);padding:12px;border-radius:10px;color:var(--ink);font-size:16px}
+.rd-drill input{width:100%;margin:8px 0 20px}
+.rd-drill h1{font-size:clamp(25px,4vw,42px);letter-spacing:-.04em;line-height:1.15;margin-bottom:24px}
+.rd-drill blockquote{margin:22px 0;padding:16px;border-left:3px solid var(--acc);font-size:19px;background:#111721}
+.rd-drill progress{display:block;width:100%;height:5px;margin:15px 0 34px;accent-color:var(--acc)}
+.rd-drill .btns{margin-bottom:20px}
+.rd-answer{width:100%;background:var(--panel);color:var(--ink);text-align:left;padding:18px;font:inherit;border:1px solid var(--line2);border-radius:14px;margin:6px 0;line-height:1.5}
+.rd-answer:hover,.rd-answer:focus-visible{border-color:var(--acc)}
+.rd-answer.correct{border-color:var(--ok);background:var(--ok-bg)}
+.rd-answer.incorrect{border-color:var(--amber);background:var(--amber-bg)}
+#coach a{color:#8ab8ff;display:inline-block;margin:18px 24px 16px 0}
+#drill-list .rd-mcard{color:var(--ink);font:inherit;text-align:left}
+#drill-list .rd-missions,#single-list h2,.rd-review,.rd-review .btn{margin:20px 0}
+.rd-review .rd-checks{margin-top:12px}
+.rd-review p{margin:10px 0;overflow-wrap:anywhere}
+.rd-map-only{background:#0a1424;display:grid;place-items:center}
+.rd-map-only svg{max-height:72%;width:100%}
+.fs-dock{max-height:calc(100dvh - 128px);overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;scrollbar-width:thin}
+.fs-dock>*{flex-shrink:0}
+.fs-dock .fs-controls{position:sticky;bottom:0;background:#0b0e14;border-radius:16px;z-index:3}
+.fs-dock.rd-left .fs-controls{flex-direction:row-reverse}
+.fs-type-input,.fs-dock input{font-size:16px}
+.fs-fb{overflow-wrap:anywhere}
+.fs-fb details{padding:8px 0}
+.fs-fb summary{cursor:pointer}
+@media(min-width:1080px){
+  .fs-app{--rail:clamp(380px,32vw,500px)}
+  .fs-canvas{width:calc(100% - var(--rail));top:64px;height:calc(100% - 64px)}
+  .fs-dock{left:auto;right:0;transform:none;width:var(--rail);top:64px;bottom:0;max-height:none;border-left:1px solid var(--line2);background:var(--bg);padding:20px;gap:16px}
+  .fs-dock:before{content:"FLIGHT INSTRUCTOR";font:500 12px var(--mono);letter-spacing:.14em;color:var(--ink2);padding:6px 0}
+  .fs-dock .fs-controls,.fs-dock .fs-taxi-grid{margin-top:auto}
+  .fs-dock .fs-taxi-grid{grid-template-columns:1fr}
+  .fs-cue-txt{font-size:17px;line-height:1.55}
+  .fs-dock .fs-cue{order:-1;padding:18px}
+  .fs-dock .fs-builder{max-height:44dvh}
+  .fs-app .fs-atc{right:calc(var(--rail) + 16px);width:min(330px,30vw)}
+  .fs-app .fs-spk-pill{max-width:calc(100vw - var(--rail) - 36px)}
+}
+@media(max-width:860px){
+  .rd-opening{grid-template-columns:1fr;gap:0}
+  #chart-preview{display:none}
+  .rd-upnext{margin-top:22px}
+  .rd-opening p{margin:14px 0}
+}
+@media(max-width:680px){
+  .rd-opening{padding:0 0 24px}
+  .rd-tabs{gap:6px;padding:16px 0}
+  .rd-tabs .chip{font-size:13px;padding-inline:12px}
+  .rd-prefs summary{font-size:14px}
+  #profile{font-size:11px}
+  .fs-top .fs-iconbtn{min-height:36px;padding:0 9px;font-size:12px}
+  .fs-top .fs-freq{min-height:36px;padding:0 8px;font-size:12px}
+  .fs-cue-txt,.fs-fb{font-size:15px}
+  .fs-controls .fs-ptt,.fs-controls .fs-sidebtn{min-height:54px}
+  .fs-dock{max-height:calc(100dvh - 126px)}
+  .fs-app .fs-gps,.fs-app .fs-atc{top:calc(max(11px,env(safe-area-inset-top)) + 88px)}
+}
+@media(max-height:530px) and (orientation:landscape){
+  .fs-app .fs-dock{width:48%;left:auto;right:8px;transform:none;max-height:calc(100dvh - 108px)}
+  .fs-app .fs-gps{width:40%;max-height:54dvh}
+  .fs-app .fs-atc{left:8px;width:46%;max-height:60dvh;overflow:auto}
+  .fs-app:has(.fs-atc:not([hidden])) .fs-gps{visibility:hidden}
+}
+@media(prefers-reduced-motion:reduce){
+  .radio-app *{animation:none!important;transition:none!important}
+}
+.fs-dock:before{order:-2}
+.fs-app:has(.rd-map-only) .fs-gps-map{display:none}
+.fs-app:has(.rd-map-only) .fs-gps{height:auto}
+.rd-fict{margin:28px 0}
+.rd-group{margin-top:14px}
+.rd-settings small{width:100%;color:var(--ink2);line-height:1.6}
+#mic-status{overflow-wrap:anywhere;min-width:0}
+@media(max-width:680px){
+  .rd-app .rd-tabs{gap:4px}
+  .rd-tabs .chip{font-size:12px;padding-inline:10px}
+  .fs-app .fs-atc{max-height:29dvh;overflow-y:auto}
+  .fs-atc-head{flex-wrap:wrap}
+  .fs-app:has(.rd-map-only) .rd-map-only{height:48dvh;top:15dvh}
+}
+@media(max-height:530px) and (orientation:landscape){
+ .fs-app .fs-canvas{width:50%;height:78dvh;top:22dvh}
+ .fs-app .fs-canvas.rd-map-only{height:65dvh;top:34dvh}
+ .fs-app .fs-atc{max-height:60dvh}
+}

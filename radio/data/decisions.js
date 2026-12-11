@@ -1,0 +1,53 @@
+// [transmission or context, question, preferred response, distractor, rationale]
+export const lessons = [
+  ["First calls","4_2",[
+    ["Skyhawk eight three one Foxtrot Whiskey, contact tower one one eight point one.","Which frequency did you hear?","118.1","118.01","Read back the frequency with your identification before switching."],
+    ["November seven two Juliet Delta.","Which tail number did you hear?","N72JD","N72GD","Juliett represents J. Golf represents G."],
+    ["Runway two eight left, wind two nine zero at eight.","Which runway was named?","28L","29L","The second number gives wind direction."],
+    ["Squawk Regional information Echo. Wind two eight zero at seven. Altimeter three zero zero four.","Which ATIS code should you report?","Echo","30.04","The letter identifies the edition. The last four digits are the altimeter setting."],
+    ["Two pilots are still exchanging a readback.","You have a routine request. What now?","Listen for a break","Key the mic immediately","Allow the exchange to finish before transmitting."],
+    ["You just switched to a new controller.","How should you identify yourself on initial contact?","Full aircraft identification","Last three characters only","Let ATC initiate an abbreviation after contact. Use full identification if callsigns sound alike."],
+  ]],
+  ["Pattern judgment","4_1",[
+    ["Lakeside traffic, Cherokee turning final three zero, Lakeside.","You are at Squawk Field on the same CTAF. Where is this traffic reporting?","Lakeside","Squawk Field","Multiple fields can use one frequency. Listen for the name at both ends."],
+    ["Squawk Field traffic, yellow Cub on final three zero, Squawk Field.","You are holding short and see the Cub on short final. What now?","Wait clear and monitor","Depart immediately","A departure announcement gives no priority over landing traffic."],
+    ["You have announced inbound twice. The frequency is quiet.","What does the silence tell you?","Traffic may still be present","The pattern is empty","Continue looking outside. Some aircraft may have no radio."],
+    ["The airport diagram shows right traffic for runway three zero.","Which base call matches that circuit?","Right base three zero","Left base three zero","Use the published pattern for this runway."],
+    ["The aircraft ahead remains on the runway as you approach the threshold. A safe landing is no longer possible.","What is your priority?","Go around and announce when able","Continue because you called final","Fly the airplane first. Communicate your change of plan when workload permits."],
+    ["Squawk Field traffic, Bonanza five miles straight in three zero, Squawk Field.","On downwind you cannot locate the Bonanza. What should you report?","Your actual position and intentions","Traffic in sight","Be honest about visual contact. Clarify positions and maintain spacing."],
+    ["Your main wheels have crossed the runway holding position marking. The tail is still behind it.","Can you announce clear of the runway?","Wait until entirely clear","Yes, the wheels are clear","Check that the entire aircraft has passed the applicable holding position marking."],
+  ]],
+  ["Ground & tower","4_3",[
+    ["Skyhawk eight three one Foxtrot Whiskey, runway two eight left, taxi via Bravo, Foxtrot, hold short of runway two eight right.","Where must you stop?","Before 28R","Before 28L only","The destination runway and the hold-short runway are different. Read back the restriction."],
+    ["Runway two eight right, line up and wait.","What remains outstanding?","Takeoff clearance","Permission to line up","Line up and wait does not authorize takeoff."],
+    ["Skyhawk eight three one Foxtrot Whiskey, continue, traffic departing.","Do you have a landing clearance?","No, verify before landing","Yes, continue means cleared","Continue the approach as instructed. Resolve missing clearance in time to go around."],
+    ["Skyhawk eight three one Foxtrot Whiskey, runway two eight right, cleared for the option.","Is a full stop among the options?","Yes","Touch-and-go only","The option can include a full stop, touch-and-go, stop-and-go, low approach or missed approach. Advise of expected delay."],
+    ["Ground gave a taxi route that you cannot trace on the diagram.","What should you request while safely stopped?","Progressive taxi","A takeoff clearance","Ask for step-by-step assistance before proceeding."],
+    ["Tower requests a short approach. You cannot safely comply.","How do you respond?","Unable short approach","Accept to avoid a delay","Advise Tower promptly so the controller can adjust sequencing."],
+    ["Skyhawk one Foxtrot Whiskey, extend downwind, I will call your base.","When should you turn base under this instruction?","When Tower calls it","At your normal turning point","If spacing or safety becomes a concern, advise Tower immediately."],
+    ["Runway two eight left, taxi via Bravo, Foxtrot. Hold short runway two eight right.","What route did Ground assign?","Bravo then Foxtrot","Foxtrot then Bravo","Read the route in order and verify it on the diagram."],
+  ]],
+  ["Airspace","3_2",[
+    ["Aircraft calling Municipal Tower, standby.","You are outside Class D. Have you established two-way communications?","No, stay outside","Yes, Tower answered","No aircraft identification was used."],
+    ["Skyhawk eight three one Foxtrot Whiskey, Municipal Tower, standby.","You are that aircraft. Is two-way communication established for Class D?","Yes","No","Tower used your callsign. Comply with any restrictions and all other entry requirements."],
+    ["Skyhawk eight three one Foxtrot Whiskey, remain outside Class Charlie and standby.","You heard your callsign. Can you enter?","Remain outside","Enter now","The explicit restriction applies even though two-way communications exist."],
+    ["Skyhawk eight three one Foxtrot Whiskey, radar contact.","You are approaching Class B on a routine VFR flight. May you enter on that message?","Wait for an explicit Bravo clearance","Enter because you are identified","Radar contact alone does not authorize Class B entry."],
+    ["Skyhawk eight three one Foxtrot Whiskey, cleared into the Bravo, maintain four thousand.","Which restriction travels with the clearance?","Maintain 4,000","Altitude at pilot discretion","Read back the clearance and altitude. Request an amendment if unable."],
+    ["The Class C shelf on your chart begins above your current altitude.","How do you determine the boundary for a climb?","Check the charted floor and lateral limits","Assume every shelf starts at five miles","Class C areas are individually tailored. Establish required communications before entry."],
+  ]],
+  ["En route","4_4",[
+    ["Skyhawk eight three one Foxtrot Whiskey, fly heading two four zero, maintain five thousand five hundred.","What numbers go in the readback?","240 and 5,500","240 and 5,000","Repeat the assigned heading and altitude with aircraft identification."],
+    ["Skyhawk eight three one Foxtrot Whiskey, squawk four two six three.","Which code did Approach assign?","4263","4623","Copy the digits in order. Ask again if any digit is uncertain."],
+    ["Skyhawk eight three one Foxtrot Whiskey, contact Approach one two four point six.","Which frequency is next?","124.6","142.6","Acknowledge the handoff before changing frequency."],
+    ["Traffic eleven o’clock, two miles, opposite direction. You have yet to see it.","What is accurate?","Negative contact, looking","Traffic in sight","Report visual contact only when you actually see the traffic."],
+    ["You heard the heading but missed the assigned altitude.","What should you request?","Say again altitude","Guess from the previous clearance","Ask for the missing portion before acting on uncertain information."],
+    ["Skyhawk nine two one Foxtrot Whiskey, descend and maintain three thousand.","You are Skyhawk 831FW. What should you do?","Keep your assignment and clarify if unsure","Descend because the suffix matches","The complete identification differs. Use your full callsign to resolve doubt."],
+  ]],
+  ["Abnormal situations","6_1",[
+    ["An unexpected problem is taking all your attention. ATC asks a routine question.","What takes priority?","Maintain aircraft control","Finish a perfect readback","Aviate first. Communicate when able and ask for help early."],
+    ["Visibility is deteriorating and you are unsure of your position.","What should you communicate?","State the problem and request assistance early","Wait until the situation is critical","Give an honest account of your situation while you still have options."],
+    ["A passenger has a serious medical problem. You need immediate priority.","Which call best communicates the situation?","Declare the emergency and state what help you need","Make a routine request without mentioning the problem","Plain language is appropriate. Identify the aircraft, describe the emergency and tell ATC your intentions."],
+    ["A controller issues an instruction that you cannot safely follow during an emergency.","How should you respond when able?","Say unable and explain your intentions","Accept without mentioning the conflict","Communicate your limitations so ATC can assist."],
+    ["You need immediate help but cannot remember the standard distress message.","What should you do?","Explain the emergency in plain language now","Wait until you recall every item","Prioritize control and a clear request for assistance. Add details as workload allows."],
+  ]],
+];

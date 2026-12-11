@@ -22,7 +22,7 @@ await pg.addInitScript(() => {
 let bad = 0;
 const ok = (c, m) => { console.log((c ? "   ok   " : "   FAIL ") + m); if (!c) bad++; };
 const errs = [];
-pg.on("pageerror", (e) => errs.push(e.message));
+pg.on("pageerror", (e) => {console.error(e);errs.push(e.message)});
 pg.on("console", (m) => { if (m.type() === "error") errs.push(m.text()); });
 const shot = async (name) => { if (SHOTS) await pg.screenshot({ path: `${OUT}/${name}_${dev.tag}.png` }); };
 
@@ -46,11 +46,12 @@ async function minFont() {
 }
 
 await pg.goto("http://127.0.0.1:8765/radio/");
-await pg.waitForSelector(".rd-mcard");
+await pg.waitForSelector("[data-mission]");
 ok((await pg.locator("[data-landing]").count()) === 0, "no Full Stop / Touch-and-Go selector on the hub");
 const hubText = await pg.evaluate(() => document.body.innerText);
 ok(!/boise|caldwell|silverhawk|kboi|keul|jackson jet/i.test(hubText), "hub has no real airport names");
 ok(/Squawk Field \(KSQF\)/i.test(hubText) && /Squawk Regional \(KSQR\)/i.test(hubText), "hub groups by airport");
+await pg.locator(".rd-prefs summary").first().click();
 await pg.locator("#rd-voice-test").click();
 await pg.waitForTimeout(400);
 ok(await pg.evaluate(() => window.__spoken.some((t) => /cleared for takeoff/.test(t))), "Test voice sends speech after the tap (unlock + speak)");
@@ -66,7 +67,7 @@ await shot("hub");
 
 async function startMission(id) {
   await pg.goto("http://127.0.0.1:8765/radio/");
-  await pg.waitForSelector(".rd-mcard");
+  await pg.waitForSelector("[data-mission]");
   await pg.locator(`[data-mission="${id}"] h3`).click();
   await pg.waitForFunction(() => window.__rd && window.__rd.step);
   await pg.waitForTimeout(600);

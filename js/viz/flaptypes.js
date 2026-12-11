@@ -13,10 +13,10 @@
 // Servo tab: the cockpit control moves only the tab, and the tab's force moves the surface. Antiservo tab: moves in the
 // same direction as the stabilator's trailing edge, making it less sensitive (more feel); it also trims.
 // Lift/drag values, deflection angles and stall angles are illustrative, not published values.
-import { frame, chips, slider, row } from "./base.js?v=463312f5e3";
-import { planeStage } from "./planestage.js?v=463312f5e3";
-import { sectionModel, airfoil, rotP } from "./section-models.js?v=463312f5e3";
-import { h, clamp, reduced } from "../core/util.js?v=463312f5e3";
+import { frame, chips, slider, row } from "./base.js?v=dd79083678";
+import { planeStage } from "./planestage.js?v=dd79083678";
+import { sectionModel, airfoil, rotP } from "./section-models.js?v=dd79083678";
+import { h, clamp, reduced } from "../core/util.js?v=dd79083678";
 const D = Math.PI / 180;
 export const WING = {
   plain: { name: "Plain flap", dl: 0.5, dd: 0.6, crit: 16, say: ["Plain flap", "The simplest flap: more camber, more lift and a lot more drag. The nose tends to pitch down."] },

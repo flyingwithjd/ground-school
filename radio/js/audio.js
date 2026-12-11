@@ -257,7 +257,7 @@ export function createRadioAudio() {
   }
 
   let lastSpeechOk = null; // null = unknown, true = a voice started, false = no voice played
-  function speak({ text, role = "ground", realism = "guided", audioUrl = null, onStart = null, onEnd = null, onNoVoice = null } = {}) {
+  function speak({ speed=1, clean=false, text, role = "ground", realism = "guided", audioUrl = null, onStart = null, onEnd = null, onNoVoice = null } = {}) {
     const wasSpeaking = !unlockPending && "speechSynthesis" in window && (window.speechSynthesis.speaking || window.speechSynthesis.pending);
     stop();
     const mySeq = speechSeq;
@@ -271,7 +271,7 @@ export function createRadioAudio() {
       transmitting = true;
       if (onStart) onStart();
       // The radio-static graph must never block speech: any WebAudio failure is ignored.
-      try { playKeyDown(); startStaticBed(prof.staticVol); } catch (e) {}
+      try { playKeyDown(); if(!clean) startStaticBed(prof.staticVol); } catch (e) {}
 
       let done = false;
       const finish = (spoken = true) => {
@@ -313,7 +313,7 @@ export function createRadioAudio() {
         try {
           const u = new SpeechSynthesisUtterance(chunks[i]);
           if (useVoice && v) { u.voice = v; u.lang = v.lang || "en-US"; } else { u.lang = "en-US"; }
-          u.rate = realism === "real" ? prof.rateReal : prof.rateClean;
+          u.rate = speed * (realism === "real" ? prof.rateReal : prof.rateClean);
           u.pitch = isNatural ? 1.0 + (prof.pitch - 1.0) * 0.35 : prof.pitch;
           u.volume = 1;
           u.onstart = () => { started = true; lastSpeechOk = true; };
