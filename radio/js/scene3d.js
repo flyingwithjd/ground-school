@@ -9,6 +9,12 @@ import * as THREE from "three";
 import { buildAircraftModel } from "./aircraft-models.js?v=f44bd53654";
 
 const BG = 0x0a0b0e;
+// Dusk palette (Squawk School Dark Ink). Fog colour = the horizon haze so the ground, the
+// mountains and the sky meet without a visible edge.
+const HAZE = 0x141c2a;
+const SKY_TOP = "#05070b";
+const SKY_MID = "#0a1019";
+const SKY_HORIZON = "#26375a";
 const INK = 0xf2f1ec;
 const ACC = 0x3b82f6;
 const ACC_BRIGHT = 0x60a5fa;
@@ -89,13 +95,13 @@ function makeGlowTexture(rgbStr) {
 
 function makeRunwayAsphaltTexture() {
   return makeCanvasTexture(256, 512, (ctx, w, h) => {
-    ctx.fillStyle = "#1d2028";
+    ctx.fillStyle = "#2a2e38";
     ctx.fillRect(0, 0, w, h);
     // Subtle asphalt grain
     for (let i = 0; i < 1600; i++) {
       const x = (i * 73) % w;
       const y = (i * 197) % h;
-      const v = 26 + (i % 16);
+      const v = 38 + (i % 16);
       ctx.fillStyle = `rgb(${v},${v + 2},${v + 7})`;
       ctx.fillRect(x, y, 2, 2);
     }
@@ -265,62 +271,62 @@ function buildSignMesh(sign) {
   return g;
 }
 
-// Sculpted 3D valley foothills terrain ring along the horizon!
-function buildFoothillsTerrain() {
+// Distant mountain ranges: two closed rings of smooth ridgelines far beyond the 10 NM inbound
+// points, so they always read as a backdrop. Each ring is one watertight strip (no seams), its
+// base sits below the ground (never floating), and it is drawn without fog in hand-picked dusk
+// colours: dark at the base, a little lighter at the crest.
+function ridgeHeight(a, seed, base, amp) {
+  let h = 0;
+  const f = [[2, 0.34], [3, 0.24], [5, 0.17], [8, 0.11], [13, 0.07], [21, 0.04]];
+  for (let k = 0; k < f.length; k++) {
+    const [fr, w] = f[k];
+    h += Math.sin(a * fr + seed * (k + 1) * 1.7) * w;
+  }
+  // Higher ranges to the north (-Z), lower to the south.
+  const north = 0.65 + 0.35 * Math.max(0, -Math.sin(a));
+  return Math.max(base * 0.45, (base + amp * (h + 0.55)) * north);
+}
+
+function buildFoothillsTerrain(center = { x: 0, z: 0 }) {
   const g = new THREE.Group();
-  const segs = 96;
-  const rInner = 1150;
-  const rPeak = 1480;
-  const rOuter = 1780;
-  const pos = [];
-  const idx = [];
-
-  for (let i = 0; i <= segs; i++) {
-    const a = (i / segs) * Math.PI * 2;
-    const ca = Math.cos(a);
-    const sa = Math.sin(a);
-    // Higher foothills along the North / Northeast (-Z / +X, a around -PI/2 to 0)
-    const northBias = Math.max(0.25, Math.sin(-a + 0.45) * 0.65 + 0.6);
-    const peakH = (32 + Math.sin(a * 5) * 20 + Math.cos(a * 11 + 1.1) * 14 + Math.sin(a * 23) * 7) * northBias;
-    const backH = peakH * 0.55 + 8;
-
-    pos.push(ca * rInner, -0.2, sa * rInner);
-    pos.push(ca * rPeak, Math.max(6, peakH), sa * rPeak);
-    pos.push(ca * rOuter, backH, sa * rOuter);
+  const ranges = [
+    { r: 3350, base: 150, amp: 260, seed: 2.3, low: 0x0e141d, high: 0x172130 },
+    { r: 2750, base: 70, amp: 150, seed: 5.1, low: 0x090c12, high: 0x10161f },
+  ];
+  const segs = 360;
+  const c = new THREE.Color();
+  const rgb = (hex) => (c.setHex(hex), [c.r, c.g, c.b]); // sRGB hex -> working (linear) colour
+  for (const rg of ranges) {
+    const lo = rgb(rg.low);
+    const hi = rgb(rg.high);
+    const pos = [];
+    const col = [];
+    const idx = [];
+    for (let i = 0; i <= segs; i++) {
+      const a = (i / segs) * Math.PI * 2;
+      const h = ridgeHeight(a, rg.seed, rg.base, rg.amp);
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      // base (below ground, a little closer) then crest
+      pos.push(center.x + ca * (rg.r - 140), -30, center.z + sa * (rg.r - 140));
+      pos.push(center.x + ca * rg.r, h, center.z + sa * rg.r);
+      col.push(...lo, ...hi);
+    }
+    for (let i = 0; i < segs; i++) {
+      const k = i * 2;
+      idx.push(k, k + 1, k + 3, k, k + 3, k + 2);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+    geo.setIndex(idx);
+    const mesh = new THREE.Mesh(
+      geo,
+      new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, toneMapped: false, side: THREE.DoubleSide })
+    );
+    mesh.renderOrder = -2;
+    g.add(mesh);
   }
-  for (let i = 0; i < segs; i++) {
-    const k = i * 3;
-    const n = (i + 1) * 3;
-    idx.push(k, k + 1, n + 1, k, n + 1, n);
-    idx.push(k + 1, k + 2, n + 2, k + 1, n + 2, n + 1);
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  geo.setIndex(idx);
-  geo.computeVertexNormals();
-
-  const mesh = new THREE.Mesh(
-    geo,
-    new THREE.MeshStandardMaterial({
-      color: 0x131926,
-      roughness: 0.92,
-      metalness: 0.08,
-      flatShading: true,
-    })
-  );
-  g.add(mesh);
-
-  // Subtle glowing ridge line tracing the foothills peak crest
-  const crestPts = [];
-  for (let i = 0; i <= segs; i++) {
-    crestPts.push(new THREE.Vector3(pos[i * 9 + 3], pos[i * 9 + 4] + 0.4, pos[i * 9 + 5]));
-  }
-  g.add(
-    new THREE.Line(
-      new THREE.BufferGeometry().setFromPoints(crestPts),
-      new THREE.LineBasicMaterial({ color: 0x334768, transparent: true, opacity: 0.58 })
-    )
-  );
   return g;
 }
 
@@ -349,17 +355,17 @@ function buildAirportGeometry(airport, glows) {
 
   // Subtle dark valley ground plane + radar grid
   const groundPlane = new THREE.Mesh(
-    new THREE.CircleGeometry(1850, 64),
-    new THREE.MeshStandardMaterial({ color: 0x0b0d12, roughness: 0.96, metalness: 0.04 })
+    new THREE.CircleGeometry(3300, 96),
+    new THREE.MeshStandardMaterial({ color: 0x0e121a, roughness: 0.96, metalness: 0.04 })
   );
   groundPlane.rotation.x = -Math.PI / 2;
   groundPlane.position.y = -0.25;
   root.add(groundPlane);
 
-  const grid = new THREE.GridHelper(2400, 96, 0x252b38, 0x13161e);
+  const grid = new THREE.GridHelper(2400, 96, 0x2a3242, 0x1a2030);
   grid.position.y = -0.1;
   grid.material.transparent = true;
-  grid.material.opacity = 0.36;
+  grid.material.opacity = 0.42;
   root.add(grid);
 
   // Calibrated NM range rings (2 NM, 5 NM Class C / 4 NM, 8 NM, 10 NM)
@@ -379,48 +385,48 @@ function buildAirportGeometry(airport, glows) {
     );
   }
 
-  // Sculpted foothills mountain range + atmospheric twilight sky dome
-  root.add(buildFoothillsTerrain());
+  // Distant mountain ranges (centred on the field)
+  root.add(buildFoothillsTerrain(center));
 
+  // Dusk sky dome + stars. This group follows the camera every frame, so the sky never warps or
+  // shows an edge however far out the inbound views start.
+  const skyGroup = new THREE.Group();
   const skyDome = new THREE.Mesh(
-    new THREE.SphereGeometry(1950, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.55),
+    new THREE.SphereGeometry(3900, 48, 24),
     new THREE.MeshBasicMaterial({
-      map: makeCanvasTexture(64, 256, (ctx, w, h) => {
+      map: makeCanvasTexture(16, 512, (ctx, w, h) => {
         const g = ctx.createLinearGradient(0, 0, 0, h);
-        g.addColorStop(0.0, "#05070c");
-        g.addColorStop(0.45, "#090f1d");
-        g.addColorStop(0.76, "#14223e");
-        g.addColorStop(0.92, "#1f355e");
-        g.addColorStop(1.0, "#0b0d12");
+        g.addColorStop(0.0, SKY_TOP);
+        g.addColorStop(0.3, SKY_MID);
+        g.addColorStop(0.47, SKY_HORIZON);
+        g.addColorStop(0.5, "#141c2a");
+        g.addColorStop(1.0, "#0b0e14");
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, w, h);
       }),
       side: THREE.BackSide,
       depthWrite: false,
+      fog: false,
+      toneMapped: false,
     })
   );
-  root.add(skyDome);
-
-  // Subtle stars & distant valley city lights
+  skyDome.renderOrder = -3;
+  skyDome.material.map.colorSpace = THREE.SRGBColorSpace;
+  skyDome.material.map.needsUpdate = true;
+  skyGroup.add(skyDome);
   const starPos = [];
-  const starCol = [];
-  for (let i = 0; i < 280; i++) {
-    const a = (i / 280) * Math.PI * 2 + (i % 7) * 0.014;
-    const dist = 1080 + (i % 15) * 32;
-    const isSky = i % 3 === 0;
-    const y = isSky ? 95 + (i % 19) * 26 : 1.8 + (i % 4) * 1.4;
-    starPos.push(Math.cos(a) * dist, y, Math.sin(a) * dist);
-    if (isSky) starCol.push(0.78, 0.86, 1.0);
-    else if (i % 4 === 0) starCol.push(0.98, 0.74, 0.36);
-    else starCol.push(0.48, 0.68, 0.96);
+  for (let i = 0; i < 260; i++) {
+    const a = i * 2.39996;
+    const el = 0.12 + ((i * 0.61803) % 1) * 1.25;
+    const r = 3700;
+    starPos.push(Math.cos(a) * Math.cos(el) * r, Math.sin(el) * r, Math.sin(a) * Math.cos(el) * r);
   }
   const starGeo = new THREE.BufferGeometry();
   starGeo.setAttribute("position", new THREE.Float32BufferAttribute(starPos, 3));
-  starGeo.setAttribute("color", new THREE.Float32BufferAttribute(starCol, 3));
-  root.add(
+  skyGroup.add(
     new THREE.Points(
       starGeo,
-      new THREE.PointsMaterial({ size: 3.4, vertexColors: true, transparent: true, opacity: 0.56, sizeAttenuation: true })
+      new THREE.PointsMaterial({ color: 0xc8d8ff, size: 2.2, transparent: true, opacity: 0.55, sizeAttenuation: false, fog: false, depthWrite: false })
     )
   );
 
@@ -886,7 +892,7 @@ function buildAirportGeometry(airport, glows) {
   patternGroup.visible = false;
   root.add(patternGroup);
 
-  return { root, beaconObj, wigwags, windsocks, patternGroup, towerRadioWaves, towerLabel };
+  return { root, skyGroup, beaconObj, wigwags, windsocks, patternGroup, towerRadioWaves, towerLabel };
 }
 
 export function createAirportScene(container, airport, weather = null) {
@@ -907,7 +913,7 @@ export function createAirportScene(container, airport, weather = null) {
   renderer.debug.checkShaderErrors = false;
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(BG, 0.00022);
+  scene.fog = new THREE.FogExp2(HAZE, 0.00042);
 
   // Real PBR twilight lighting so aircraft skins, wings, tower glass, and foothills have real depth!
   const hemi = new THREE.HemisphereLight(0x9dc2ff, 0x161b26, 1.25);
@@ -919,7 +925,7 @@ export function createAirportScene(container, airport, weather = null) {
   rimLight.position.set(460, 220, 380);
   scene.add(rimLight);
 
-  const camera = new THREE.PerspectiveCamera(46, 16 / 9, 0.5, 4400);
+  const camera = new THREE.PerspectiveCamera(46, 16 / 9, 0.5, 9000);
 
   const glows = {
     white: makeGlowTexture("242,241,236"),
@@ -931,6 +937,7 @@ export function createAirportScene(container, airport, weather = null) {
 
   const env = buildAirportGeometry(airport, glows);
   scene.add(env.root);
+  scene.add(env.skyGroup);
 
   const windBlowTo = (((weather?.windDir ?? airport.defaultWind.dir) + 180) % 360);
   env.windsocks.forEach((ws) => {
@@ -1551,6 +1558,13 @@ export function createAirportScene(container, airport, weather = null) {
     return uRaw;
   }
 
+  // Airport name tag that stays readable from far out (inbound views), hidden up close.
+  const aptTag = makeLabelSprite(`${airport.name.toUpperCase()} · ${airport.id}`, { color: "#f2f1ec", border: "#3b82f6", scaleW: 22, scaleH: 3.2 });
+  const aptCenter = airport.center || { x: 0, z: 0 };
+  aptTag.position.set(aptCenter.x, 40, aptCenter.z);
+  aptTag.visible = false;
+  scene.add(aptTag);
+
   function step(now) {
     rafId = null;
     if (destroyed || document.hidden || paused || !onScreen) return;
@@ -1701,6 +1715,36 @@ export function createAirportScene(container, airport, weather = null) {
           Math.max(0.5, state.y + (state.onGround ? 1.5 : -9)),
           state.z + fwd.z * ahead
         );
+        if (!state.onGround) {
+          const tx = center.x - state.x, tz = center.z - state.z;
+          const dist = Math.hypot(tx, tz);
+          const facing = dist > 1 ? (tx * fwd.x + tz * fwd.z) / dist : 0;
+          if (dist > 240 && facing > 0.2) {
+            // Inbound and pointed at the field: steer the view toward it, pitch kept so the
+            // airplane stays mid-screen.
+            const w = clamp((dist - 240) / 500, 0, 0.5) * facing;
+            const lookX = state.x + (tx / dist) * Math.min(dist, 260);
+            const lookZ = state.z + (tz / dist) * Math.min(dist, 260);
+            targetCamLook.x += (lookX - targetCamLook.x) * w;
+            targetCamLook.z += (lookZ - targetCamLook.z) * w;
+            targetCamLook.y = state.y - 9 - 22 * (w / 0.5);
+            targetCamPos.x -= fwd.x * 14 * w;
+            targetCamPos.z -= fwd.z * 14 * w;
+          } else if (dist <= 520) {
+            // In the pattern the runway is beside you (downwind) or ahead (base/final). Swing the
+            // camera out to the far side and aim partway at the field so the runway stays in view.
+            const side = new THREE.Vector3(-fwd.z, 0, fwd.x); // right of the nose
+            const fieldSide = Math.sign(side.x * tx + side.z * tz) || 1;
+            const across = Math.abs(side.x * tx + side.z * tz) / Math.max(1, dist);
+            const w = clamp(across, 0, 1) * 0.55;
+            targetCamPos.x -= side.x * fieldSide * 30 * w;
+            targetCamPos.z -= side.z * fieldSide * 30 * w;
+            targetCamPos.y += 10 * w;
+            targetCamLook.x += (center.x - targetCamLook.x) * 0.32 * w;
+            targetCamLook.z += (center.z - targetCamLook.z) * 0.32 * w;
+            targetCamLook.y += (0 - targetCamLook.y) * 0.25 * w;
+          }
+        }
       }
     }
 
@@ -1725,6 +1769,7 @@ export function createAirportScene(container, airport, weather = null) {
 
     camera.position.copy(camPos);
     camera.lookAt(camLook);
+    env.skyGroup.position.copy(camPos);
 
     if (state.incursionFlash > 0) {
       state.incursionFlash = Math.max(0, state.incursionFlash - dt * 1.4);
@@ -1732,6 +1777,16 @@ export function createAirportScene(container, airport, weather = null) {
       renderer.setClearColor((r << 16) | (11 << 8) | 14, 1);
     } else {
       renderer.setClearColor(BG, 1);
+    }
+
+    {
+      const d = Math.hypot(camera.position.x - aptCenter.x, camera.position.z - aptCenter.z);
+      aptTag.visible = d > 300 && state.camMode !== "cockpit" && !speakerFocus;
+      if (aptTag.visible) {
+        const k = clamp(d / 300, 1, 3.6);
+        aptTag.scale.set(22 * k, 3.2 * k, 1);
+        aptTag.position.y = 30 + d * 0.05;
+      }
     }
 
     renderer.render(scene, camera);
