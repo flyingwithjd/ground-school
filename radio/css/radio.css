@@ -1211,3 +1211,7 @@ body.in-sim .rd-top {
  .fs-app .fs-canvas.rd-map-only{height:65dvh;top:34dvh}
  .fs-app .fs-atc{max-height:60dvh}
 }
+.rd-skill-row{display:grid;grid-template-columns:minmax(130px,1fr) 1fr 52px;gap:12px;align-items:center;margin:14px 0;font-size:14px}
+.rd-skill-row progress{width:100%;height:7px;accent-color:var(--acc)}
+.rd-skill-row .mono{text-align:right}
+@media(max-width:360px){.rd-skill-row{grid-template-columns:105px 1fr 42px}}

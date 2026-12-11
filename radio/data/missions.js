@@ -1,3 +1,4 @@
+import {airspaceMissions,normalPattern,enroute} from "./airspace.js?v=afb071c022";
 // 9 Generic Aviation Radio Missions + Dynamic Random Flight Generator.
 // - 5 Towered Class C missions at KSQR (Squawk Regional, Squawk Regional ID)
 // - 4 Non-Towered CTAF missions at KSQF (Squawk Field Airport, Squawk Field ID — Right Traffic Rwy 30!)
@@ -9,7 +10,7 @@ import {
   speakRunway,
   speakFreq,
   speakAltimeter,
-} from "../js/callsign.js?v=dd79083678";
+} from "../js/callsign.js?v=afb071c022";
 
 function wrongAtisWord(currentWord) {
   const pool = ["Alfa", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Kilo", "Mike", "Romeo", "Tango"];
@@ -62,7 +63,7 @@ function intentSpec(isTnG, critical = false, optional = false) {
 }
 
 function lapIntent(intents, lap) {
-  return lap < MAX_LAPS && (intents || [])[lap] === "tng";
+  return lap < MAX_LAPS && ["tng","low","stopgo"].includes(intents?.[lap]);
 }
 
 /**
@@ -74,7 +75,7 @@ function lapIntent(intents, lap) {
 function buildFieldPatternTail(cs, isTnG, { prefix = "ctaf", fromExt = false, clearHint = null, intents = [], lap = 0 } = {}) {
   const sfx = lap ? `-l${lap}` : "";
   const id = (s) => `${prefix}${sfx}-${s}`;
-  const intent = intentPhrase(isTnG);
+  const intent = intents[lap]==="low"?"low approach":intents[lap]==="stopgo"?"stop and go":intentPhrase(isTnG);
       const altIntent = intentPhrase(!isTnG);
   const lapTag = lap ? `Circuit ${lap + 1}: ` : "";
   const steps = [];
@@ -156,7 +157,7 @@ function buildFieldPatternTail(cs, isTnG, { prefix = "ctaf", fromExt = false, cl
         { label: "Start", opts: ["Squawk Field traffic"] },
         { label: "Callsign", opts: [cs.abbrevSpoken, cs.fullSpoken] },
         { label: "Leg", opts: ["final Runway 30", "turning right base Runway 30"] },
-        { label: "Intentions", opts: ["full stop", "touch and go", ""] },
+        { label: "Intentions", opts: ["full stop", "touch and go","stop and go","low approach"] },
         { label: "End", opts: ["Squawk Field", ""] },
       ],
     }
@@ -170,18 +171,13 @@ function buildFieldPatternTail(cs, isTnG, { prefix = "ctaf", fromExt = false, cl
         id: id("tng-runway"),
         lap,
         kind: "taxi",
-        tng: true,
-        routeHint: ["final_30", "short_fin", "rwy_30_td", "rwy_30_rot", "upwind_30"],
-        prompt: "Touch-and-go: land on the centerline, flaps up and carb heat off (if your airplane has it) as your POH says, full power, lift off near 55 knots, and climb straight out on upwind.",
-        choices: [
-          {
-            label: "Touch and go on Runway 30",
-            detail: "Touch down, power up, rotate, climb at Vy",
-            correct: true,
-            path: ["final_30", "short_fin", "rwy_30_td", "rwy_30_rot", "upwind_30"],
-          },
-        ],
+        routeHint: intent==="low"?["final_30","short_fin","low_30","upwind_30"]:["final_30", "short_fin", "rwy_30_td", "rwy_30_rot", "upwind_30"],
+        prompt: intent==="low"?"Fly the low approach without touching down and climb back into the pattern.":intent==="stop and go"?"In this exercise the runway is suitable for a stop-and-go. Come to a complete stop before the next departure.":"Touch down, then climb back into the pattern using your aircraft’s procedures.",
+        choices:[{label:intent==="low"?"Fly low approach":intent==="stop and go"?"Land and come to a stop":"Touch and go on Runway 30",
+          correct:true,path:intent==="low"?["final_30","short_fin","low_30","upwind_30"]:intent==="stop and go"?["final_30","short_fin","rwy_30_td"]:["final_30","short_fin","rwy_30_td","rwy_30_rot","upwind_30"]}],
+        tng:intent==="touch and go",
       },
+      ...(intent==="stop and go"?[{id:id("stopped"),kind:"taxi",prompt:"Stopped on the runway. Continue the simulated departure when ready.",choices:[{label:"Depart from a stop",correct:true,path:["rwy_30_rot","upwind_30"]}]}]:[]),
       {
         id: id("tng-crosswind"),
         lap,
@@ -478,6 +474,7 @@ function buildRegionalLandingTail(cs, w, realism, isTnG, { prefix = "rgn", fromN
 }
 
 export const MISSION_CATALOG = [
+  ...airspaceMissions,
   // ======================== TOWERED CLASS C · KSQR (SQUAWK REGIONAL · FICTIONAL) ========================
   {
     id: "sqr-cold-dep",
@@ -1011,7 +1008,7 @@ export const MISSION_CATALOG = [
       const badAtis = wrongAtisWord(w.atisWord);
 
       return {
-        startNode: "inbound_e",
+        startNode: "outside",
         startFreq: "124.6",
         initialTraffic: [
           // High-poly low-wing Cherokee on 2-mile final for Runway 28R!
@@ -1022,8 +1019,8 @@ export const MISSION_CATALOG = [
             id: "inbound-approach",
             kind: "transmit",
             freqKey: "approach",
-            prompt: `You're 10 miles east of Squawk Regional at 5,500 ft with ATIS Information ${w.atisWord}, inbound to land. Say your intentions (full stop or touch and go) and call Squawk Approach (124.6) before entering Class C!`,
-            hint: `Squawk Approach, ${cs.fullSpoken}, 10 miles east at 5,500 with information ${w.atisWord}, inbound Squawk Regional ${intent}.`,
+            prompt: `You're 12 miles east of Squawk Regional at 5,500 ft with ATIS Information ${w.atisWord}, inbound to land. Say your intentions (full stop or touch and go) and call Squawk Approach (124.6) before entering Class C!`,
+            hint: `Squawk Approach, ${cs.fullSpoken}, 12 miles east at 5,500 with information ${w.atisWord}, inbound Squawk Regional ${intent}.`,
             evalSpec: {
               facility: ["squawk approach", "squawk approach", "approach"],
               facilityLabel: "Squawk Approach",
@@ -1032,14 +1029,14 @@ export const MISSION_CATALOG = [
               atis: true,
               altitude: 5500,
               keywords: [
-                { any: ["10 miles", "east", "inbound"], label: "Position (10 miles east)", critical: true },
+                { any: ["12 miles east", "12 east"], label: "Position (12 miles east)", critical: true },
                 intentSpec(isTnG, false),
               ],
             },
             builder: [
               { label: "Facility", opts: ["Squawk Approach", "Squawk Ground", "Squawk Traffic"] },
               { label: "Callsign", opts: [cs.fullSpoken, cs.abbrevSpoken] },
-              { label: "Position & Altitude", opts: ["10 miles east at 5,500", "10 miles east (no altitude)"] },
+              { label: "Position & Altitude", opts: ["12 miles east at 5,500", "12 miles east (no altitude)"] },
               { label: "ATIS & Intent", opts: [`with information ${w.atisWord}, inbound Squawk Regional ${intent}`, `with information ${w.atisWord}, inbound Squawk Regional ${altIntent}`, `with information ${badAtis}, inbound ${intent}`, "with the numbers, inbound"] },
             ],
             atcReply: {
@@ -1071,7 +1068,7 @@ export const MISSION_CATALOG = [
             kind: "transmit",
             freqKey: "tower",
             prompt: `Switch COM1 to Squawk Tower (118.1) and check in inbound from the east at 5,500 ft for ${intent}.`,
-            hint: `Squawk Tower, ${cs.fullSpoken}, 10 miles east at 5,500, inbound ${intent}.`,
+            hint: `Squawk Tower, ${cs.fullSpoken}, 12 miles east at 5,500, inbound ${intent}.`,
             evalSpec: {
               facility: ["squawk tower", "tower"],
               facilityLabel: "Squawk Tower",
@@ -1079,14 +1076,14 @@ export const MISSION_CATALOG = [
               allowAbbrev: true,
               altitude: 5500,
               keywords: [
-                { any: ["10 miles", "east", "inbound"], label: "Position (10 miles east)", critical: true },
+                { any: ["12 miles east", "12 east"], label: "Position (12 miles east)", critical: true },
                 intentSpec(isTnG, false),
               ],
             },
             builder: [
               { label: "Facility", opts: ["Squawk Tower", "Squawk Approach"] },
               { label: "Callsign", opts: [cs.fullSpoken, cs.abbrevSpoken] },
-              { label: "Position & Alt", opts: ["10 miles east at 5,500", "10 miles east"] },
+              { label: "Position & Alt", opts: ["12 miles east at 5,500", "12 miles east"] },
               { label: "Intent", opts: [`inbound ${intent}`, `inbound ${altIntent}`, `inbound ${isTnG ? "full stop" : "touch and go"}`] },
             ],
             atcReply: {
@@ -1100,7 +1097,7 @@ export const MISSION_CATALOG = [
           {
             id: "fly-midfield",
             kind: "taxi",
-            routeHint: ["inbound_e", "dw_entry", "dw_mid"],
+            routeHint: ["outside", "dw_entry", "dw_mid"],
             prompt: "Descend to pattern altitude (3,800 ft MSL) and join midfield right downwind Runway 28R.",
             choices: [
               {
@@ -1295,13 +1292,14 @@ export const MISSION_CATALOG = [
               allowAbbrev: true,
               runway: "28R",
               runwayCritical: true,
-              keywords: [{ any: ["option", "short approach", "unable"], label: "Cleared for the option / short approach", critical: true }],
+              keywords: [{any:["option"],label:"Option clearance",critical:true},{any:["short approach"],label:"Short approach",critical:true}],
             },
             builder: [
-              { label: "Readback", opts: ["Make short approach, Runway 28 Right cleared for the option", "Unable short approach, normal pattern 28 Right", "Roger"] },
+              { label: "Readback", opts: ["Make short approach, Runway 28 Right cleared for the option", "Unable short approach, request normal pattern", "Roger"] },
               { label: "Callsign", opts: [cs.abbrevSpoken, cs.fullSpoken] },
             ],
           },
+          ...(opts.unable ? normalPattern(cs) : [
           {
             id: "fly-short-app",
             kind: "taxi",
@@ -1330,12 +1328,12 @@ export const MISSION_CATALOG = [
             id: "readback-goaround",
             kind: "readback",
             freqKey: "tower",
-            prompt: "AVIATE FIRST — full power, pitch up, clean flaps — then read back the go-around to Squawk Tower!",
+            prompt: "Fly the go-around using your aircraft’s procedure. When able, acknowledge the go-around and pattern instructions.",
             hint: `Going around, right traffic Runway 28 Right, ${cs.abbrevSpoken}.`,
             evalSpec: {
               callsign: true,
               allowAbbrev: true,
-              keywords: [{ any: ["go around", "going around"], label: "Going around", critical: true }],
+              runway:"28R",runwayCritical:true,keywords: [{ any: ["go around", "going around"], label: "Going around", critical: true },{any:["right traffic","right closed traffic"],label:"Right traffic",critical:true}],
             },
             builder: [
               { label: "Acknowledge", opts: ["Going around, right traffic Runway 28 Right", "Continuing to land Runway 28 Right", "Standby"] },
@@ -1418,6 +1416,7 @@ export const MISSION_CATALOG = [
             includeGroundHandoff: false,
             includeFboTaxi: false,
           }),
+          ]),
         ],
       };
     },
@@ -1444,7 +1443,7 @@ export const MISSION_CATALOG = [
       const badAtis = wrongAtisWord(w.atisWord);
 
       return {
-        startNode: "inbound_e",
+        startNode: "outside",
         startFreq: "124.6",
         initialTraffic: [
           { id: "m77x", nodeId: "dw_mid", model: "lowwing", label: "Mooney 77X" },
@@ -1455,8 +1454,8 @@ export const MISSION_CATALOG = [
             id: "st-call1",
             kind: "transmit",
             freqKey: "approach",
-            prompt: `You're 10 miles east of Squawk Regional at 5,500 ft approaching the 5 NM Class C inner ring (purple circle on GPS) with ATIS Information ${w.atisWord}, inbound to land. Say your intentions (full stop or touch and go) and call Squawk Approach (124.6).`,
-            hint: `Squawk Approach, ${cs.fullSpoken}, 10 miles east at 5,500 with information ${w.atisWord}, inbound Squawk Regional ${intent}.`,
+            prompt: `You're 12 miles east of Squawk Regional at 5,500 ft outside the charted Class C shelf with ATIS Information ${w.atisWord}, inbound to land. Say your intentions (full stop or touch and go) and call Squawk Approach (124.6).`,
+            hint: `Squawk Approach, ${cs.fullSpoken}, 12 miles east at 5,500 with information ${w.atisWord}, inbound Squawk Regional ${intent}.`,
             evalSpec: {
               facility: ["squawk approach", "squawk approach", "approach"],
               facilityLabel: "Squawk Approach",
@@ -1465,14 +1464,14 @@ export const MISSION_CATALOG = [
               atis: true,
               altitude: 5500,
               keywords: [
-                { any: ["10 miles", "east", "inbound"], label: "Position (10 miles east)", critical: true },
+                { any: ["12 miles east", "12 east"], label: "Position (12 miles east)", critical: true },
                 intentSpec(isTnG, false),
               ],
             },
             builder: [
               { label: "Facility", opts: ["Squawk Approach", "Squawk Ground"] },
               { label: "Callsign", opts: [cs.fullSpoken, cs.abbrevSpoken] },
-              { label: "Position & Altitude", opts: ["10 miles east at 5,500", "10 miles east (no altitude)"] },
+              { label: "Position & Altitude", opts: ["12 miles east at 5,500", "12 miles east (no altitude)"] },
               { label: "ATIS & Intent", opts: [`with information ${w.atisWord}, inbound Squawk Regional ${intent}`, `with information ${w.atisWord}, inbound Squawk Regional ${altIntent}`, `with information ${badAtis}, inbound`] },
             ],
             atcReply: {
@@ -1490,9 +1489,9 @@ export const MISSION_CATALOG = [
             choices: [
               {
                 label: "Remain OUTSIDE Class C (Orbit / Slow Down)",
-                detail: "No callsign heard = two-way radio comms NOT established!",
+                detail: "Maintain safe separation from the boundary.",
                 correct: true,
-                path: ["inbound_e"],
+                path: ["outside"],
                 // Express 901 lands and clears while we wait outside Class C
                 trafficMoves: [
                   { id: "sw901", path: ["short_fin", "rwy_28r_md", "clear_c_s"], durationMs: 4200 },
@@ -1500,7 +1499,7 @@ export const MISSION_CATALOG = [
               },
               {
                 label: "Continue straight into Squawk Regional Class C",
-                detail: "ATC responded 'standby', so comms are established",
+                detail: "Proceed toward the airport",
                 correct: false,
                 incursion: true,
                 atcScold: {
@@ -1524,7 +1523,7 @@ export const MISSION_CATALOG = [
             kind: "transmit",
             freqKey: "tower",
             prompt: `Now you have two-way comms! Switch to Squawk Tower (118.1) and check in inbound from the east for ${intent}.`,
-            hint: `Squawk Tower, ${cs.fullSpoken}, 10 miles east at 5,500, inbound ${intent}.`,
+            hint: `Squawk Tower, ${cs.fullSpoken}, 12 miles east at 5,500, inbound ${intent}.`,
             evalSpec: {
               facility: ["squawk tower", "tower"],
               facilityLabel: "Squawk Tower",
@@ -1532,14 +1531,14 @@ export const MISSION_CATALOG = [
               allowAbbrev: true,
               altitude: 5500,
               keywords: [
-                { any: ["10 miles", "east", "inbound"], label: "Position (10 miles east)", critical: true },
+                { any: ["12 miles east", "12 east"], label: "Position (12 miles east)", critical: true },
                 intentSpec(isTnG, false),
               ],
             },
             builder: [
               { label: "Facility", opts: ["Squawk Tower", "Squawk Approach"] },
               { label: "Callsign", opts: [cs.fullSpoken, cs.abbrevSpoken] },
-              { label: "Report", opts: [`10 miles east at 5,500, inbound ${intent}`, `10 miles east at 5,500, inbound ${altIntent}`, "10 miles east"] },
+              { label: "Report", opts: [`12 miles east at 5,500, inbound ${intent}`, `12 miles east at 5,500, inbound ${altIntent}`, "12 miles east"] },
             ],
             atcReply: {
               role: "tower",
@@ -1574,7 +1573,7 @@ export const MISSION_CATALOG = [
           {
             id: "st-fly-dw",
             kind: "taxi",
-            routeHint: ["inbound_e", "dw_entry", "dw_mid"],
+            routeHint: ["outside", "dw_entry", "dw_mid"],
             prompt: "Descend to 3,800 ft and enter right downwind Runway 28R while Mooney 77X turns base and lands ahead of you.",
             choices: [
               {
@@ -1699,7 +1698,7 @@ export const MISSION_CATALOG = [
     badge: "Non-towered · Departure",
     level: "Non-towered 2",
     title: "Non-towered departure on Runway 30",
-    short: "Listen to the AWOS, announce your taxi and takeoff on the CTAF, and depart the right-traffic pattern the right way.",
+    short: "Listen to the AWOS, announce your taxi and takeoff on the CTAF, and depart the right-traffic pattern to the north.",
     duration: "4 min",
     skills: ["AWOS", "Taxi call", "Takeoff call", "Departing the pattern"],
     order: 2,
@@ -1835,7 +1834,7 @@ export const MISSION_CATALOG = [
               runwayCritical: true,
               ctafClosing: true,
               keywords: [
-                { any: ["10 miles", "northeast", "inbound"], label: "Position (10 miles northeast)", critical: true },
+                { any: ["10 miles northeast","10 northeast"], label: "Position (10 miles northeast)", critical: true },
                 { any: ["right downwind"], label: "Inbound for right downwind Runway 30", critical: true },
               ],
             },
@@ -2488,9 +2487,9 @@ export function generateRandomMission(scope = "any") {
         const shortTts = real ? cs.slangTts : cs.abbrevTts;
         const badAtis = wrongAtisWord(w.atisWord);
         return {
-          startNode: "inbound_e",
+          startNode: "outside",
           startFreq: "118.1",
-          altitudeOverride: { inbound_e: inboundAlt },
+          altitudeOverride: { outside: inboundAlt },
           initialTraffic: [
             { id: actorA.id, nodeId: "final_2mi", model: actorA.model, role: actorA.role, label: actorA.call },
           ],
@@ -2499,8 +2498,8 @@ export function generateRandomMission(scope = "any") {
               id: "ra-in",
               kind: "transmit",
               freqKey: "tower",
-              prompt: `You're 10 miles east of Squawk Regional at ${inboundAlt.toLocaleString()} ft with ATIS Information ${w.atisWord}, inbound to land. Say your intentions (full stop or touch and go) and call Squawk Tower (118.1) — include your altitude!`,
-              hint: `Squawk Tower, ${cs.fullSpoken}, 10 miles east at ${inboundAlt.toLocaleString()} with information ${w.atisWord}, inbound ${intent}.`,
+              prompt: `Approach has handed you off to Tower. You are 12 miles east of Squawk Regional at ${inboundAlt.toLocaleString()} ft with ATIS Information ${w.atisWord}, inbound to land. Say your intentions (full stop or touch and go) and call Squawk Tower (118.1) — include your altitude!`,
+              hint: `Squawk Tower, ${cs.fullSpoken}, 12 miles east at ${inboundAlt.toLocaleString()} with information ${w.atisWord}, inbound ${intent}.`,
               evalSpec: {
                 facility: ["squawk tower", "tower"],
                 facilityLabel: "Squawk Tower",
@@ -2509,14 +2508,14 @@ export function generateRandomMission(scope = "any") {
                 atis: true,
                 altitude: inboundAlt,
                 keywords: [
-                  { any: ["10 miles", "east", "inbound"], label: "Position (10 miles east)", critical: true },
+                  { any: ["12 miles east", "12 east"], label: "Position (12 miles east)", critical: true },
                   intentSpec(isTnG, false),
                 ],
               },
               builder: [
                 { label: "Facility", opts: ["Squawk Tower", "Squawk Ground"] },
                 { label: "Callsign", opts: [cs.fullSpoken, cs.abbrevSpoken] },
-                { label: "Position & Altitude", opts: [`10 miles east at ${inboundAlt.toLocaleString()}`, "10 miles east (no altitude)"] },
+                { label: "Position & Altitude", opts: [`12 miles east at ${inboundAlt.toLocaleString()}`, "12 miles east (no altitude)"] },
                 { label: "ATIS & Intent", opts: [`with information ${w.atisWord}, inbound ${intent}`, `with information ${w.atisWord}, inbound ${altIntent}`, `with information ${badAtis}, inbound ${intent}`] },
               ],
               atcReply: {
@@ -2542,7 +2541,7 @@ export function generateRandomMission(scope = "any") {
             {
               id: "ra-fly-dw",
               kind: "taxi",
-              routeHint: ["inbound_e", "dw_entry", "dw_mid", ...(doGoAround ? ["base_28r", "short_fin"] : [])],
+              routeHint: ["outside", "dw_entry", "dw_mid", ...(doGoAround ? ["base_28r", "short_fin"] : [])],
               prompt: doGoAround
                 ? `Fly right downwind, base, and short final Runway 28R while ${actorA.call} lands ahead!`
                 : `Join midfield right downwind Runway 28R while ${actorA.call} lands and clears onto Charlie!`,
@@ -2711,7 +2710,7 @@ export function generateRandomMission(scope = "any") {
               runwayCritical: true,
               ctafClosing: true,
               keywords: [
-                { any: ["10 miles", "northeast", "inbound"], label: "Position (10 miles northeast)", critical: true },
+                { any: ["10 miles northeast","10 northeast"], label: "Position (10 miles northeast)", critical: true },
                 { any: ["right downwind"], label: "Inbound for right downwind Runway 30", critical: true },
               ],
             },
@@ -2821,3 +2820,26 @@ export function generateRandomMission(scope = "any") {
     },
   };
 }
+
+// Cross-country legs use independent airport scenes and weather with one shared debrief.
+export const journey={
+  id:"field-to-regional",airportId:"KSQF",kind:"nontowered",level:"Complete flight",badge:"KSQF → KSQR",order:12,
+  title:"Squawk Field to Regional",duration:"12–18 min",
+  short:"Start at the ramp, depart on CTAF, request flight following and arrive at a Class C airport. Cruise is time-compressed.",
+  skills:["Flight following","Squawk code","Traffic","Arrival"],
+  build(cs,w,realism,options){return MISSION_CATALOG.find(m=>m.id==="sqf-dep").build(cs,w,realism,options)}
+};
+export const secondLeg={...journey,airportId:"KSQR",kind:"towered",arrival:true,
+  build(cs,w,realism,options) {
+    const arrival=MISSION_CATALOG.find(m=>m.id==="sqr-arrival").build(cs,w,realism,options);
+    const atis=MISSION_CATALOG.find(m=>m.id==="sqr-cold-dep").build(cs,w,realism).steps[0];
+    return {...arrival,startNode:"cruise",steps:[
+      ...enroute(cs),
+      {...atis,autoTuneNext:"124.6",nextLabel:"Return to Approach"},
+      {id:"inbound-leg",kind:"taxi",prompt:"Fly toward Regional, staying outside Class C until communications are established.",
+        choices:[{label:"Proceed to 12 miles east",correct:true,path:["outside"]}]},
+      ...arrival.steps
+    ]};
+  }
+};
+MISSION_CATALOG.push(journey);

@@ -1,24 +1,24 @@
-import { h, esc, pct } from "../core/util.js?v=dd79083678";
-import { S, save, lessonState } from "../core/store.js?v=dd79083678";
-import { LESSONS, lessonItems } from "../../data/index.js?v=dd79083678";
-import { lessonStats, onlyReached, nextLesson, isKnown } from "../core/progress.js?v=dd79083678";
-import { plan, pick, pickDrill, KC_SET, wrapPool, pageIds, pageStats, pageBlind, cpState, cpMark, finish } from "../core/flow.js?v=dd79083678";
-import { get } from "../core/srs.js?v=dd79083678";
-import { rich, autoTerms } from "../core/rich.js?v=dd79083678";
-import { mountViz, destroyAll } from "../viz/index.js?v=dd79083678";
-import { practiceSet, allLabel, session } from "./quiz.js?v=dd79083678";
-import { mergeSections } from "./merge-sections.js?v=dd79083678";
-import { PAGE_ORDER } from "../../data/order.js?v=dd79083678";
-import { progressMenu, readingHtml } from "./progmenu.js?v=dd79083678";
-import { lessonReading } from "../core/reading.js?v=dd79083678";
-import { figLinks } from "./figview.js?v=dd79083678";
-import { accLinks } from "./accidents.js?v=dd79083678";
+import { h, esc, pct } from "../core/util.js?v=afb071c022";
+import { S, save, lessonState } from "../core/store.js?v=afb071c022";
+import { LESSONS, lessonItems } from "../../data/index.js?v=afb071c022";
+import { lessonStats, onlyReached, nextLesson, isKnown } from "../core/progress.js?v=afb071c022";
+import { plan, pick, pickDrill, KC_SET, wrapPool, pageIds, pageStats, pageBlind, cpState, cpMark, finish } from "../core/flow.js?v=afb071c022";
+import { get } from "../core/srs.js?v=afb071c022";
+import { rich, autoTerms } from "../core/rich.js?v=afb071c022";
+import { mountViz, destroyAll } from "../viz/index.js?v=afb071c022";
+import { practiceSet, allLabel, session } from "./quiz.js?v=afb071c022";
+import { mergeSections } from "./merge-sections.js?v=afb071c022";
+import { PAGE_ORDER } from "../../data/order.js?v=afb071c022";
+import { progressMenu, readingHtml } from "./progmenu.js?v=afb071c022";
+import { lessonReading } from "../core/reading.js?v=afb071c022";
+import { figLinks } from "./figview.js?v=afb071c022";
+import { accLinks } from "./accidents.js?v=afb071c022";
 export { mergeSections };
 const KIND = { ground: "Ground lesson", flight: "Flight lesson briefing", module: "Module unit" };
 // Lesson text is code-split: question banks load up front (the review engine needs them); prose loads when the lesson opens.
 // Supplement sections (data/text/x/<id>.js) slot in after the section named by `at` ("^" = first), else at the end.
 export function loadLesson(id) { const L0 = LESSONS[id]; if (!L0) return Promise.reject(new Error("Lesson not found."));
-  return Promise.all([import(`../../data/text/${id}.js?v=dd79083678`), L0.textx ? import(`../../data/text/x/${id}.js?v=dd79083678`) : null])
+  return Promise.all([import(`../../data/text/${id}.js?v=afb071c022`), L0.textx ? import(`../../data/text/x/${id}.js?v=afb071c022`) : null])
     .then(([m, x]) => ({ ...L0, ...m.default, sections: mergeSections(m.default.sections || [], x ? x.default.sections || [] : [], PAGE_ORDER[id]) })); }
 // One page of lesson prose with its visuals, Know/Do/Risk card and ACS codes (also used by the Review blind spots lesson).
 export function renderPage(sec, S0, terms = autoTerms, lesson = null) {
@@ -129,6 +129,8 @@ function build(p, L, id, secIdx) {
       ${weak.length ? `<span class="label mt2" style="display:block">Weakest pages</span><div class="plist">${weak.map((w) => `<button type="button" class="prow" data-si="${w.si}"><span class="n">${String(w.si + 1).padStart(2, "0")}</span><span class="t">${esc(w.S0.title || w.S0.label)}</span><span class="r"><span class="meter"><i style="width:${Math.round(w.st.readiness * 100)}%"></i></span><span class="pr">${pct(w.st.readiness)}</span></span></button>`).join("")}</div>` : ""}`;
     el.querySelectorAll("[data-si]").forEach((b) => (b.onclick = () => go(steps.findIndex((s) => s.kind === "sec" && s.si === +b.dataset.si))));
     const b = h("div", { class: "btns mt2 next-btns" }); if (N) b.append(h("a", { class: "btn pri arrow", href: `#/lesson/${N.id}` }, `Next · ${N.code} ${N.title}`));
+    const radioFlight = id==="rc1"?"sqf-pattern-first":/airspace/i.test(L.title)?"municipal-arrival":/airport operations|runway incursion/i.test(L.title)?"sqr-holdshort-hs1":/traffic pattern/i.test(L.title)?"sqf-inbound":null;
+    if (radioFlight) b.append(h("a",{class:"btn",href:"./radio/?flight="+radioFlight},"Practice on the radio"));
     const bk = h("button", { class: "btn" + (N ? " ghost" : " pri"), type: "button" }, "Back to course"); bk.onclick = backTo; b.append(bk); el.append(b); return el; }
   const meter = (x) => `<div class="meter big mt"><i style="width:${Math.round(x * 100)}%"></i></div>`;
   // Knowledge Check: a continuous drill over the whole lesson, 15 at a time, unanswered first, then missed and unsure, with no

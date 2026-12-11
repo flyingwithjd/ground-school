@@ -1,7 +1,7 @@
 // Stress and performance (PHAK FAA-H-8083-25C ch 2, 17): a little stress sharpens you, too much and performance falls
 // off fast. Illustrative curve, not data. Slider sets the stress level. Static scene.
-import { slider, row } from "./base.js?v=dd79083678";
-import { pxScene, T, L, P, C, ACC, INK, GRAY } from "./kit.js?v=dd79083678";
+import { slider, row } from "./base.js?v=afb071c022";
+import { pxScene, T, L, P, C, ACC, INK, GRAY } from "./kit.js?v=afb071c022";
 const perf = (s) => Math.exp(-((s - 4.5) ** 2) / 8);
 export function mount(host) {
   let st = 2;

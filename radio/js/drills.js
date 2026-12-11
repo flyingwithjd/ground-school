@@ -1,5 +1,5 @@
-import { lessons } from "../data/decisions.js?v=dd79083678";
-import { esc } from "../../js/core/util.js?v=dd79083678";
+import { lessons } from "../data/decisions.js?v=afb071c022";
+import { esc } from "../../js/core/util.js?v=afb071c022";
 
 export const questions = lessons.flatMap(([topic,section,items],group)=>items.map(([text,prompt,answer,other,why],i)=>({
   topic,section,text,prompt,answer,other,why,group,id:group+"-"+i

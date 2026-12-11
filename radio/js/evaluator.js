@@ -3,7 +3,7 @@
 // real-world slang ("nineteen one", "point niner", "wilco"), mandatory readbacks (AIM 4-4-7),
 // and returns a full item-by-item checklist for crisp retryable feedback.
 
-import { PHONETIC } from "./callsign.js?v=dd79083678";
+import { PHONETIC } from "./callsign.js?v=afb071c022";
 
 const WORD_TO_DIGIT = {
   zero: "0", oh: "0", o: "0",
@@ -146,16 +146,14 @@ export function repairTranscript(text) {
   return s;
 }
 
-/** Which landing intention did the pilot say? Returns "tng" | "full" | null (first one spoken wins). */
 export function detectIntent(text) {
-  const t = repairTranscript(text);
-  const hits = [];
-  const add = (re, v) => { const m = t.match(re); if (m) hits.push([m.index, v]); };
-  add(/\btouch and go\b|\bstop and go\b|\b(the|for the|request the) option\b|\blow approach\b|\bclosed traffic\b/, "tng");
-  add(/\bfull stop\b|\b(inbound|for) landing\b|\bto land\b/, "full");
-  if (!hits.length) return null;
-  hits.sort((a, b) => a[0] - b[0]);
-  return hits[0][1];
+  const t=repairTranscript(text).split(/\bcorrection\b/).at(-1);
+  const options=[
+    ["tng",/\btouch and go\b/], ["stopgo",/\bstop and go\b/],
+    ["low",/\blow approach\b/], ["option",/\boption\b/],
+    ["full",/\bfull stop\b|\b(inbound|for) landing\b|\bto land\b/],
+  ].filter(([,re])=>re.test(t));
+  return options.length>1?"conflict":options[0]?.[0] || null;
 }
 
 /**
@@ -375,6 +373,10 @@ export function evaluateTransmission(rawText, spec, ctx) {
     if (kw.intent) {
       heardIntent = detectIntent(norm.text);
       if (kw.optional && !heardIntent) return;
+      if (heardIntent==="conflict" || heardIntent==="option" || (airport?.type==="towered" && ["low","stopgo"].includes(heardIntent))) {
+        checkItem(false,"Clarify your intentions for this exercise (full stop or touch and go)",true);
+        return;
+      }
       checkItem(Boolean(heardIntent), kw.label, Boolean(kw.critical));
       return;
     }
@@ -464,6 +466,7 @@ export function evaluateTransmission(rawText, spec, ctx) {
     scoreKeyword(kw);
   }
 
+  if (spec.keywords?.some(k=>k.label==="Traffic status") && /(?<!not )\bin sight\b/.test(norm.text)) checkItem(false,"Report traffic status accurately",true);
   // 4b. Runway assignment / readback
   if (spec.runway) {
     const assigned = spec.holdShort ? norm.digitText.replace(/\bhold(?:ing)? short (?:of )?(?:the )?(?:runway )?\d+(?:\s*(?:left|right|center|l|r|c))?\b/g,"") : norm.digitText;
@@ -536,7 +539,7 @@ export function evaluateTransmission(rawText, spec, ctx) {
   // Common real-world pilot habit coaching (AIM 4-1-9, 4-2-4, JO 7110.65 §4-3-1)
   if (/\bready for takeoff\b/.test(norm.text)) {
     polishTips.push(
-      `FAA JO 7110.65 §4-3-1: Say "ready for departure" instead of "ready for takeoff" — reserve the word "takeoff" strictly for takeoff clearances.`
+      `Practice saying “ready for departure” to distinguish your request from a takeoff clearance.`
     );
   }
   if (/\bwith you\b/.test(norm.text)) {

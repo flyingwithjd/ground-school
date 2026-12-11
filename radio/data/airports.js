@@ -200,6 +200,8 @@ function buildKSQR() {
       upwind_28l: N(-250, 78,   44,  270, { altFt: 3500, distNm: 1.4, area: "Upwind — Runway 28L", ground: false }),
       dep_west:   N(-620, -42,  92,  270, { altFt: 4500, distNm: 6.2, area: "Departing Westbound", ground: false }),
       crosswind:  N(-245, -210, 64,  15,  { altFt: 3800, distNm: 1.8, area: "Right Crosswind — Runway 28R", ground: false }),
+      cruise: N(2250,-390,128,260,{altFt:5500,distNm:25,area:"25 miles east · En route",ground:false}),
+      outside: N(1080, -180, 128, 260, {altFt:5500,distNm:12,area:"12 miles east · Outside airspace",ground:false}),
       inbound_e:  N(900,  -220, 128, 256, { altFt: 5500, distNm: 10.0, area: "10 Miles East — Inbound Squawk Regional", ground: false }),
       dw_entry:   N(230,  -240, 68,  270, { altFt: 3800, distNm: 2.2, area: "Entering Right Downwind — Rwy 28R", ground: false }),
       dw_mid:     N(0,    -210, 64,  90,  { altFt: 3800, distNm: 1.1, area: "Midfield Right Downwind — Rwy 28R", ground: false }),
@@ -305,6 +307,7 @@ function buildKSQF() {
       twy_a_e:       N(195, -56,  0, 180, { area: "Taxiway A (Approach End 30)", ground: true }),
       hs_30:         N(195, -28,  0, 180, { area: "Hold Short Runway 30 on Alpha", ground: true, holdShort: "30" }),
       rwy_30_lu:     N(195, 0,    0, 270, { area: "Runway 30 — Taking the Runway", ground: true, onRunway: "30" }),
+      low_30: N(0,0,10,270,{area:"Low approach · Runway 30",ground:false}),
       rwy_30_td:     N(135, 0,    0, 270, { area: "Runway 30 Touchdown Zone", ground: true, onRunway: "30" }),
       rwy_30_mid:    N(15,  0,    0, 270, { area: "Runway 30 Rollout", ground: true, onRunway: "30" }),
       rwy_30_rot:    N(-45, 0,    0, 270, { area: "Runway 30 Touch-and-Go Liftoff", ground: true, onRunway: "30" }),
@@ -337,7 +340,20 @@ function buildKSQF() {
   };
 }
 
+// Keep the parallel-runway geometry consistent across the three airspace labs.
+function airspaceLab(bravo) {
+  const airport=buildKSQR();
+  const name=bravo?"International":"Municipal";
+  Object.assign(airport,{id:bravo?"KSQI":"KSQM",name:"Squawk "+name,shortName:name,
+    airspace:bravo?"Class B":"Class D",airspaceRadiusNm:bravo?7:4,
+    description:"Fictional "+name+" exercise on the shared training diagram."});
+  for(const freq of Object.values(airport.freqs)) freq.label=freq.label.replace("Squawk",name);
+  if (!bravo) delete airport.freqs.approach;
+  return airport;
+}
 export const AIRPORTS = {
+  KSQM:airspaceLab(false),
+  KSQI:airspaceLab(true),
   KSQR: buildKSQR(),
   KSQF: buildKSQF(),
 };

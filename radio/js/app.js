@@ -1,5 +1,5 @@
-import {welcome,library,bindTraining} from "./training.js?v=dd79083678";
-import {createMapScene} from "./map-scene.js?v=dd79083678";
+import {welcome,library,bindTraining} from "./training.js?v=afb071c022";
+import {createMapScene} from "./map-scene.js?v=afb071c022";
 // Squawk School Radio Trainer — v3 Full-Screen Glass Cockpit Controller.
 // Hub: Callsign setup, natural multi-voice selector, Random Flight Generator, smooth in-place filtering,
 //      and research-backed Real-World Slang Decoder.
@@ -7,16 +7,16 @@ import {createMapScene} from "./map-scene.js?v=dd79083678";
 //      moving map (with magenta Direct-To line + Class D ring), floating ATC subtitle, and an ALWAYS-VISIBLE
 //      bottom thumb dock (Hold-to-Talk PTT, compact Tap-to-Build drawer, Type bar, Retry Call & Continue).
 
-import { whenUnlocked } from "../../js/gate.js?v=dd79083678";
-import { esc } from "../../js/core/util.js?v=dd79083678";
-import { AIRPORTS, randomWeather } from "../data/airports.js?v=dd79083678";
-import { MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=dd79083678";
-import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail } from "./callsign.js?v=dd79083678";
-import { createRadioAudio } from "./audio.js?v=dd79083678";
-import { evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=dd79083678";
-import { createAirportScene } from "./scene3d.js?v=dd79083678";
-import { createAirportDiagram } from "./diagram.js?v=dd79083678";
-import { termify, initTermPopovers } from "./terms.js?v=dd79083678";
+import { whenUnlocked } from "../../js/gate.js?v=afb071c022";
+import { esc } from "../../js/core/util.js?v=afb071c022";
+import { AIRPORTS, randomWeather } from "../data/airports.js?v=afb071c022";
+import { journey,secondLeg,MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=afb071c022";
+import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail } from "./callsign.js?v=afb071c022";
+import { createRadioAudio } from "./audio.js?v=afb071c022";
+import { evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=afb071c022";
+import { createAirportScene } from "./scene3d.js?v=afb071c022";
+import { createAirportDiagram } from "./diagram.js?v=afb071c022";
+import { termify, initTermPopovers } from "./terms.js?v=afb071c022";
 
 const STORE_KEY = "sqs.radio.v1";
 
@@ -28,8 +28,8 @@ const SLANG_REFERENCE = [
   },
   {
     hear: `"Aircraft calling, standby" vs. "Skyhawk 2SP, standby"`,
-    mean: `14 CFR 91.130 Class C rule at KSQR: hearing YOUR callsign establishes two-way comms (you may enter). "Aircraft calling, standby" does NOT — stay outside the 5 NM ring!`,
-    reply: `Action: Orbit outside Class C until Squawk Approach says your callsign.`,
+    mean: `14 CFR 91.130 Class C rule at KSQR: hearing YOUR callsign establishes two-way comms unless instructed to remain outside. "Aircraft calling, standby" does NOT — stay clear of the charted airspace.`,
+    reply: `Check both the shelf and the surface area. Comply with any instruction to remain outside.`,
   },
   {
     hear: `"Ready for departure" (NOT "ready for takeoff")`,
@@ -62,9 +62,9 @@ const HUB_GROUPS = [
   },
   {
     kind: "towered",
-    title: "2 · Towered airport · Squawk Regional (KSQR)",
-    sub: "ATIS 127.4 · Ground 121.7 · Tower 118.1 · Approach 124.6 · Class C",
-    desc: "A tower and radar approach control inside Class C airspace. ATC gives instructions; you read back runways, hold-short instructions and clearances.",
+    title: "2 · Towered · Municipal, Squawk Regional (KSQR) & International",
+    sub: "Tower 118.1 · Ground 121.7 · Approach 124.6",
+    desc: "Practice Class D, C and B entry on a shared fictional airport layout. Listen for your callsign, read back instructions and decide when you can proceed.",
   },
 ];
 
@@ -272,12 +272,12 @@ function renderHub() {
   function singles(host) {
     host.querySelectorAll("details").forEach(d=>d.remove());
     const cs=buildCallsign(store.tail,store.type);
-    for (const meta of [...MISSION_CATALOG].sort((a,b)=>a.order-b.order)) {
+    for (const meta of [...MISSION_CATALOG.filter(m=>m!==journey),secondLeg].sort((a,b)=>a.order-b.order)) {
       const group=document.createElement("details");
       group.className="rd-prefs";
       group.innerHTML="<summary>"+esc(meta.title)+"</summary>";
       const run=meta.build(cs,randomWeather(meta.airportId),store.realism);
-      for(const step of run.steps.filter(s=>s.evalSpec && s.hint)) {
+      for(const step of run.steps.filter(s=>s.evalSpec && s.hint && (!meta.arrival || ["following","transponder","traffic","release"].includes(s.id)))) {
         const btn=document.createElement("button");
         btn.className="rd-answer";
         btn.textContent=(store.weak.includes(meta.id+"/"+step.id)?"Review · ":"")+step.prompt;
@@ -447,7 +447,22 @@ function renderHub() {
 }
 
 // ==================== FULL-SCREEN GLASS COCKPIT ====================
-function startMission(meta, resume=null, single=null) {
+function skillReport(attempts) {
+  const groups=new Map();
+  for(const a of attempts) for(const c of a.checks) {
+    const name=/Callsign/i.test(c.label)?"Identification":/runway|hold short|cross |taxiway|taxi route/i.test(c.label)?"Runways & taxi":/altitude|position|downwind|base|final/i.test(c.label)?"Position":/freq|ATIS/i.test(c.label)?"Frequencies & ATIS":"Message details";
+    const counts=groups.get(name) || [0,0];
+    counts[0]+=Number(c.ok);
+    counts[1]++;
+    groups.set(name,counts);
+  }
+  return [...groups].sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]).map(([name,[ok,n]])=>
+    `<div class="rd-skill-row"><span>${esc(name)}</span><progress aria-label="${esc(name)}" value="${ok}" max="${n}"></progress><span class="mono">${ok}/${n}</span></div>`).join("");
+}
+
+function startMission(meta, resume=null, single=null, carry=null) {
+  if (resume?.arrival) meta=secondLeg;
+  let unable=resume?.unable || single?.startsWith("normal-") || false;
   clearActive();
   if (!meta) return renderHub();
 
@@ -467,12 +482,13 @@ function startMission(meta, resume=null, single=null) {
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
     try {
-      return meta.build(callsign, weather, store.realism, { intents });
+      return meta.build(callsign, weather, store.realism, { intents, unable });
     } finally {
       Math.random = orig;
     }
   }
-  const run = buildRun(resume?.intents || []);
+  const replayLap=Number(single?.match(/-l(\d+)-/)?.[1] || 0);
+  const run = buildRun(resume?.intents || Array(replayLap).fill("tng"));
   let previousMessage=null;
   if (single) {
     const selected=run.steps.find(s=>s.id===single);
@@ -525,6 +541,12 @@ function startMission(meta, resume=null, single=null) {
     lastRef: "",
   };
 
+  if (carry) {
+    state.attempts=carry.attempts;
+    state.radioLog=carry.radioLog;
+    state.incursions=carry.incursions;
+    state.tipsCollected=carry.tipsCollected;
+  }
   if (resume) {
     for(const key of ["nodeId","activeFreq","abbrevAllowed","attempts","incursions","radioLog","kb","intents","tngCount","lastAtc"]) state[key]=resume[key];
     state.tipsCollected=new Set(resume.tips);
@@ -811,6 +833,11 @@ function startMission(meta, resume=null, single=null) {
   }
 
   function tuneFreq(freq, { quiet = false } = {}) {
+    if (state.activeFreq!==freq) {
+      audio.stop();
+      state.lastAtc=null;
+      renderAtcPill();
+    }
     state.activeFreq = freq;
     state.freqWarning = null;
     const fm = getFreqMeta(freq);
@@ -865,7 +892,7 @@ function startMission(meta, resume=null, single=null) {
     }, holdMs);
   }
 
-  function playBroadcast(msg, { alert = false } = {}) {
+  function playBroadcast(msg, { alert = false, slow=false } = {}) {
     if (!msg) return Promise.resolve();
     state.lastAtc = msg;
     state.atcAlert = alert;
@@ -877,7 +904,7 @@ function startMission(meta, resume=null, single=null) {
     return audio.speak({
       text: msg.tts || msg.text,
       role: msg.voiceRole || msg.role || "ground",
-      realism: store.realism, speed:store.rate, clean:store.clean,
+      realism: store.realism, speed:slow?.75:store.rate, clean:store.clean,
       onStart: () => { ledEl.className = "rd-com-led rx"; },
       onNoVoice: () => {
         if (!state.voiceFail) {
@@ -946,6 +973,7 @@ function startMission(meta, resume=null, single=null) {
     state.lastHeard = "";
     state.alternatives = [];
     state.editHeard = false;
+    state.partial=null;
 
     stepPillEl.textContent = `${Math.min(idx + 1, run.steps.length)}/${run.steps.length}`;
 
@@ -957,7 +985,7 @@ function startMission(meta, resume=null, single=null) {
     const step = currentStep();
     if (!single && !meta.isRandom) {
       const {nodeId,activeFreq,abbrevAllowed,attempts,incursions,radioLog,kb,intents,tngCount,lastAtc}=state;
-      store.resume=JSON.parse(JSON.stringify({id:meta.id,seed:runSeed,weather,stepIdx:idx,nodeId,activeFreq,abbrevAllowed,attempts,incursions,radioLog,kb,intents,tngCount,lastAtc,tips:[...state.tipsCollected],traffic:scene3d.getTrafficPositions().map(t=>({...t,model:t.kind}))}));
+      store.resume=JSON.parse(JSON.stringify({id:meta.id,arrival:!!meta.arrival,unable,seed:runSeed,weather,stepIdx:idx,nodeId,activeFreq,abbrevAllowed,attempts,incursions,radioLog,kb,intents,tngCount,lastAtc,tips:[...state.tipsCollected],traffic:scene3d.getTrafficPositions().map(t=>({...t,model:t.kind}))}));
       saveStore(store);
     }
     updateRouteHint();
@@ -1036,28 +1064,52 @@ function startMission(meta, resume=null, single=null) {
 
 
     state.lastHeard = rawText;
-    const res = evaluateTransmission(rawText, step.evalSpec, {
+    const decline=step.id==="readback-option" && /\bunable\b/i.test(rawText);
+    const partial=state.partial && !state.editHeard && !/\b(?:tower|approach|ground)\b/i.test(rawText);
+    const gradingText=partial?state.partial+" "+rawText:rawText;
+    const spec=decline?{callsign:true,allowAbbrev:true,keywords:[{label:"Unable",any:["unable"],critical:true}]}:step.evalSpec;
+    const res = evaluateTransmission(gradingText, spec, {
       callsign,
       weather,
       airport,
       abbrevAllowed: state.abbrevAllowed,
     });
 
-    if (res.sayAgain) {
+    if (res.sayAgain || /\b(?:speak slower|speak more slowly|say slowly)\b/i.test(rawText)) {
+      const slow=!res.sayAgain;
       state.feedback = {
         kind: "ok",
         title: airport.type==="towered"?"Asked ATC to say again":"Listen again",
-        body: res.polishTips[0],
+        body: state.lastAtc?(slow?"Replaying at a slower pace.":res.polishTips[0]):"No transmission to replay on this frequency.",
         checklist: [],
         tips: [],
       };
       renderDock();
-      if (state.lastAtc) playBroadcast(state.lastAtc);
+      if (state.lastAtc) playBroadcast(state.lastAtc,{slow});
       return;
     }
 
+    if (step.evalSpec.altitude && airport.type==="towered" && res.missingCritical.length===1 && res.missingCritical[0].startsWith("Altitude") && !partial && !state.editHeard && !/\b(?:thousand|hundred|[0-9],[0-9]{3}|[0-9]{4})\b/i.test(rawText)) {
+      state.partial=rawText;
+      state.feedback={kind:"warn",title:"Clarify altitude",body:"Respond with your altitude and callsign.",checklist:[],tips:[]};
+      addLog(callsign.displayFull+" (YOU)",rawText,"pilot");
+      renderDock();
+      playBroadcast({role:step.freqKey,speaker:airport.freqs[step.freqKey].label,text:callsign.fullSpoken+", say altitude."});
+      return;
+    }
+    if(partial && res.passed) {
+      const identified=evaluateTransmission(rawText,{callsign:true,allowAbbrev:true},{callsign,weather,airport});
+      if(!identified.passed) {
+        showToast("Include your callsign with your altitude.");
+        return;
+      }
+      res.score=Math.min(res.score,90);
+      res.perfect=false;
+      res.summary="Altitude clarification received. Include altitude on the initial call next time.";
+    }
     const previous = state.attempts.at(-1);
     const editing = state.editHeard && previous?.step === step.id;
+    if(!partial) state.partial=null;
     if (editing) {
       state.attempts.pop();
       const index = state.radioLog.findIndex(x=>x.kind==="pilot");
@@ -1065,7 +1117,7 @@ function startMission(meta, resume=null, single=null) {
     }
     state.editHeard = false;
     addLog(callsign.displayFull+" (YOU)", rawText, "pilot");
-    state.attempts.push({ step:step.id, text:rawText, example:step.hint, original:editing ? previous.original : rawText,
+    state.attempts.push({ arrival:!!meta.arrival,step:step.id, text:rawText, example:step.hint, original:editing ? previous.original : rawText,
       score:res.score, passed:res.passed, checks:res.checklist, notes:res.polishTips, critical:res.needsReadback });
 
     if (res.needsReadback) {
@@ -1099,10 +1151,17 @@ function startMission(meta, resume=null, single=null) {
 
     // Spoken intentions pick what happens next: rebuild the rest of the flight for this circuit.
     let liveStep = step;
+    if (!single && step.id==="readback-option") {
+      unable=decline;
+      run.steps=buildRun(state.intents).steps;
+      liveStep=currentStep();
+      if (decline) liveStep.atcReply={role:"tower",speaker:"Squawk Tower",text:callsign.abbrevSpoken+", roger. Cancel option clearance. Extend downwind, I will call your base."};
+      stepPillEl.textContent=(state.stepIdx+1)+"/"+run.steps.length;
+    }
     const decides = step.decide || (step.evalSpec?.keywords || []).some((k) => k && k.intent && !k.optional);
     if (decides && !single) {
       const lap = step.lap || 0;
-      const want = res.intent === "tng" ? "tng" : "full";
+      const want = res.intent || "full";
       if ((state.intents[lap] || "full") !== want) {
         state.intents = state.intents.slice(0, lap);
         state.intents[lap] = want;
@@ -1163,7 +1222,7 @@ function startMission(meta, resume=null, single=null) {
       if (choice.lesson) state.tipsCollected.add(choice.lesson);
       state.feedback = {
         kind: "bad",
-        title: choice.incursion ? "SAFETY / AIRSPACE ALERT" : "Wrong taxiway",
+        title: choice.incursion ? "Safety alert" : "Try another action",
         body: choice.lesson || "Check your clearance and GPS diagram before moving.",
         checklist: [],
         tips: [],
@@ -1630,6 +1689,7 @@ function startMission(meta, resume=null, single=null) {
   };
 
   function finishMission() {
+    if (meta===journey && !single) return startMission(secondLeg,null,null,state);
     clearActive();
     hubBtn.hidden = false;
     audio.playAlert("ok");
@@ -1677,7 +1737,7 @@ function startMission(meta, resume=null, single=null) {
             <b>${avgScore}%</b>
           </div>
           <div class="rd-stat ${state.incursions === 0 && !state.attempts.some(a=>a.critical) ? "ok" : "warn"}">
-            <span class="label">Safety alerts</span>
+            <span class="label">Movement alerts</span>
             <b>${state.incursions}</b>
           </div>
           <div class="rd-stat">
@@ -1695,6 +1755,10 @@ function startMission(meta, resume=null, single=null) {
           }
         </div>
 
+        <section class="rd-review"><h2>Skills on first attempts</h2>
+          ${skillReport(first)}
+          <a class="btn" href="../#/lesson/rc1">Review radio fundamentals ↗</a>
+        </section>
         <section class="rd-review"><h2>Call review</h2><p class="dim">${first.filter(a=>a.passed).length} of ${first.length} calls accepted on your first try.</p>
           ${state.attempts.map((a,i)=>`<details class="rd-prefs"><summary>Call ${i+1} · ${a.score}% · ${esc(a.checks.find(c=>!c.ok)?.label || (a.passed?"Accepted":"Review"))}</summary>
           <p>${esc(a.text)}</p>${a.original!==a.text?`<p class="dim">Original transcript · ${esc(a.original)}</p>`:""}
@@ -1713,7 +1777,10 @@ function startMission(meta, resume=null, single=null) {
       </div>
     `;
 
-    main.querySelectorAll("[data-repeat]").forEach(btn=>btn.onclick=()=>startMission(meta,null,state.attempts[+btn.dataset.repeat].step));
+    main.querySelectorAll("[data-repeat]").forEach(btn=>btn.onclick=()=>{
+      const a=state.attempts[+btn.dataset.repeat];
+      startMission(meta===secondLeg && !a.arrival?journey:meta,null,a.step);
+    });
     const nextRandBtn = main.querySelector("#rd-next-rand");
     if (nextRandBtn) {
       nextRandBtn.addEventListener("click", () => {
@@ -1727,7 +1794,7 @@ function startMission(meta, resume=null, single=null) {
     if (nextMBtn && nextMeta) {
       nextMBtn.addEventListener("click", () => startMission(nextMeta));
     }
-    main.querySelector("#rd-replay-m").addEventListener("click", () => startMission(meta));
+    main.querySelector("#rd-replay-m").addEventListener("click", () => startMission(meta===secondLeg?journey:meta));
     main.querySelector("#rd-back-hub").addEventListener("click", () => renderHub());
   }
 

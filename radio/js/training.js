@@ -1,9 +1,9 @@
-import { lessons } from "../data/decisions.js?v=dd79083678";
-import { questions,startDrill } from "./drills.js?v=dd79083678";
-import { esc } from "../../js/core/util.js?v=dd79083678";
-import { createAirportDiagram } from "./diagram.js?v=dd79083678";
-import { AIRPORTS } from "../data/airports.js?v=dd79083678";
-import { MISSION_CATALOG } from "../data/missions.js?v=dd79083678";
+import { lessons } from "../data/decisions.js?v=afb071c022";
+import { questions,startDrill } from "./drills.js?v=afb071c022";
+import { esc } from "../../js/core/util.js?v=afb071c022";
+import { createAirportDiagram } from "./diagram.js?v=afb071c022";
+import { AIRPORTS } from "../data/airports.js?v=afb071c022";
+import { MISSION_CATALOG } from "../data/missions.js?v=afb071c022";
 
 const ordered = [...MISSION_CATALOG].sort((a,b)=>a.order-b.order);
 const find = id=>ordered.find(m=>m.id===id);

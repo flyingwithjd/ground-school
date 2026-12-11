@@ -42,6 +42,7 @@ function matchesSpeaker(traffic, info) {
 export function createAirportDiagram(host, airport, { compact = false } = {}) {
   host.innerHTML = "";
   const isTowered = airport.type === "towered";
+  const isClassB = airport.airspace==="Class B";
   const isClassC = /class\s*c/i.test(airport.airspace || "");
   const airportCenter = airport.center || { x: 0, z: 0 };
   const towerBldg = (airport.buildings || []).find((b) => b.type === "tower") || null;
@@ -78,7 +79,7 @@ export function createAirportDiagram(host, airport, { compact = false } = {}) {
       fill: isClassC ? "rgba(192,132,252,0.035)" : "rgba(59,130,246,0.035)",
       stroke: strokeCol,
       "stroke-width": 2.6,
-      "stroke-dasharray": isClassC ? "none" : "14 8",
+      "stroke-dasharray": isClassC || isClassB ? "none" : "14 8",
       opacity: 0.75,
     }, svg);
     if (!compact) {

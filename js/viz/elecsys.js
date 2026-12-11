@@ -7,16 +7,16 @@
 // G1000 172S POH Sec 3/7: normal bus about 28.0 V; HIGH VOLTS above 32.0; LOW VOLTS below 24.5; LOW VOLTS checklist with
 // M BUS 27.5 V minimum and M BATT charging; below 20 V on M BUS the standby battery powers the essential bus for at least 30 min.
 // Amps and the battery-time bar are illustrative, not published values.
-import { chips, row, frame } from "./base.js?v=dd79083678";
-import { planeStage } from "./planestage.js?v=dd79083678";
-import { tags3d } from "./tags3d.js?v=dd79083678";
-import { glowSprite, lightPulse, landingBeam } from "./lightglow.js?v=dd79083678";
-import { buildPitot } from "./pitot3d.js?v=dd79083678";
-import { rich } from "../core/rich.js?v=dd79083678";
-import { s as svgEl } from "../core/util.js?v=dd79083678";
-import { h } from "../core/util.js?v=dd79083678";
-import { pxScene, T, L, P, C, R, INK, GRAY, DIM, ACC, ACCF } from "./kit.js?v=dd79083678";
-import { dial, eisCell, anim, COL } from "./dial.js?v=dd79083678";
+import { chips, row, frame } from "./base.js?v=afb071c022";
+import { planeStage } from "./planestage.js?v=afb071c022";
+import { tags3d } from "./tags3d.js?v=afb071c022";
+import { glowSprite, lightPulse, landingBeam } from "./lightglow.js?v=afb071c022";
+import { buildPitot } from "./pitot3d.js?v=afb071c022";
+import { rich } from "../core/rich.js?v=afb071c022";
+import { s as svgEl } from "../core/util.js?v=afb071c022";
+import { h } from "../core/util.js?v=afb071c022";
+import { pxScene, T, L, P, C, R, INK, GRAY, DIM, ACC, ACCF } from "./kit.js?v=afb071c022";
+import { dial, eisCell, anim, COL } from "./dial.js?v=afb071c022";
 const CASES = { normal: "Normal", nuis: "Overvoltage trip", altfail: "Alternator failed", lowrpm: "Low-RPM taxi", sensor: "Too much charge" };
 const LIST = {
   round: { volts: ["Avionics master OFF", "ALT FLD breaker CHECK IN", "Master switch OFF (both sides)", "Master switch ON", "VOLTS CHECK OFF", "Avionics master ON"],
