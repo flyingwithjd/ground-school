@@ -1575,7 +1575,7 @@ function startMission(meta) {
   }
 
   // Read-only hook for automated tests (tests/radio-v7.mjs).
-  window.__rd = { get step() { return currentStep(); }, state, run, meta };
+  window.__rd = { get step() { return currentStep(); }, state, run, meta, scene: scene3d };
   enterStep(0);
 }
 
