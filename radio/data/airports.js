@@ -198,7 +198,7 @@ function buildKSQR() {
       // Airborne nodes (Right traffic 28R is north of 28R)
       upwind_28r: N(-270, -42,  44,  285, { altFt: 3500, distNm: 1.4, area: "Upwind — Runway 28R", ground: false }),
       upwind_28l: N(-250, 78,   44,  270, { altFt: 3500, distNm: 1.4, area: "Upwind — Runway 28L", ground: false }),
-      dep_west:   N(-620, -42,  92,  270, { altFt: 4500, distNm: 6.2, area: "Departing Westbound (toward KSQF)", ground: false }),
+      dep_west:   N(-620, -42,  92,  270, { altFt: 4500, distNm: 6.2, area: "Departing Westbound", ground: false }),
       crosswind:  N(-245, -210, 64,  15,  { altFt: 3800, distNm: 1.8, area: "Right Crosswind — Runway 28R", ground: false }),
       inbound_e:  N(900,  -220, 128, 256, { altFt: 5500, distNm: 10.0, area: "10 Miles East — Inbound Squawk Regional", ground: false }),
       dw_entry:   N(230,  -240, 68,  270, { altFt: 3800, distNm: 2.2, area: "Entering Right Downwind — Rwy 28R", ground: false }),

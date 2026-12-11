@@ -104,7 +104,7 @@ body.in-sim .rd-top {
   .rd-setup { grid-template-columns: 1fr; }
 }
 
-.rd-cs-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
+.rd-cs-row { display: flex; flex-wrap: wrap; gap: 11px; align-items: stretch; }
 .rd-cs-input {
   width: 132px;
   min-height: 46px;
@@ -173,8 +173,8 @@ body.in-sim .rd-top {
   flex: 1 1 180px;
   min-width: 0;
   min-height: 40px;
-  padding: 0 10px;
-  border-radius: 10px;
+  padding: 0 11px;
+  border-radius: 11px;
   border: 1px solid var(--line2);
   background: var(--panel);
   font: 500 13.5px/1 var(--sans);
@@ -241,7 +241,7 @@ body.in-sim .rd-top {
 .rd-mcard p { margin: 0; color: var(--ink2); font-size: 14.5px; line-height: 1.5; }
 .rd-skills { display: flex; flex-wrap: wrap; gap: 6px; }
 .rd-skill {
-  font: 500 10.5px/1.3 var(--mono);
+  font: 500 11px/1.3 var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink2);
@@ -309,9 +309,9 @@ body.in-sim .rd-top {
 /* Layer 1: Slim floating top bar */
 .fs-top {
   position: absolute;
-  top: max(10px, env(safe-area-inset-top));
-  left: max(10px, env(safe-area-inset-left));
-  right: max(10px, env(safe-area-inset-right));
+  top: max(11px, env(safe-area-inset-top));
+  left: max(11px, env(safe-area-inset-left));
+  right: max(11px, env(safe-area-inset-right));
   z-index: 10;
   display: flex;
   align-items: center;
@@ -388,12 +388,12 @@ body.in-sim .rd-top {
   flex: none;
   transition: background 0.15s, box-shadow 0.15s;
 }
-.rd-com-led.rx { background: var(--ok); box-shadow: 0 0 10px rgba(34, 197, 94, 0.9); }
+.rd-com-led.rx { background: var(--ok); box-shadow: 0 0 11px rgba(34, 197, 94, 0.9); }
 .rd-com-led.tx { background: var(--acc); box-shadow: 0 0 12px rgba(59, 130, 246, 0.95); }
 
 .fs-freq {
   min-height: 30px;
-  padding: 0 10px;
+  padding: 0 11px;
   border-radius: 999px;
   border: 1px solid transparent;
   background: transparent;
@@ -426,8 +426,8 @@ body.in-sim .rd-top {
 /* Layer 2: Floating G1000 / ForeFlight-style GPS Moving Map Widget (Top-Left) */
 .fs-gps {
   position: absolute;
-  top: calc(max(10px, env(safe-area-inset-top)) + 48px);
-  left: max(10px, env(safe-area-inset-left));
+  top: calc(max(11px, env(safe-area-inset-top)) + 48px);
+  left: max(11px, env(safe-area-inset-left));
   z-index: 8;
   width: 256px;
   border-radius: 14px;
@@ -447,9 +447,9 @@ body.in-sim .rd-top {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  padding: 5px 9px;
+  padding: 5px 11px;
   border-bottom: 1px solid var(--line);
-  font: 500 10px/1.2 var(--mono);
+  font: 500 11px/1.2 var(--mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--acc);
@@ -481,9 +481,9 @@ body.in-sim .rd-top {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  padding: 5px 9px;
+  padding: 5px 11px;
   border-top: 1px solid var(--line);
-  font: 500 10.5px/1.2 var(--mono);
+  font: 500 11px/1.2 var(--mono);
   letter-spacing: 0.06em;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
@@ -493,7 +493,7 @@ body.in-sim .rd-top {
   color: #e879f9; /* Magenta GPS line */
 }
 .fs-gps-loc {
-  padding: 0 9px 6px;
+  padding: 0 11px 6px;
   font: 500 11.5px/1.25 var(--sans);
   color: var(--ink2);
   white-space: nowrap;
@@ -504,7 +504,7 @@ body.in-sim .rd-top {
 /* Floating Speaker Focus Camera Badge */
 .fs-spk-pill {
   position: absolute;
-  top: calc(max(10px, env(safe-area-inset-top)) + 52px);
+  top: calc(max(11px, env(safe-area-inset-top)) + 52px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 9;
@@ -516,7 +516,7 @@ body.in-sim .rd-top {
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   color: #93c5fd;
-  font: 500 10.5px/1.2 var(--mono);
+  font: 500 11px/1.2 var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -535,11 +535,11 @@ body.in-sim .rd-top {
 /* Layer 3: Floating ATC Live Transmission Banner (Top-Right on desktop, compact beside GPS on tablet/phone) */
 .fs-atc {
   position: absolute;
-  top: calc(max(10px, env(safe-area-inset-top)) + 48px);
-  right: max(10px, env(safe-area-inset-right));
+  top: calc(max(11px, env(safe-area-inset-top)) + 48px);
+  right: max(11px, env(safe-area-inset-right));
   z-index: 9;
   width: min(410px, calc(100% - 284px));
-  padding: 10px 13px;
+  padding: 11px 13px;
   border-radius: 14px;
   border: 1px solid rgba(59, 130, 246, 0.42);
   background: var(--glass-strong);
@@ -563,7 +563,7 @@ body.in-sim .rd-top {
   gap: 8px;
 }
 .fs-atc-spk {
-  font: 500 10.5px/1.2 var(--mono);
+  font: 500 11px/1.2 var(--mono);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--acc);
@@ -587,12 +587,12 @@ body.in-sim .rd-top {
 
 .rd-mini-btn {
   min-height: 28px;
-  padding: 0 9px;
+  padding: 0 11px;
   border-radius: 7px;
   border: 1px solid var(--line2);
   background: rgba(10, 10, 11, 0.72);
   color: var(--ink2);
-  font: 500 10.5px/1 var(--mono);
+  font: 500 11px/1 var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -618,7 +618,7 @@ body.in-sim .rd-top {
 
 /* Compact Floating Cue + Feedback Strip */
 .fs-cue {
-  padding: 10px 14px;
+  padding: 11px 14px;
   border-radius: 14px;
   border: 1px solid rgba(242, 241, 236, 0.16);
   background: var(--glass-strong);
@@ -635,7 +635,7 @@ body.in-sim .rd-top {
   gap: 8px;
 }
 .fs-cue-tag {
-  font: 500 10.5px/1 var(--mono);
+  font: 500 11px/1 var(--mono);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--acc);
@@ -647,7 +647,7 @@ body.in-sim .rd-top {
   color: var(--ink);
 }
 .fs-hint {
-  padding: 7px 10px;
+  padding: 7px 11px;
   border-radius: 8px;
   border-left: 2px solid var(--acc);
   background: rgba(59, 130, 246, 0.12);
@@ -658,7 +658,7 @@ body.in-sim .rd-top {
 
 /* Compact Evaluation Feedback Pill Strip (max 2 compact lines, never hides PTT!) */
 .fs-fb {
-  padding: 9px 12px;
+  padding: 11px 12px;
   border-radius: 12px;
   border: 1px solid var(--line2);
   background: var(--glass-strong);
@@ -700,7 +700,7 @@ body.in-sim .rd-top {
 /* Live Voice Draft Banner right above PTT */
 .fs-draft {
   padding: 8px 12px;
-  border-radius: 10px;
+  border-radius: 11px;
   border: 1px solid rgba(59, 130, 246, 0.45);
   background: var(--glass-strong);
   font-size: 14px;
@@ -729,7 +729,7 @@ body.in-sim .rd-top {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 11px;
   touch-action: manipulation;
   transition: background 0.15s, box-shadow 0.15s, transform 0.1s;
 }
@@ -741,8 +741,8 @@ body.in-sim .rd-top {
 }
 .fs-ptt[disabled] { opacity: 0.45; }
 .rd-ptt-dot {
-  width: 10px;
-  height: 10px;
+  width: 11px;
+  height: 11px;
   border-radius: 50%;
   background: var(--acc);
   flex: none;
@@ -797,11 +797,11 @@ body.in-sim .rd-top {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 11px;
 }
 .rd-slot { display: flex; flex-direction: column; gap: 5px; }
 .rd-slot-lab {
-  font: 500 10px/1 var(--mono);
+  font: 500 11px/1 var(--mono);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink3);
@@ -810,7 +810,7 @@ body.in-sim .rd-top {
 .rd-opt {
   min-height: 36px;
   padding: 6px 11px;
-  border-radius: 10px;
+  border-radius: 11px;
   border: 1px solid var(--line2);
   background: rgba(10, 10, 11, 0.72);
   color: var(--ink2);
@@ -824,7 +824,7 @@ body.in-sim .rd-top {
   box-shadow: inset 0 0 0 1px var(--acc);
 }
 .fs-builder-foot {
-  padding: 9px 12px;
+  padding: 11px 12px;
   border-top: 1px solid var(--line);
   display: flex;
   align-items: center;
@@ -857,7 +857,7 @@ body.in-sim .rd-top {
   min-width: 0;
   min-height: 42px;
   padding: 0 12px;
-  border-radius: 10px;
+  border-radius: 11px;
   border: 1px solid var(--line2);
   background: rgba(10, 10, 11, 0.85);
   color: var(--ink);
@@ -937,11 +937,11 @@ body.in-sim .rd-top {
 .rd-kb-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 @media (max-width: 520px) { .rd-kb-grid { grid-template-columns: repeat(2, 1fr); } }
 .rd-kb-cell { display: flex; flex-direction: column; gap: 4px; }
-.rd-kb-cell label { font: 500 10.5px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink3); }
+.rd-kb-cell label { font: 500 11px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink3); }
 .rd-kb-cell input {
   width: 100%;
   min-height: 40px;
-  padding: 0 10px;
+  padding: 0 11px;
   border-radius: 8px;
   border: 1px solid var(--line2);
   background: var(--bg);
@@ -952,11 +952,11 @@ body.in-sim .rd-top {
 .rd-kb-cell input:focus { border-color: var(--acc); outline: none; }
 
 .rd-loglist { display: flex; flex-direction: column; gap: 8px; }
-.rd-logitem { font-size: 13.5px; line-height: 1.42; padding: 8px 10px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); }
+.rd-logitem { font-size: 13.5px; line-height: 1.42; padding: 8px 11px; border-radius: 11px; background: var(--bg); border: 1px solid var(--line); }
 .rd-logitem.pilot { border-left: 2px solid var(--acc); }
 .rd-logitem.atc { border-left: 2px solid var(--ink3); }
 .rd-logitem.warn { border-left: 2px solid var(--warn); }
-.rd-logwho { display: block; font: 500 10.5px/1.3 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink3); margin-bottom: 2px; }
+.rd-logwho { display: block; font: 500 11px/1.3 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink3); margin-bottom: 2px; }
 .rd-logitem.pilot .rd-logwho { color: var(--acc); }
 
 /* ==================== DEBRIEF SCREEN ==================== */
@@ -982,7 +982,7 @@ body.in-sim .rd-top {
 .rd-stat b { font: 800 34px/1 var(--sans); letter-spacing: -0.02em; }
 .rd-stat.ok b { color: var(--ok); }
 .rd-stat.warn b { color: var(--warn); }
-.rd-card { border: 1px solid var(--line2); border-radius: 16px; background: var(--panel); padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+.rd-card { border: 1px solid var(--line2); border-radius: 16px; background: var(--panel); padding: 18px; display: flex; flex-direction: column; gap: 11px; }
 .rd-tips-list { margin: 8px 0 0; padding-left: 1.2em; color: var(--ink2); }
 .rd-tips-list li { margin: 6px 0; }
 
@@ -1002,10 +1002,10 @@ body.in-sim .rd-top {
   }
   .fs-gps,
   .fs-atc {
-    top: calc(max(10px, env(safe-area-inset-top)) + 86px);
+    top: calc(max(11px, env(safe-area-inset-top)) + 86px);
   }
   .fs-spk-pill {
-    top: calc(max(10px, env(safe-area-inset-top)) + 242px);
+    top: calc(max(11px, env(safe-area-inset-top)) + 242px);
   }
 }
 
@@ -1015,42 +1015,60 @@ body.in-sim .rd-top {
   .rd-topnav { gap: 6px; }
   .rd-nav-full { display: none; }
   .rd-nav-short { display: inline; }
-  .rd-navbtn { padding: 0 10px; font-size: 11px; letter-spacing: 0.08em; min-height: 34px; }
+  .rd-navbtn { padding: 0 11px; font-size: 11px; letter-spacing: 0.08em; min-height: 34px; }
 
   .fs-desk-only { display: none; }
   .fs-top { gap: 5px; }
-  .fs-iconbtn { min-height: 32px; padding: 0 9px; font-size: 10.5px; }
-  .fs-freq { min-height: 28px; padding: 0 9px; font-size: 10.5px; }
+  .fs-iconbtn { min-height: 32px; padding: 0 11px; font-size: 11px; }
+  .fs-freq { min-height: 28px; padding: 0 11px; font-size: 11px; }
 
   /* Compact ForeFlight corner GPS widget on phone so sky + airplane stay huge! */
   .fs-gps { width: 168px; }
   .fs-gps-map { height: 78px; }
-  .fs-gps-head { padding: 4px 7px; font-size: 8.5px; letter-spacing: 0.06em; }
-  .fs-gps-telem { padding: 4px 7px; font-size: 9.5px; }
-  .fs-gps-loc { padding: 0 7px 5px; font-size: 10.5px; }
+  .fs-gps-head { padding: 4px 7px; font-size: 11px; letter-spacing: 0.06em; }
+  .fs-gps-telem { padding: 4px 7px; font-size: 11px; }
+  .fs-gps-loc { padding: 0 7px 5px; font-size: 11px; }
 
   /* Compact ATC subtitle neatly positioned beside GPS on right half */
   .fs-atc {
     width: calc(100% - 194px);
-    padding: 8px 10px;
+    padding: 8px 11px;
   }
   .fs-atc-txt { font-size: 12.5px; line-height: 1.35; }
   .fs-spk-pill {
-    top: calc(max(10px, env(safe-area-inset-top)) + 226px);
-    font-size: 9.5px;
-    padding: 4px 10px;
+    top: calc(max(11px, env(safe-area-inset-top)) + 226px);
+    font-size: 11px;
+    padding: 4px 11px;
   }
 
   .fs-dock {
     width: calc(100% - 16px);
-    bottom: max(10px, env(safe-area-inset-bottom));
+    bottom: max(11px, env(safe-area-inset-bottom));
     gap: 6px;
   }
   .fs-cue { padding: 8px 11px; }
   .fs-cue-txt { font-size: 13.5px; }
   .fs-ptt { min-height: 50px; font-size: 14.5px; padding: 0 12px; }
-  .fs-sidebtn { min-height: 50px; padding: 0 11px; font-size: 10.5px; }
+  .fs-sidebtn { min-height: 50px; padding: 0 11px; font-size: 11px; }
   .fs-taxi-grid { grid-template-columns: 1fr; }
-  .fs-taxi-btn { min-height: 48px; padding: 9px 12px; }
+  .fs-taxi-btn { min-height: 48px; padding: 11px 12px; }
   .fs-builder { max-height: 38dvh; }
 }
+
+/* ==================== v7 additions ==================== */
+.rd-debrief-label { display: block; }
+.rd-debrief-h { display: inline-block; margin-top: 14px; }
+.rd-fict { margin: 10px 0 0; font-size: 13.5px; color: var(--ink3); max-width: 62ch; }
+.rd-group { margin-top: clamp(28px, 4vw, 44px); }
+.rd-group .list-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; align-items: baseline; }
+.rd-group .list-head .pct { font: 500 11.5px/1.4 var(--mono); color: var(--ink3); letter-spacing: 0.04em; }
+.rd-group-desc { margin: 8px 0 14px; font-size: 14.5px; line-height: 1.5; color: var(--ink2); max-width: 70ch; }
+.rd-mcard { cursor: pointer; text-align: left; }
+.rd-mcard:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.rd-term { font-size: inherit; }
+.rd-pop { z-index: 400; }
+.fs-heard { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 6px; font-size: 13.5px; color: var(--ink); }
+.fs-heard .mono { font: 500 11px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink3); }
+.fs-ref { margin-top: 6px; font: 500 11px/1.4 var(--mono); letter-spacing: 0.06em; color: var(--ink3); }
+.fs-ref .gl { color: inherit; }
+.rd-score-note { margin: 6px 0 12px; font-size: 13.5px; line-height: 1.5; color: var(--ink3); }

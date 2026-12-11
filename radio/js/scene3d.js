@@ -8,7 +8,7 @@
 import * as THREE from "three";
 import { buildAircraftModel } from "./aircraft-models.js?v=8dc35a50b8";
 
-const BG = 0x0a0b0e;
+const BG = 0xbcd4ea; // daytime haze (v7: brighter, clearer daytime scene)
 const INK = 0xf2f1ec;
 const ACC = 0x3b82f6;
 const ACC_BRIGHT = 0x60a5fa;
@@ -302,7 +302,7 @@ function buildFoothillsTerrain() {
   const mesh = new THREE.Mesh(
     geo,
     new THREE.MeshStandardMaterial({
-      color: 0x131926,
+      color: 0x7d8a6a,
       roughness: 0.92,
       metalness: 0.08,
       flatShading: true,
@@ -318,7 +318,7 @@ function buildFoothillsTerrain() {
   g.add(
     new THREE.Line(
       new THREE.BufferGeometry().setFromPoints(crestPts),
-      new THREE.LineBasicMaterial({ color: 0x334768, transparent: true, opacity: 0.58 })
+      new THREE.LineBasicMaterial({ color: 0x9aa58a, transparent: true, opacity: 0.35 })
     )
   );
   return g;
@@ -350,16 +350,16 @@ function buildAirportGeometry(airport, glows) {
   // Subtle dark valley ground plane + radar grid
   const groundPlane = new THREE.Mesh(
     new THREE.CircleGeometry(1850, 64),
-    new THREE.MeshStandardMaterial({ color: 0x0b0d12, roughness: 0.96, metalness: 0.04 })
+    new THREE.MeshStandardMaterial({ color: 0x5f7d4a, roughness: 0.97, metalness: 0.0 })
   );
   groundPlane.rotation.x = -Math.PI / 2;
   groundPlane.position.y = -0.25;
   root.add(groundPlane);
 
-  const grid = new THREE.GridHelper(2400, 96, 0x252b38, 0x13161e);
+  const grid = new THREE.GridHelper(2400, 96, 0x6f8a5c, 0x6a8558);
   grid.position.y = -0.1;
   grid.material.transparent = true;
-  grid.material.opacity = 0.36;
+  grid.material.opacity = 0.18;
   root.add(grid);
 
   // Calibrated NM range rings (2 NM, 5 NM Class C / 4 NM, 8 NM, 10 NM)
@@ -387,11 +387,11 @@ function buildAirportGeometry(airport, glows) {
     new THREE.MeshBasicMaterial({
       map: makeCanvasTexture(64, 256, (ctx, w, h) => {
         const g = ctx.createLinearGradient(0, 0, 0, h);
-        g.addColorStop(0.0, "#05070c");
-        g.addColorStop(0.45, "#090f1d");
-        g.addColorStop(0.76, "#14223e");
-        g.addColorStop(0.92, "#1f355e");
-        g.addColorStop(1.0, "#0b0d12");
+        g.addColorStop(0.0, "#3f7fc7");
+        g.addColorStop(0.45, "#6fa3dc");
+        g.addColorStop(0.76, "#a6c8ea");
+        g.addColorStop(0.92, "#cfe0f0");
+        g.addColorStop(1.0, "#bcd4ea");
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, w, h);
       }),
@@ -420,7 +420,7 @@ function buildAirportGeometry(airport, glows) {
   root.add(
     new THREE.Points(
       starGeo,
-      new THREE.PointsMaterial({ size: 3.4, vertexColors: true, transparent: true, opacity: 0.56, sizeAttenuation: true })
+      new THREE.PointsMaterial({ size: 3.4, vertexColors: true, transparent: true, opacity: 0, sizeAttenuation: true, visible: false })
     )
   );
 
@@ -903,19 +903,19 @@ export function createAirportScene(container, airport, weather = null) {
   renderer.setPixelRatio(Math.min(1.6, window.devicePixelRatio || 1));
   renderer.setClearColor(BG, 1);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
+  renderer.toneMappingExposure = 1.0;
   renderer.debug.checkShaderErrors = false;
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(BG, 0.00022);
+  scene.fog = new THREE.FogExp2(BG, 0.00016);
 
   // Real PBR twilight lighting so aircraft skins, wings, tower glass, and foothills have real depth!
-  const hemi = new THREE.HemisphereLight(0x9dc2ff, 0x161b26, 1.25);
+  const hemi = new THREE.HemisphereLight(0xe4f0ff, 0x56653f, 1.35);
   scene.add(hemi);
-  const keyLight = new THREE.DirectionalLight(0xf0f6ff, 1.45);
+  const keyLight = new THREE.DirectionalLight(0xfff6e6, 2.3);
   keyLight.position.set(-420, 560, -280);
   scene.add(keyLight);
-  const rimLight = new THREE.DirectionalLight(0x3b82f6, 0.55);
+  const rimLight = new THREE.DirectionalLight(0xcfe2ff, 0.45);
   rimLight.position.set(460, 220, 380);
   scene.add(rimLight);
 
@@ -1440,6 +1440,7 @@ export function createAirportScene(container, airport, weather = null) {
     renderer.setSize(rect.width, rect.height, false);
     camera.aspect = rect.width / rect.height;
     camera.updateProjectionMatrix();
+    queueMicrotask(() => kick());
   }
 
   const ro = new ResizeObserver(resize);
@@ -1448,11 +1449,14 @@ export function createAirportScene(container, airport, weather = null) {
 
   const onCanvasPointerDown = () => {
     if (speakerFocus) clearSpeakerFocus();
+    kick();
   };
   canvas.addEventListener("pointerdown", onCanvasPointerDown);
 
   let rafId = null;
   let lastT = performance.now();
+  let lastFrameT = 0;
+  const FRAME_MS = 1000 / 30 - 1; // 30 fps cap
   let destroyed = false;
 
   const tmpPos = new THREE.Vector3();
@@ -1534,9 +1538,22 @@ export function createAirportScene(container, airport, weather = null) {
     return uRaw;
   }
 
+  // Airport name tag that stays readable from far out (inbound views), hidden up close.
+  const aptTag = makeLabelSprite(`${airport.name.toUpperCase()} · ${airport.id}`, { color: "#ffffff", border: "#3b82f6", scaleW: 22, scaleH: 3.2 });
+  const aptCenter = airport.center || { x: 0, z: 0 };
+  aptTag.position.set(aptCenter.x, 40, aptCenter.z);
+  aptTag.visible = false;
+  scene.add(aptTag);
+
   function step(now) {
     rafId = null;
     if (destroyed || document.hidden) return;
+    // Render on demand, at most 30 fps.
+    if (now - lastFrameT < FRAME_MS) {
+      rafId = requestAnimationFrame(step);
+      return;
+    }
+    lastFrameT = now;
 
     const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
@@ -1678,6 +1695,22 @@ export function createAirportScene(container, airport, weather = null) {
           Math.max(0.5, state.y + (state.onGround ? 1.5 : -9)),
           state.z + fwd.z * ahead
         );
+        // Far from the field and pointed at it: aim partway toward the airport so the runway is in frame
+        // while the whole airplane stays in view.
+        if (!state.onGround) {
+          const tx = center.x - state.x, tz = center.z - state.z;
+          const dist = Math.hypot(tx, tz);
+          const facing = dist > 1 ? (tx * fwd.x + tz * fwd.z) / dist : 0;
+          if (dist > 240 && facing > 0.2) {
+            const w = clamp((dist - 240) / 500, 0, 0.6) * facing;
+            const lookX = state.x + (tx / dist) * Math.min(dist, 320);
+            const lookZ = state.z + (tz / dist) * Math.min(dist, 320);
+            targetCamLook.x += (lookX - targetCamLook.x) * w;
+            targetCamLook.z += (lookZ - targetCamLook.z) * w;
+            targetCamLook.y += (0 - targetCamLook.y) * w * 0.5;
+            targetCamPos.y += 10 * w;
+          }
+        }
       }
     }
 
@@ -1711,8 +1744,31 @@ export function createAirportScene(container, airport, weather = null) {
       renderer.setClearColor(BG, 1);
     }
 
+    {
+      const d = Math.hypot(camera.position.x - aptCenter.x, camera.position.z - aptCenter.z);
+      aptTag.visible = d > 260 && state.camMode !== "cockpit";
+      if (aptTag.visible) {
+        const k = clamp(d / 260, 1, 4.2);
+        aptTag.scale.set(22 * k, 3.2 * k, 1);
+        aptTag.position.y = 30 + d * 0.06;
+      }
+    }
+
     renderer.render(scene, camera);
-    rafId = requestAnimationFrame(step);
+    if (typeof window !== "undefined") window.__rdFrames = (window.__rdFrames || 0) + 1;
+
+    // Keep animating only while something is actually moving; idle = zero frames.
+    const camSettled = camPos.distanceToSquared(targetCamPos) < 0.004 && camLook.distanceToSquared(targetCamLook) < 0.004;
+    const relaxing = Math.abs(state.steer) + Math.abs(state.pitch) + Math.abs(state.bank) > 0.02;
+    const trafficMoving = aiTraffic.some((t) => t.visible && t.anim);
+    const busy = activeAnim || trafficMoving || camDolly || !camSettled || relaxing || speakerFocus || state.incursionFlash > 0 || now < keepAliveUntil;
+    if (busy) rafId = requestAnimationFrame(step);
+  }
+
+  let keepAliveUntil = 0;
+  function wake(ms = 400) {
+    keepAliveUntil = Math.max(keepAliveUntil, performance.now() + ms);
+    kick();
   }
 
   function kick() {
@@ -1726,20 +1782,22 @@ export function createAirportScene(container, airport, weather = null) {
   document.addEventListener("visibilitychange", onVis);
   kick();
 
+  const waking = (fn) => (...args) => { const r = fn(...args); wake(); return r; };
   return {
-    placeAtNode,
-    animateToNodes,
-    skipAnimation,
-    setCamMode,
-    setRouteHint,
-    setTraffic,
-    animateTraffic,
+    placeAtNode: waking(placeAtNode),
+    animateToNodes: waking(animateToNodes),
+    skipAnimation: waking(skipAnimation),
+    setCamMode: waking(setCamMode),
+    setRouteHint: waking(setRouteHint),
+    setTraffic: waking(setTraffic),
+    animateTraffic: waking(animateTraffic),
     getTrafficPositions,
-    focusSpeaker,
-    clearSpeakerFocus,
+    focusSpeaker: waking(focusSpeaker),
+    clearSpeakerFocus: waking(clearSpeakerFocus),
     setSpeakerFocusListener,
+    wake,
     getSpeakerFocus: () => speakerFocus,
-    flashIncursion,
+    flashIncursion: waking(flashIncursion),
     getState: () => ({ ...state }),
     destroy() {
       destroyed = true;
