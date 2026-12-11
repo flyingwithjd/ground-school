@@ -987,7 +987,8 @@ export function createAirportScene(container, airport, weather = null) {
     // gives it real neighbours and a straight, forward path.
     if (pts.length === 2) pts.splice(1, 0, pts[0].clone().lerp(pts[1], 0.5));
     const isAirbornePath = waypoints.some((w) => (w.y || 0) > 2);
-    return new THREE.CatmullRomCurve3(pts, false, "catmullrom", isAirbornePath ? 0.28 : 0.12);
+    // Rounder airborne turns (tension 0.5) so the base-to-final turn isn't a sudden whip.
+    return new THREE.CatmullRomCurve3(pts, false, "catmullrom", isAirbornePath ? 0.5 : 0.12);
   }
 
   function buildShapedWaypoints(startWp, targetNodes) {
@@ -1018,7 +1019,30 @@ export function createAirportScene(container, airport, weather = null) {
       }
       shaped.push(cur);
     }
-    return shaped;
+    return roundCorners(shaped);
+  }
+
+  // Replace sharp airborne corners (e.g. base -> final) with a two-point fillet so the turn is a
+  // smooth arc instead of a sudden yaw at the waypoint.
+  function roundCorners(wps) {
+    if (wps.length < 3) return wps;
+    const out = [wps[0]];
+    for (let i = 1; i < wps.length - 1; i++) {
+      const a = wps[i - 1], c = wps[i], n = wps[i + 1];
+      const airborne = (c.y || 0) > 6 && (a.y || 0) > 6 && (n.y || 0) > 2;
+      const ix = c.x - a.x, iz = c.z - a.z, ox = n.x - c.x, oz = n.z - c.z;
+      const li = Math.hypot(ix, iz), lo = Math.hypot(ox, oz);
+      if (!airborne || li < 4 || lo < 4) { out.push(c); continue; }
+      const turn = Math.abs(angleDiffDeg(vecToHdg(ix, iz), vecToHdg(ox, oz)));
+      if (turn < 45) { out.push(c); continue; }
+      const r = Math.min(li * 0.45, lo * 0.45, 46);
+      const yIn = (c.y || 0) + ((a.y || 0) - (c.y || 0)) * (r / li);
+      const yOut = (c.y || 0) + ((n.y || 0) - (c.y || 0)) * (r / lo);
+      out.push({ ...c, x: c.x - (ix / li) * r, z: c.z - (iz / li) * r, y: yIn });
+      out.push({ ...c, x: c.x + (ox / lo) * r, z: c.z + (oz / lo) * r, y: yOut });
+    }
+    out.push(wps[wps.length - 1]);
+    return out;
   }
 
   function setRouteHint(nodeIds = []) {
@@ -1236,7 +1260,7 @@ export function createAirportScene(container, airport, weather = null) {
     tr.state.x = last.x;
     tr.state.y = last.y || 0;
     tr.state.z = last.z;
-    if (last.hdg != null && Math.abs(angleDiffDeg(tr.state.hdg, last.hdg)) < 35) tr.state.hdg = last.hdg;
+    tr.state.hdg = arrivalHeading(anim);
     tr.state.pitch = 0;
     tr.state.bank = 0;
     tr.state.onGround = Boolean(last.ground);
@@ -1426,6 +1450,16 @@ export function createAirportScene(container, airport, weather = null) {
     };
   }
 
+  // Heading at the end of a path: the path's own direction there (so skipping an animation never
+  // leaves the nose pointing somewhere stale), or the node's published heading when the two agree.
+  function arrivalHeading(anim) {
+    const last = anim.lastNode;
+    anim.curve.getTangentAt(1, tmpTan);
+    const tanHdg = vecToHdg(tmpTan.x, tmpTan.z, last.hdg ?? 0);
+    if (last.hdg != null && Math.abs(angleDiffDeg(tanHdg, last.hdg)) < 35) return last.hdg;
+    return tanHdg;
+  }
+
   function finishActiveAnim() {
     if (!activeAnim) return;
     const done = activeAnim.onDone;
@@ -1433,8 +1467,7 @@ export function createAirportScene(container, airport, weather = null) {
     state.x = last.x;
     state.y = last.y || 0;
     state.z = last.z;
-    // Keep the heading the airplane actually arrived with unless the node's heading is close to it.
-    if (last.hdg != null && Math.abs(angleDiffDeg(state.hdg, last.hdg)) < 35) state.hdg = last.hdg;
+    state.hdg = arrivalHeading(activeAnim);
     state.pitch = 0;
     state.bank = 0;
     state.steer = 0;

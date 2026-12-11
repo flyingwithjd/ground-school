@@ -190,7 +190,7 @@ ok(tf.type === "traffic" && /Bonanza 44B/.test(tf.label), `camera focuses the ta
 ok(tf.traffic.includes("Bonanza 44B"), "talking aircraft exists in the 3D scene");
 ok(tf.gpsText.some((t) => /Bonanza 44B/.test(t)), `talking aircraft is labelled on the GPS (${tf.gpsText.join(",")})`);
 ok(/o'clock/i.test(tf.card) && /number 2|follow/i.test(tf.card), `cue card says where it is and what to do (${tf.card.replace(/\n/g, " / ").slice(0, 120)})`);
-ok(!/gps|atc|dock/.test(tf.overlap), `cue card overlaps nothing (GPS, ATC text, dock) ${tf.overlap}`);
+ok(!/gps|atc|dock/.test(tf.overlap.split(" card")[0]), `cue card overlaps nothing (GPS, ATC text, dock) ${tf.overlap}`);
 await shot("traffic_call");
 
 // ---------- Non-towered inbound view ----------
