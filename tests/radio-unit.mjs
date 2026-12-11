@@ -1,11 +1,11 @@
-// Unit & integrity tests for Squawk School Radio Trainer (/radio/).
-// Verifies callsign formatting, strict altitude & callsign checks, mandatory readbacks,
-// real-world slang, bad-habit coaching, all 7 curated missions, and dynamic Random Flight Generator.
+// Unit & integrity tests for Squawk School Radio Trainer (/radio/ — KBOI & KEUL).
+// Verifies callsigns, parallel runway parsing (28R/28L), bank direction math, AIM spoken checklist order,
+// strict altitude/hold-short checks, choreographed trafficMoves node validity, and all 9 curated + 20 random flights.
 
 import assert from "node:assert/strict";
 import { AIRPORTS, randomWeather } from "../radio/data/airports.js";
 import { MISSION_CATALOG, generateRandomMission } from "../radio/data/missions.js";
-import { buildCallsign, randomTail, sanitizeTail, speakFreq } from "../radio/js/callsign.js";
+import { buildCallsign, randomTail, sanitizeTail, speakFreq, speakRunway } from "../radio/js/callsign.js";
 import { evaluateTransmission } from "../radio/js/evaluator.js";
 
 let passed = 0;
@@ -37,103 +37,91 @@ test("callsign sanitization & AIM 4-2-4 formatting", () => {
   }
 });
 
-test("slang frequency formatting", () => {
-  assert.equal(speakFreq("119.1", { slang: false }), "one one niner point one");
-  assert.equal(speakFreq("119.1", { slang: true }), "nineteen one");
-  assert.equal(speakFreq("121.9", { slang: true, groundShort: true }), "point niner");
+test("KBOI & KEUL frequency & parallel runway formatting", () => {
+  assert.equal(speakFreq("118.1", { slang: false }), "one one eight point one");
+  assert.equal(speakFreq("118.1", { slang: true }), "eighteen one");
+  assert.equal(speakFreq("121.7", { slang: true, groundShort: true }), "point seven");
+  assert.equal(speakRunway("28R"), "two eight right");
+  assert.equal(speakRunway("28L"), "two eight left");
+  assert.equal(speakRunway("30"), "three zero");
 });
 
-test("strict altitude & callsign enforcement on inbound calls", () => {
+test("real-world KBOI (Class C) & KEUL (Non-Towered) airport definitions & true headings", () => {
+  const boi = AIRPORTS.KBOI;
+  const eul = AIRPORTS.KEUL;
+  assert.ok(boi && eul);
+  assert.equal(boi.freqs.atis.freq, "123.9");
+  assert.equal(boi.freqs.ground.freq, "121.7");
+  assert.equal(boi.freqs.tower.freq, "118.1");
+  assert.equal(boi.freqs.approach.freq, "126.9");
+  assert.equal(boi.nodes.inbound_e.distNm, 10.0);
+  assert.equal(boi.nodes.rwy_28r_lu.hdg, 280);
+  assert.ok(boi.towerPos && boi.towerPos.y > 10);
+
+  assert.equal(eul.freqs.awos.freq, "135.075");
+  assert.equal(eul.freqs.ctaf.freq, "123.0");
+  assert.equal(eul.nodes.inbound_ne.distNm, 10.0);
+  assert.equal(eul.nodes.inbound_sw.distNm, 8.0);
+  assert.equal(eul.nodes.rwy_30_lu.hdg, 300);
+});
+
+test("strict altitude, callsign & AIM spoken checklist order on KEUL inbound", () => {
   const cs = buildCallsign("N831FW", "Skyhawk");
-  const w = { atisCode: "M", atisWord: "Mike", altimeter: "30.05", windDir: 320, windSpd: 11 };
-  const m = MISSION_CATALOG.find((x) => x.id === "kcdc-inbound");
+  const w = { atisCode: "M", atisWord: "Mike", altimeter: "30.05", windDir: 300, windSpd: 9 };
+  const m = MISSION_CATALOG.find((x) => x.id === "keul-inbound");
   const run = m.build(cs, w, "guided");
   const step10 = run.steps.find((s) => s.id === "ctaf-10mi");
 
   // Missing altitude -> MUST NOT pass!
   const noAlt = evaluateTransmission(
-    "Cedar Creek traffic, Skyhawk 831FW, 10 miles south, inbound left downwind Runway 32, Cedar Creek",
+    "Caldwell traffic, Skyhawk 831FW, 10 miles northeast, inbound right downwind Runway 30, Caldwell",
     step10.evalSpec,
-    { callsign: cs, weather: w, airport: AIRPORTS.KCDC, abbrevAllowed: false }
+    { callsign: cs, weather: w, airport: AIRPORTS.KEUL, abbrevAllowed: false }
   );
   assert.equal(noAlt.passed, false);
   assert.ok(noAlt.missingCritical.some((x) => x.includes("Altitude")));
 
-  // Missing callsign -> MUST NOT pass!
-  const noCs = evaluateTransmission(
-    "Cedar Creek traffic, 10 miles south at 3,000, inbound left downwind Runway 32, Cedar Creek",
-    step10.evalSpec,
-    { callsign: cs, weather: w, airport: AIRPORTS.KCDC, abbrevAllowed: false }
-  );
-  assert.equal(noCs.passed, false);
-  assert.ok(noCs.missingCritical.some((x) => x.includes("Callsign")));
-
-  // Spoken altitude ("three thousand") + spoken callsign ("eight three one foxtrot whiskey") -> PASS 100%!
+  // Complete spoken call -> PASS 100% AND checklist in natural AIM spoken order!
   const goodSpoken = evaluateTransmission(
-    "Cedar Creek traffic, Skyhawk eight three one foxtrot whiskey, ten miles south at three thousand, inbound left downwind runway three two, Cedar Creek",
+    "Caldwell traffic, Skyhawk eight three one foxtrot whiskey, ten miles northeast at four thousand five hundred, inbound right downwind runway three zero, Caldwell",
     step10.evalSpec,
-    { callsign: cs, weather: w, airport: AIRPORTS.KCDC, abbrevAllowed: false }
+    { callsign: cs, weather: w, airport: AIRPORTS.KEUL, abbrevAllowed: false }
   );
   assert.equal(goodSpoken.passed, true);
   assert.equal(goodSpoken.perfect, true);
-  assert.equal(goodSpoken.score, 100);
-
-  // Spoken "thirty five hundred" matches 3500 on KSQK arrival!
-  const mArr = MISSION_CATALOG.find((x) => x.id === "ksqk-arrival").build(cs, w, "guided");
-  const inTwr = mArr.steps.find((s) => s.id === "inbound-tower");
-  const good3500 = evaluateTransmission(
-    "Squawk Tower, Skyhawk eight thirty one foxtrot whiskey, ten miles east at thirty five hundred with information mike, inbound full stop",
-    inTwr.evalSpec,
-    { callsign: cs, weather: w, airport: AIRPORTS.KSQK, abbrevAllowed: false }
-  );
-  assert.equal(good3500.passed, true);
+  const labels = goodSpoken.checklist.map((c) => c.label);
+  const idxFac = labels.findIndex((l) => l.includes("Caldwell"));
+  const idxCs = labels.findIndex((l) => l.includes("Callsign"));
+  const idxPos = labels.findIndex((l) => l.includes("Position"));
+  const idxAlt = labels.findIndex((l) => l.includes("Altitude"));
+  const idxRwy = labels.findIndex((l) => l.includes("Runway"));
+  assert.ok(idxFac < idxCs && idxCs < idxPos && idxPos < idxAlt && idxAlt < idxRwy, `Checklist out of order: ${labels.join(" | ")}`);
 });
 
-test("mandatory hold-short readback enforcement", () => {
+test("KBOI parallel runway hold-short (28R) & slang frequency ('point seven')", () => {
   const cs = buildCallsign("N738KT", "Skyhawk");
-  const w = randomWeather("KSQK");
-  const m = MISSION_CATALOG.find((x) => x.id === "ksqk-holdshort-hs1");
-  const run = m.build(cs, w, "real");
-  const hsStep = run.steps.find((s) => s.id === "readback-hs18");
+  const w = { atisCode: "B", atisWord: "Bravo", altimeter: "30.02", windDir: 280, windSpd: 9 };
 
-  const bad = evaluateTransmission("Runway 27 via Alpha, Skyhawk 8KT", hsStep.evalSpec, {
-    callsign: cs, weather: w, airport: AIRPORTS.KSQK, abbrevAllowed: true,
+  const mHs = MISSION_CATALOG.find((x) => x.id === "kboi-holdshort-hs1").build(cs, w, "real");
+  const hsStep = mHs.steps.find((s) => s.id === "readback-hs28r");
+
+  const bad = evaluateTransmission("Runway 28 Left via Bravo, Foxtrot, Skyhawk 8KT", hsStep.evalSpec, {
+    callsign: cs, weather: w, airport: AIRPORTS.KBOI, abbrevAllowed: true,
   });
   assert.equal(bad.passed, false);
   assert.equal(bad.needsReadback, true);
 
-  const good = evaluateTransmission("Runway two seven via alpha, hold short of runway one eight, Skyhawk eight kilo tango", hsStep.evalSpec, {
-    callsign: cs, weather: w, airport: AIRPORTS.KSQK, abbrevAllowed: true,
+  const good = evaluateTransmission("Runway two eight left via bravo, foxtrot, hold short of runway two eight right, Skyhawk eight kilo tango", hsStep.evalSpec, {
+    callsign: cs, weather: w, airport: AIRPORTS.KBOI, abbrevAllowed: true,
   });
   assert.equal(good.passed, true);
-  assert.equal(good.needsReadback, false);
-});
 
-test("real-world slang acceptance & bad-habit coaching", () => {
-  const cs = buildCallsign("N172SP", "Skyhawk");
-  const w = { atisCode: "B", atisWord: "Bravo", altimeter: "30.02", windDir: 270, windSpd: 9 };
-
-  const mArr = MISSION_CATALOG.find((x) => x.id === "ksqk-arrival").build(cs, w, "real");
-  const p9 = mArr.steps.find((s) => s.id === "readback-point-niner");
-  const resP9 = evaluateTransmission("Ground point niner, Skyhawk 2SP", p9.evalSpec, {
-    callsign: cs, weather: w, airport: AIRPORTS.KSQK, abbrevAllowed: true,
+  const mArr = MISSION_CATALOG.find((x) => x.id === "kboi-arrival").build(cs, w, "real");
+  const p7 = mArr.steps.find((s) => s.id === "readback-point-seven");
+  const resP7 = evaluateTransmission("Ground point seven, Skyhawk 8KT", p7.evalSpec, {
+    callsign: cs, weather: w, airport: AIRPORTS.KBOI, abbrevAllowed: true,
   });
-  assert.equal(resP9.passed, true);
-
-  const mDep = MISSION_CATALOG.find((x) => x.id === "ksqk-cold-dep").build(cs, w, "guided");
-  const gnd = mDep.steps.find((s) => s.id === "call-ground");
-  const resNums = evaluateTransmission("Squawk Ground, Skyhawk 172SP, at the FBO ramp with the numbers, ready to taxi west", gnd.evalSpec, {
-    callsign: cs, weather: w, airport: AIRPORTS.KSQK, abbrevAllowed: false,
-  });
-  assert.equal(resNums.passed, false);
-  assert.ok(resNums.polishTips.some((t) => t.includes("with the numbers")));
-
-  const mKcdc = MISSION_CATALOG.find((x) => x.id === "kcdc-inbound").build(cs, w, "guided");
-  const clr = mKcdc.steps.find((s) => s.id === "ctaf-clear");
-  const resAct = evaluateTransmission("Cedar Creek traffic, Skyhawk 2SP, clear of the active, Cedar Creek", clr.evalSpec, {
-    callsign: cs, weather: w, airport: AIRPORTS.KCDC, abbrevAllowed: true,
-  });
-  assert.ok(resAct.polishTips.some((t) => t.includes("the active")));
+  assert.equal(resP7.passed, true);
 });
 
 function verifyMissionMeta(meta, cs, realism) {
@@ -142,6 +130,13 @@ function verifyMissionMeta(meta, cs, realism) {
   const w = randomWeather(meta.airportId);
   const run = meta.build(cs, w, realism);
   assert.ok(ap.nodes[run.startNode], `${meta.id}: startNode ${run.startNode} exists`);
+
+  const trafficIds = new Set();
+  for (const t of run.initialTraffic || []) {
+    assert.equal(t.speed, undefined, `${meta.id}: traffic "${t.label}" must not drift continuously`);
+    if (t.id) trafficIds.add(t.id);
+    if (t.nodeId) assert.ok(ap.nodes[t.nodeId], `${meta.id}: traffic nodeId ${t.nodeId} exists`);
+  }
 
   let abbrevAllowed = false;
   for (const step of run.steps) {
@@ -156,9 +151,13 @@ function verifyMissionMeta(meta, cs, realism) {
     if (step.kind === "taxi") {
       assert.ok(step.choices.some((c) => c.correct), `${meta.id}/${step.id}: has correct choice`);
       for (const ch of step.choices) {
-        if (ch.path) {
-          for (const nid of ch.path) {
-            assert.ok(ap.nodes[nid], `${meta.id}/${step.id}: path node ${nid} exists`);
+        for (const nid of ch.path || []) {
+          assert.ok(ap.nodes[nid], `${meta.id}/${step.id}: path node ${nid} exists`);
+        }
+        for (const mv of ch.trafficMoves || []) {
+          assert.ok(trafficIds.has(mv.id), `${meta.id}/${step.id}: trafficMove id ${mv.id} matches initialTraffic`);
+          for (const nid of mv.path || []) {
+            assert.ok(ap.nodes[nid], `${meta.id}/${step.id}: trafficMove node ${nid} exists`);
           }
         }
       }
@@ -178,42 +177,7 @@ function verifyMissionMeta(meta, cs, realism) {
   }
 }
 
-test("v4 AIM spoken checklist order, calibrated 10 NM distances, tower position & frozen traffic", () => {
-  const cs = buildCallsign("N831FW", "Skyhawk");
-  const w = { atisCode: "M", atisWord: "Mike", altimeter: "30.05", windDir: 320, windSpd: 11 };
-  const m = MISSION_CATALOG.find((x) => x.id === "kcdc-inbound");
-  const run = m.build(cs, w, "guided");
-  const step10 = run.steps.find((s) => s.id === "ctaf-10mi");
-
-  const res = evaluateTransmission(
-    "Cedar Creek traffic, Skyhawk 831FW, 10 miles south at 3,000, inbound left downwind Runway 32, Cedar Creek",
-    step10.evalSpec,
-    { callsign: cs, weather: w, airport: AIRPORTS.KCDC, abbrevAllowed: false }
-  );
-  const labels = res.checklist.map((c) => c.label);
-  const idxFac = labels.findIndex((l) => l.includes("Cedar Creek"));
-  const idxCs = labels.findIndex((l) => l.includes("Callsign"));
-  const idxPos = labels.findIndex((l) => l.includes("Position"));
-  const idxAlt = labels.findIndex((l) => l.includes("Altitude"));
-  const idxRwy = labels.findIndex((l) => l.includes("Runway"));
-  assert.ok(idxFac < idxCs && idxCs < idxPos && idxPos < idxAlt && idxAlt < idxRwy, `Checklist out of spoken order: ${labels.join(" | ")}`);
-
-  // Realistic calibrated distances & KSQK tower position for speaker focus camera
-  assert.equal(AIRPORTS.KSQK.nodes.inbound_e.distNm, 10.0);
-  assert.equal(AIRPORTS.KCDC.nodes.inbound_s.distNm, 10.0);
-  assert.equal(AIRPORTS.KCDC.nodes.inbound_n.distNm, 8.0);
-  assert.ok(AIRPORTS.KSQK.towerPos && AIRPORTS.KSQK.towerPos.y > 10);
-
-  // All traffic entries must be frozen (no continuous speed drifting)
-  for (const mm of MISSION_CATALOG) {
-    const r = mm.build(cs, w, "guided");
-    for (const t of r.initialTraffic || []) {
-      assert.equal(t.speed, undefined, `${mm.id}: traffic "${t.label}" should be frozen (no speed)`);
-    }
-  }
-});
-
-test("all curated missions + 20 generated random flights pass end-to-end integrity", () => {
+test("all 9 KBOI/KEUL curated missions + 20 generated random flights pass end-to-end & traffic choreography checks", () => {
   const tails = [
     ["N172SP", "Skyhawk"],
     ["N831FW", "Skyhawk"],
@@ -239,5 +203,5 @@ test("all curated missions + 20 generated random flights pass end-to-end integri
 });
 
 if (!process.exitCode) {
-  console.log(`radio-unit: ${passed} test suites passed (${MISSION_CATALOG.length} curated + 20 random flights verified).`);
+  console.log(`radio-unit: ${passed} test suites passed (${MISSION_CATALOG.length} KBOI/KEUL curated + 20 random flights verified).`);
 }

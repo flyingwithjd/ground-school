@@ -5,48 +5,48 @@
 //      moving map (with magenta Direct-To line + Class D ring), floating ATC subtitle, and an ALWAYS-VISIBLE
 //      bottom thumb dock (Hold-to-Talk PTT, compact Tap-to-Build drawer, Type bar, Retry Call & Continue).
 
-import { whenUnlocked } from "../../js/gate.js?v=32a4b1676f";
-import { esc } from "../../js/core/util.js?v=32a4b1676f";
-import { AIRPORTS, randomWeather } from "../data/airports.js?v=32a4b1676f";
-import { MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=32a4b1676f";
-import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail } from "./callsign.js?v=32a4b1676f";
-import { createRadioAudio } from "./audio.js?v=32a4b1676f";
-import { evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=32a4b1676f";
-import { createAirportScene } from "./scene3d.js?v=32a4b1676f";
-import { createAirportDiagram } from "./diagram.js?v=32a4b1676f";
+import { whenUnlocked } from "../../js/gate.js?v=5c75cf4b5c";
+import { esc } from "../../js/core/util.js?v=5c75cf4b5c";
+import { AIRPORTS, randomWeather } from "../data/airports.js?v=5c75cf4b5c";
+import { MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=5c75cf4b5c";
+import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail } from "./callsign.js?v=5c75cf4b5c";
+import { createRadioAudio } from "./audio.js?v=5c75cf4b5c";
+import { evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=5c75cf4b5c";
+import { createAirportScene } from "./scene3d.js?v=5c75cf4b5c";
+import { createAirportDiagram } from "./diagram.js?v=5c75cf4b5c";
 
 const STORE_KEY = "sqs.radio.v1";
 
 const SLANG_REFERENCE = [
   {
-    hear: `"Contact ground point niner" / "Tower nineteen-one"`,
-    mean: `Shorthand for 121.9 MHz and 119.1 MHz. Ground usually drops "121", Tower often drops the leading "1" and "point".`,
-    reply: `Good reply: "Ground point niner, Skyhawk 2SP" or "119.1, 2SP"`,
+    hear: `"Contact ground point seven" / "Tower eighteen-one"`,
+    mean: `Real-world KBOI shorthand for Boise Ground 121.7 MHz and Boise Tower 118.1 MHz. Ground drops "121", Tower drops the leading "1" and "point".`,
+    reply: `Good reply: "Ground point seven, Skyhawk 2SP" or "118.1, 2SP"`,
   },
   {
     hear: `"Aircraft calling, standby" vs. "Skyhawk 2SP, standby"`,
-    mean: `14 CFR 91.129 Class D rule: hearing YOUR callsign establishes two-way comms (you may enter). "Aircraft calling, standby" does NOT — stay outside the 4 NM ring!`,
-    reply: `Action: Orbit outside Class D until ATC says your callsign.`,
+    mean: `14 CFR 91.130 Class C rule at KBOI: hearing YOUR callsign establishes two-way comms (you may enter). "Aircraft calling, standby" does NOT — stay outside the 5 NM ring!`,
+    reply: `Action: Orbit outside Class C until Big Sky Approach says your callsign.`,
   },
   {
     hear: `"Ready for departure" (NOT "ready for takeoff")`,
     mean: `FAA JO 7110.65 §4-3-1 reserves the word "takeoff" strictly for takeoff clearances and cancellations so nobody mishears it.`,
-    reply: `Good call: "Holding short Runway 27 at Alpha, ready for departure."`,
+    reply: `Good call: "Holding short Runway 28 Right at Mike, ready for departure."`,
   },
   {
     hear: `"Cleared for the option" / "Make short approach"`,
     mean: `"The option" lets you do touch-and-go, stop-and-go, low approach, or full stop. "Short approach" = turn base early; always say "Unable" if uncomfortable!`,
-    reply: `Good reply: "Runway 27, cleared for the option, 2SP" (or "Unable short approach")`,
+    reply: `Good reply: "Runway 28 Right, cleared for the option, 2SP" (or "Unable short approach")`,
   },
   {
-    hear: `"Traffic 11 o'clock, 2 miles" / "Right 360 for spacing"`,
+    hear: `"Traffic 11 o'clock, 2 miles" / "Extend downwind"`,
     mean: `Tower is pointing out nearby aircraft or spacing you behind landing traffic. Never just say "Roger" to a traffic advisory.`,
-    reply: `Good reply: "Traffic in sight" or "Negative contact, looking" · "Right 360, 2SP"`,
+    reply: `Good reply: "Traffic in sight" or "Negative contact, looking" · "Extend downwind, 2SP"`,
   },
   {
     hear: `"Clear of the active" / "With the numbers" / "With you"`,
-    mean: `Common real-world pilot habits to hear and recognize — but avoid copying! Always state the runway number, ATIS letter, and skip filler words.`,
-    reply: `Sharp habit: "Clear of Runway 32", "with Information Bravo", add "student pilot" anytime for slower pace.`,
+    mean: `Common real-world pilot habits to hear and recognize — but avoid copying! Always state the runway number (Runway 30), ATIS letter, and skip filler words.`,
+    reply: `Sharp habit: "Clear of Runway 30 on Alpha", "with Information Bravo", add "student pilot" anytime for slower pace.`,
   },
 ];
 
@@ -211,8 +211,8 @@ function renderHub() {
       <div class="rd-filterbar">
         <div class="chips" role="group" aria-label="Filter missions">
           <button type="button" class="chip ${store.filter === "all" ? "on" : ""}" data-filter="all">All (${MISSION_CATALOG.length})</button>
-          <button type="button" class="chip ${store.filter === "towered" ? "on" : ""}" data-filter="towered">Towered · KSQK (${twrCount})</button>
-          <button type="button" class="chip ${store.filter === "nontowered" ? "on" : ""}" data-filter="nontowered">Non-Towered · KCDC (${ntCount})</button>
+          <button type="button" class="chip ${store.filter === "towered" ? "on" : ""}" data-filter="towered">Towered · KBOI (${twrCount})</button>
+          <button type="button" class="chip ${store.filter === "nontowered" ? "on" : ""}" data-filter="nontowered">Non-Towered · KEUL (${ntCount})</button>
         </div>
         <span class="mono faint">Full-screen HUD · Voice PTT + Tap-to-Build · Live GPS</span>
       </div>
@@ -267,7 +267,7 @@ function renderHub() {
     audio.unlock();
     const c = buildCallsign(store.tail, store.type);
     audio.speak({
-      text: `${c.abbrevTts}, Squawk Tower, Runway two seven, cleared for takeoff, wind two six zero at eight.`,
+      text: `${c.abbrevTts}, Boise Tower, Runway two eight right, cleared for takeoff, wind two eight zero at niner.`,
       role: "tower",
       realism: store.realism,
     });
@@ -285,7 +285,7 @@ function renderHub() {
   function refreshRealismDesc() {
     realismDesc.textContent =
       store.realism === "real"
-        ? `Faster multi-voice ATC & traffic chatter, shorthand frequencies ("nineteen-one", "point niner"), hidden transcript until you tap Show, and no blue taxi guide.`
+        ? `Faster multi-voice ATC & traffic chatter, shorthand frequencies ("eighteen-one", "point seven"), hidden transcript until you tap Show, and no blue taxi guide.`
         : `Calm ATC cadence, full spoken frequencies, live transcript shown on screen, and a single clean blue guidance path on the 3D airport & GPS.`;
   }
 
@@ -519,7 +519,7 @@ function startMission(meta) {
 
   scene3d.placeAtNode(state.nodeId);
   scene3d.setTraffic(run.initialTraffic || []);
-  miniGps.setTraffic(run.initialTraffic || []);
+  miniGps.setTraffic(scene3d.getTrafficPositions());
 
   scene3d.setSpeakerFocusListener((focus) => {
     if (!spkPillEl) return;
@@ -554,8 +554,13 @@ function startMission(meta) {
 
   function syncHud() {
     const s = scene3d.getState();
+    const liveTraffic = scene3d.getTrafficPositions();
+    miniGps.setTraffic(liveTraffic);
     miniGps.updateOwnship(s.x, s.z, s.hdg, s.onGround);
-    if (fullDiagInstance) fullDiagInstance.updateOwnship(s.x, s.z, s.hdg, s.onGround);
+    if (fullDiagInstance) {
+      fullDiagInstance.setTraffic(liveTraffic);
+      fullDiagInstance.updateOwnship(s.x, s.z, s.hdg, s.onGround);
+    }
 
     const node = airport.nodes[state.nodeId];
     const altFt = computeDisplayAlt(s);
@@ -603,7 +608,7 @@ function startMission(meta) {
       modalTitle.textContent = `${airport.id} · ${airport.name} — GPS & Airport Diagram`;
       modalBody.innerHTML = `<div class="fs-modal-diag" id="fs-modal-diag"></div>`;
       fullDiagInstance = createAirportDiagram(modalBody.querySelector("#fs-modal-diag"), airport, { compact: false });
-      fullDiagInstance.setTraffic(run.initialTraffic || []);
+      fullDiagInstance.setTraffic(scene3d.getTrafficPositions());
       const step = currentStep();
       const showGuide = store.realism === "guided" && step && step.routeHint;
       fullDiagInstance.setRouteHint(showGuide ? step.routeHint : []);
@@ -616,9 +621,9 @@ function startMission(meta) {
         <div class="rd-kb-grid">
           <div class="rd-kb-cell"><label for="kb-atis">ATIS</label><input id="kb-atis" maxlength="6" value="${esc(state.kb.atis)}" placeholder="${airport.type === "towered" ? "B" : "AWOS"}"></div>
           <div class="rd-kb-cell"><label for="kb-rwy">RWY</label><input id="kb-rwy" maxlength="5" value="${esc(state.kb.rwy)}" placeholder="${esc(airport.activeRunway)}"></div>
-          <div class="rd-kb-cell"><label for="kb-taxi">TAXI</label><input id="kb-taxi" maxlength="10" value="${esc(state.kb.taxi)}" placeholder="A"></div>
-          <div class="rd-kb-cell"><label for="kb-hold">HOLD</label><input id="kb-hold" maxlength="6" value="${esc(state.kb.hold)}" placeholder="18"></div>
-          <div class="rd-kb-cell"><label for="kb-freq">NEXT</label><input id="kb-freq" maxlength="7" value="${esc(state.kb.freq)}" placeholder="${airport.type === "towered" ? "119.1" : "122.8"}"></div>
+          <div class="rd-kb-cell"><label for="kb-taxi">TAXI</label><input id="kb-taxi" maxlength="10" value="${esc(state.kb.taxi)}" placeholder="${airport.type === "towered" ? "B, F" : "A"}"></div>
+          <div class="rd-kb-cell"><label for="kb-hold">HOLD</label><input id="kb-hold" maxlength="6" value="${esc(state.kb.hold)}" placeholder="${airport.type === "towered" ? "28R" : "30"}"></div>
+          <div class="rd-kb-cell"><label for="kb-freq">NEXT</label><input id="kb-freq" maxlength="7" value="${esc(state.kb.freq)}" placeholder="${airport.type === "towered" ? "118.1" : "123.0"}"></div>
         </div>
         <p class="dim" style="font-size:13.5px;margin:12px 0 0">Jot clearances here just like on a cockpit kneeboard — saved for this flight.</p>
       `;
@@ -846,7 +851,7 @@ function startMission(meta) {
       state.feedback = {
         kind: "warn",
         title: "Stepped on transmission!",
-        body: "Wait for the squelch tail on 122.8 before keying your mic (AIM 4-2-2).",
+        body: `Wait for the squelch tail on ${airport.freqs?.ctaf?.freq || "123.0"} before keying your mic (AIM 4-2-2).`,
         checklist: [],
         tips: [],
       };
@@ -983,20 +988,27 @@ function startMission(meta) {
       }
     }
 
-    scene3d.animateToNodes(choice.path, {
-      onDone: () => {
-        state.moving = false;
-        state.nodeId = choice.path[choice.path.length - 1];
-        syncHud();
-        if (step.arrivalAtc) {
-          playBroadcast(step.arrivalAtc).then(() => {
-            if (activeCleanup) enterStep(state.stepIdx + 1);
-          });
-        } else {
-          enterStep(state.stepIdx + 1);
-        }
-      },
-    });
+    const hasTrafficMoves = Array.isArray(choice.trafficMoves) && choice.trafficMoves.length > 0;
+    let pendingAnims = hasTrafficMoves ? 2 : 1;
+    const onAllDone = () => {
+      pendingAnims--;
+      if (pendingAnims > 0) return;
+      state.moving = false;
+      state.nodeId = choice.path[choice.path.length - 1];
+      syncHud();
+      if (step.arrivalAtc) {
+        playBroadcast(step.arrivalAtc).then(() => {
+          if (activeCleanup) enterStep(state.stepIdx + 1);
+        });
+      } else {
+        enterStep(state.stepIdx + 1);
+      }
+    };
+
+    scene3d.animateToNodes(choice.path, { onDone: onAllDone });
+    if (hasTrafficMoves) {
+      scene3d.animateTraffic(choice.trafficMoves, { onDone: onAllDone });
+    }
   }
 
   function getAssembledBuilderText(step) {

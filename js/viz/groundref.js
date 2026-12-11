@@ -1,9 +1,9 @@
 // Ground reference maneuvers (AFH 6): fly a fixed ground track in wind. Bank, crab and groundspeed are computed from the wind triangle
 // for a 90 KTAS airplane; bank uses tan(bank) = GS^2 * curvature / g. Illustrative model, not a procedure.
-import { frame, slider, chips, readout, svg, loop, ACC, FAINT, FAINT2 } from "./base.js?v=32a4b1676f";
-import { s, reduced } from "../core/util.js?v=32a4b1676f";
-import { T, topPlane } from "./shapes.js?v=32a4b1676f";
-import { windField } from "./windfield.js?v=32a4b1676f";
+import { frame, slider, chips, readout, svg, loop, ACC, FAINT, FAINT2 } from "./base.js?v=5c75cf4b5c";
+import { s, reduced } from "../core/util.js?v=5c75cf4b5c";
+import { T, topPlane } from "./shapes.js?v=5c75cf4b5c";
+import { windField } from "./windfield.js?v=5c75cf4b5c";
 const TAS = 90, G = 32.174, KT = 1.68781, SC = 0.17; // SVG units per foot
 function course(mode) { const pts = []; const R = 1300; // ft
   if (mode === "point") { for (let i = 0; i < 360; i++) { const a = (i / 360) * Math.PI * 2; pts.push({ x: Math.cos(a) * R, y: -Math.sin(a) * R, tx: -Math.sin(a), ty: -Math.cos(a), k: 1 / R }); } return pts; }
@@ -14,7 +14,7 @@ function course(mode) { const pts = []; const R = 1300; // ft
   leg(A, -(B + R), -1, 0, 2 * A); arc(-A, -B, Math.PI / 2); leg(-A - R, -B, 0, 1, 2 * B); arc(-A, B, Math.PI); leg(-A, B + R, 1, 0, 2 * A); arc(A, B, (3 * Math.PI) / 2); leg(A + R, B, 0, -1, 2 * B); arc(A, -B, 0);
   const tot = seg.reduce((a, q) => a + q.L, 0), N = 480; let si = 0, acc = 0;
   for (let i = 0; i < N; i++) { const d = (i / N) * tot; while (d > acc + seg[si].L) { acc += seg[si].L; si++; } pts.push(seg[si].f(d - acc)); } return pts; }
-import { responsive, vb } from "./phone.js?v=32a4b1676f";
+import { responsive, vb } from "./phone.js?v=5c75cf4b5c";
 export const mount = responsive(build);
 function build(host, opts, PH) {
   const F = frame(host, { cls: PH ? "capin" : "", corners: { tl: PH ? "Ground reference" : "Ground reference · top view", tr: "AFH 6 · model" } });

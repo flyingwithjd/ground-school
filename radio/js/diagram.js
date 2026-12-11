@@ -1,8 +1,6 @@
-// Live G1000 / ForeFlight-style GPS Moving Map & Airport Diagram (v4).
-// - AIRBORNE GPS MODE: Dynamically frames the airport, Class D ring, magenta GPS line,
-//   blue traffic pattern, ADS-B traffic, and your ownship — even 10 NM out!
-// - GROUND DIAGRAM MODE: Tight zoom on taxiways, runway numbers, hold-short bars, and Hot Spots.
-// - ACTIVE SPEAKER HIGHLIGHT: Pulses a live radio ring on whichever aircraft or Control Tower is transmitting.
+// Live G1000 / ForeFlight-style GPS Moving Map & Airport Diagram (v5 — KBOI Class C & KEUL CTAF).
+// Supports true-heading rotated runways (10L/28R, 10R/28L, 12/30), Class C 5 NM magenta ring,
+// dynamic 10 NM auto-framing, live-moving choreographed ADS-B traffic, and pulsing active-speaker rings.
 
 const NS = "http://www.w3.org/2000/svg";
 
@@ -18,19 +16,22 @@ function el(tag, attrs = {}, parent = null) {
 function shortTrafficTag(label = "") {
   const clean = String(label).replace(/\s*·.*$/, "").trim();
   if (!clean) return "";
-  if (clean.length <= 8) return clean;
+  if (clean.length <= 9) return clean;
   const parts = clean.split(/\s+/);
   return parts[parts.length - 1].slice(0, 8);
 }
 
 function matchesSpeaker(traffic, info) {
   if (!info) return false;
-  const spk = `${info.speaker || ""} ${info.text || ""}`.toLowerCase();
   const role = (info.role || "").toLowerCase();
+  if (role === "tower" || role === "ground" || role === "approach" || role === "atis" || role === "awos") {
+    return false;
+  }
+  if (info.trafficId && traffic.id && info.trafficId === traffic.id) return true;
   if (traffic.role && role && traffic.role.toLowerCase() === role) return true;
+  const spk = (info.speaker || "").toLowerCase();
   const rawLabel = (traffic.label || "").toLowerCase();
   if (!rawLabel) return false;
-  // Match by full callsign or distinctive tokens (e.g. "bonanza", "44b", "cherokee", "412m", "cub", "mooney", "77x")
   const tokens = rawLabel
     .replace(/·/g, " ")
     .split(/[^a-z0-9]+/)
@@ -41,12 +42,14 @@ function matchesSpeaker(traffic, info) {
 export function createAirportDiagram(host, airport, { compact = false } = {}) {
   host.innerHTML = "";
   const isTowered = airport.type === "towered";
-  const airportCenter = isTowered ? { x: 0, z: -55 } : { x: 0, z: -35 };
+  const isClassC = /class\s*c/i.test(airport.airspace || "");
+  const airportCenter = airport.center || { x: 0, z: 0 };
   const towerBldg = (airport.buildings || []).find((b) => b.type === "tower") || null;
 
+  // Ground viewBox auto-fitted cleanly to the airport's rotated runways + aprons
   const VB_GROUND = isTowered
-    ? { x: -260, y: -195, w: 540, h: 350 }
-    : { x: -240, y: -95, w: 490, h: 275 };
+    ? { x: -305, y: -230, w: 620, h: 390 }
+    : { x: -265, y: -205, w: 540, h: 335 };
 
   const svg = el("svg", {
     viewBox: `${VB_GROUND.x} ${VB_GROUND.y} ${VB_GROUND.w} ${VB_GROUND.h}`,
@@ -55,74 +58,80 @@ export function createAirportDiagram(host, airport, { compact = false } = {}) {
     "aria-label": `${airport.name} GPS moving map and airport diagram`,
   }, host);
 
-  // Range rings (2 NM, 4 NM, 8 NM, 10 NM at ~90 units/NM) + crosshairs
+  // Range rings (2 NM, 5 NM Class C / 4 NM, 8 NM, 10 NM at ~90 units/NM) + crosshairs
   const bg = el("g", { opacity: "0.2" }, svg);
-  for (const r of [180, 360, 720, 900]) {
+  for (const r of [180, 450, 720, 900]) {
     el("circle", {
       cx: airportCenter.x, cy: airportCenter.z, r,
       fill: "none", stroke: "#f2f1ec", "stroke-width": 1.1, "stroke-dasharray": "5 8",
     }, bg);
   }
-  el("line", { x1: -1100, y1: airportCenter.z, x2: 1100, y2: airportCenter.z, stroke: "#f2f1ec", "stroke-width": 0.7 }, bg);
-  el("line", { x1: airportCenter.x, y1: -1100, x2: airportCenter.x, y2: 1100, stroke: "#f2f1ec", "stroke-width": 0.7 }, bg);
+  el("line", { x1: -1150, y1: airportCenter.z, x2: 1150, y2: airportCenter.z, stroke: "#f2f1ec", "stroke-width": 0.7 }, bg);
+  el("line", { x1: airportCenter.x, y1: -1150, x2: airportCenter.x, y2: 1150, stroke: "#f2f1ec", "stroke-width": 0.7 }, bg);
 
-  // Class D dashed blue airspace ring (4 NM = 360 units) for towered airport
+  // Class C magenta ring (5 NM = 450 units) or Class D blue ring (4 NM = 360 units)
   if (isTowered) {
+    const ringR = (airport.airspaceRadiusNm || 5) * 90;
+    const strokeCol = isClassC ? "#c084fc" : "#3b82f6";
     el("circle", {
-      cx: airportCenter.x, cy: airportCenter.z, r: 360,
-      fill: "rgba(59,130,246,0.035)",
-      stroke: "#3b82f6",
-      "stroke-width": 2.4,
-      "stroke-dasharray": "14 8",
-      opacity: 0.72,
+      cx: airportCenter.x, cy: airportCenter.z, r: ringR,
+      fill: isClassC ? "rgba(192,132,252,0.035)" : "rgba(59,130,246,0.035)",
+      stroke: strokeCol,
+      "stroke-width": 2.6,
+      "stroke-dasharray": isClassC ? "none" : "14 8",
+      opacity: 0.75,
     }, svg);
     if (!compact) {
       const cd = el("text", {
-        x: 245, y: -322,
-        fill: "#60a5fa",
-        "font-size": 14,
+        x: airportCenter.x + ringR * 0.66,
+        y: airportCenter.z - ringR * 0.74,
+        fill: strokeCol,
+        "font-size": 15,
         "letter-spacing": "0.14em",
-        opacity: 0.82,
+        opacity: 0.85,
       }, svg);
-      cd.textContent = "CLASS D · 4 NM";
+      cd.textContent = `${(airport.airspace || "CLASS C").toUpperCase()} · ${airport.airspaceRadiusNm || 5} NM`;
     }
   }
 
-  // Visible blue traffic pattern loop (matches 3D blue pattern corridor exactly)
+  // Glowing blue traffic pattern loop
   let patternLine = null;
   if (airport.patternLoop && airport.patternLoop.length >= 2) {
     const pPts = airport.patternLoop.map((p) => `${p.x},${p.z}`).join(" ");
     patternLine = el("polyline", {
       points: pPts,
       fill: "none",
-      stroke: "rgba(59,130,246,0.52)",
+      stroke: "rgba(59,130,246,0.58)",
       "stroke-width": 2.4,
       "stroke-linejoin": "round",
-      opacity: 0.25,
+      opacity: 0.28,
     }, svg);
   }
 
-  // Aprons / Ramps
+  // Aprons / Ramps (rotated cleanly to match true runway alignment)
   for (const ap of airport.aprons || []) {
+    const ag = el("g", {
+      transform: `translate(${ap.x},${ap.z}) rotate(${ap.angleDeg || 0})`,
+    }, svg);
     el("rect", {
-      x: ap.x - ap.w / 2,
-      y: ap.z - ap.h / 2,
+      x: -ap.w / 2,
+      y: -ap.h / 2,
       width: ap.w,
       height: ap.h,
       rx: 4,
       fill: ap.nonMovement ? "#161820" : "#1d2029",
-      stroke: "rgba(242,241,236,0.28)",
+      stroke: "rgba(242,241,236,0.3)",
       "stroke-width": 1.2,
-    }, svg);
+    }, ag);
     if (ap.label && !compact) {
       const t = el("text", {
-        x: ap.x,
-        y: ap.z + 3,
+        x: 0,
+        y: 3.5,
         "text-anchor": "middle",
-        fill: "rgba(242,241,236,0.52)",
-        "font-size": 9.5,
-        "letter-spacing": "0.14em",
-      }, svg);
+        fill: "rgba(242,241,236,0.55)",
+        "font-size": 9,
+        "letter-spacing": "0.12em",
+      }, ag);
       t.textContent = ap.label;
     }
   }
@@ -132,7 +141,7 @@ export function createAirportDiagram(host, airport, { compact = false } = {}) {
     for (const [x1, z1, x2, z2] of twy.segments) {
       el("line", {
         x1, y1: z1, x2, y2: z2,
-        stroke: "#262a35",
+        stroke: "#262b38",
         "stroke-width": twy.width || 11,
         "stroke-linecap": "round",
       }, svg);
@@ -145,17 +154,8 @@ export function createAirportDiagram(host, airport, { compact = false } = {}) {
     }
   }
 
-  // Taxiway letter badges
-  const twyLabels = isTowered
-    ? [
-        { x: -165, z: 34, t: "A" },
-        { x: 78, z: 34, t: "A" },
-        { x: -99, z: -12, t: "C" },
-        { x: 124, z: -12, t: "B" },
-      ]
-    : [{ x: 65, z: 50, t: "A" }];
-
-  for (const lb of twyLabels) {
+  // Taxiway letter badges (read dynamically from airport.twyLabels)
+  for (const lb of airport.twyLabels || []) {
     el("rect", {
       x: lb.x - 9, y: lb.z - 9, width: 18, height: 18, rx: 3,
       fill: "#0a0a0b", stroke: "#eab308", "stroke-width": 1.4,
@@ -167,52 +167,58 @@ export function createAirportDiagram(host, airport, { compact = false } = {}) {
     tx.textContent = lb.t;
   }
 
-  // Runways
+  // Runways (works at ANY true magnetic angle!)
   for (const rwy of airport.runways || []) {
-    const isHoriz = Math.abs(rwy.x2 - rwy.x1) > Math.abs(rwy.z2 - rwy.z1);
+    const dx = rwy.x2 - rwy.x1;
+    const dz = rwy.z2 - rwy.z1;
+    const len = Math.hypot(dx, dz) || 1;
+    const ux = dx / len;
+    const uz = dz / len;
+
     el("line", {
       x1: rwy.x1, y1: rwy.z1, x2: rwy.x2, y2: rwy.z2,
-      stroke: "#343946",
+      stroke: "#363c4b",
       "stroke-width": rwy.width || 22,
       "stroke-linecap": "butt",
     }, svg);
     el("line", {
       x1: rwy.x1, y1: rwy.z1, x2: rwy.x2, y2: rwy.z2,
-      stroke: "rgba(242,241,236,0.72)",
+      stroke: "rgba(242,241,236,0.74)",
       "stroke-width": 1.5,
       "stroke-dasharray": "9 8",
     }, svg);
 
     const end1 = el("text", {
-      x: isHoriz ? rwy.x1 + 15 : rwy.x1,
-      y: isHoriz ? rwy.z1 + 4.5 : rwy.z1 + 16,
+      x: (rwy.x1 + ux * 18).toFixed(1),
+      y: (rwy.z1 + uz * 18 + 4).toFixed(1),
       "text-anchor": "middle",
       fill: "#f2f1ec",
-      "font-size": 13,
+      "font-size": rwy.ends[0].length > 2 ? 10.5 : 12.5,
       "font-weight": 800,
     }, svg);
     end1.textContent = rwy.ends[0];
 
     const end2 = el("text", {
-      x: isHoriz ? rwy.x2 - 15 : rwy.x2,
-      y: isHoriz ? rwy.z2 + 4.5 : rwy.z2 - 8,
+      x: (rwy.x2 - ux * 18).toFixed(1),
+      y: (rwy.z2 - uz * 18 + 4).toFixed(1),
       "text-anchor": "middle",
       fill: "#f2f1ec",
-      "font-size": 13,
+      "font-size": rwy.ends[1].length > 2 ? 10.5 : 12.5,
       "font-weight": 800,
     }, svg);
     end2.textContent = rwy.ends[1];
   }
 
-  // Hold short bars
+  // Hold-short bars (exact arbitrary rotation!)
   for (const hl of airport.holdLines || []) {
-    const vert = Math.abs(Math.sin(hl.angle || 0)) > 0.5;
     const hw = (hl.width || 11) * 0.65;
+    const c = Math.cos(hl.angle || 0);
+    const s = Math.sin(hl.angle || 0);
     el("line", {
-      x1: vert ? hl.x : hl.x - hw,
-      y1: vert ? hl.z - hw : hl.z,
-      x2: vert ? hl.x : hl.x + hw,
-      y2: vert ? hl.z + hw : hl.z,
+      x1: (hl.x - c * hw).toFixed(1),
+      y1: (hl.z + s * hw).toFixed(1),
+      x2: (hl.x + c * hw).toFixed(1),
+      y2: (hl.z - s * hw).toFixed(1),
       stroke: "#ef4444",
       "stroke-width": 3.4,
     }, svg);
@@ -222,7 +228,7 @@ export function createAirportDiagram(host, airport, { compact = false } = {}) {
   for (const hs of airport.hotSpots || []) {
     el("ellipse", {
       cx: hs.x, cy: hs.z, rx: hs.rx, ry: hs.ry,
-      fill: "rgba(239,68,68,0.1)",
+      fill: "rgba(239,68,68,0.12)",
       stroke: "#ef4444",
       "stroke-width": 1.6,
       "stroke-dasharray": "4 4",
@@ -238,7 +244,7 @@ export function createAirportDiagram(host, airport, { compact = false } = {}) {
   for (const b of airport.buildings || []) {
     if (b.type === "tower") {
       el("circle", { cx: b.x, cy: b.z, r: 7.5, fill: "#0a0a0b", stroke: "#3b82f6", "stroke-width": 2.2 }, svg);
-      const t = el("text", { x: b.x, y: b.z + 20, "text-anchor": "middle", fill: "#60a5fa", "font-size": 10, "font-weight": 700, "letter-spacing": "0.14em" }, svg);
+      const t = el("text", { x: b.x, y: b.z - 12, "text-anchor": "middle", fill: "#60a5fa", "font-size": 10, "font-weight": 700, "letter-spacing": "0.14em" }, svg);
       t.textContent = "TWR";
     } else if (b.type === "segcircle") {
       el("circle", { cx: b.x, cy: b.z, r: 10, fill: "none", stroke: "rgba(242,241,236,0.55)", "stroke-width": 1.5, "stroke-dasharray": "3 3" }, svg);
@@ -265,12 +271,11 @@ export function createAirportDiagram(host, airport, { compact = false } = {}) {
     opacity: 0,
   }, svg);
 
-  // Active speaker highlight pulse group (renders pulsing ring on Tower or active traffic!)
+  // Active speaker pulsing ring
   const speakerRingG = el("g", { opacity: "0" }, svg);
   const speakerOuter = el("circle", { cx: 0, cy: 0, r: 22, fill: "none", stroke: "#3b82f6", "stroke-width": 2.6, class: "rd-gps-pulse" }, speakerRingG);
   const speakerInner = el("circle", { cx: 0, cy: 0, r: 14, fill: "rgba(59,130,246,0.22)", stroke: "#60a5fa", "stroke-width": 1.6 }, speakerRingG);
 
-  // Traffic group
   const trafficG = el("g", {}, svg);
 
   // Ownship icon
@@ -289,11 +294,10 @@ export function createAirportDiagram(host, airport, { compact = false } = {}) {
   let curIconScale = 1;
 
   function computeAirViewBox(ownX, ownZ) {
-    // Always frame airport core + ownship + all traffic cleanly
-    let minX = isTowered ? -270 : -245;
-    let maxX = isTowered ? 310 : 290;
-    let minZ = isTowered ? -245 : -105;
-    let maxZ = isTowered ? 165 : 210;
+    let minX = isTowered ? -310 : -260;
+    let maxX = isTowered ? 330 : 300;
+    let minZ = isTowered ? -270 : -240;
+    let maxZ = isTowered ? 220 : 185;
 
     const include = (px, pz) => {
       if (px < minX) minX = px;
@@ -313,16 +317,11 @@ export function createAirportDiagram(host, airport, { compact = false } = {}) {
     w = maxX - minX;
     h = maxZ - minZ;
 
-    // Fit nicely to ~1.65:1 aspect ratio so widget uses full width & height
     const targetAspect = compact ? 1.72 : 1.55;
     const cx = (minX + maxX) / 2;
     const cz = (minZ + maxZ) / 2;
-    if (w / h < targetAspect) {
-      w = h * targetAspect;
-    } else {
-      h = w / targetAspect;
-    }
-    // Minimum airborne zoom span so pattern legs look spacious
+    if (w / h < targetAspect) w = h * targetAspect;
+    else h = w / targetAspect;
     if (w < 680) {
       w = 680;
       h = w / targetAspect;
@@ -340,13 +339,13 @@ export function createAirportDiagram(host, airport, { compact = false } = {}) {
       if (isSpk) matchedTraffic = t;
 
       const g = el("g", {
-        transform: `translate(${t.x.toFixed(1)},${t.z.toFixed(1)}) scale(${sc.toFixed(2)}) rotate(${(t.hdg || 0).toFixed(1)})`,
+        transform: `translate(${(t.x || 0).toFixed(1)},${(t.z || 0).toFixed(1)}) scale(${sc.toFixed(2)}) rotate(${(t.hdg || 0).toFixed(1)})`,
       }, trafficG);
 
-      // ADS-B traffic chevron
+      const isJet = t.kind === "jet";
       el("path", {
-        d: "M 0,-10 L 7,6 L 0,2.5 L -7,6 Z",
-        fill: isSpk ? "#fde047" : "#f59e0b",
+        d: isJet ? "M 0,-11 L 8,5 L 0,2 L -8,5 Z" : "M 0,-10 L 7,6 L 0,2.5 L -7,6 Z",
+        fill: isSpk ? "#fde047" : isJet ? "#38bdf8" : "#f59e0b",
         stroke: "#0a0a0b",
         "stroke-width": 1.1,
       }, g);
@@ -355,10 +354,10 @@ export function createAirportDiagram(host, airport, { compact = false } = {}) {
       if (tag) {
         const fontSize = (compact ? 11 : 10.5) * sc;
         const lb = el("text", {
-          x: t.x.toFixed(1),
-          y: (t.z - 13 * sc).toFixed(1),
+          x: (t.x || 0).toFixed(1),
+          y: ((t.z || 0) - 13 * sc).toFixed(1),
           "text-anchor": "middle",
-          fill: isSpk ? "#fef08a" : "#fbbf24",
+          fill: isSpk ? "#fef08a" : isJet ? "#bae6fd" : "#fbbf24",
           "font-size": fontSize.toFixed(1),
           "font-weight": 700,
           "paint-order": "stroke",
@@ -369,17 +368,16 @@ export function createAirportDiagram(host, airport, { compact = false } = {}) {
       }
     }
 
-    // Highlight active speaker on GPS (either a traffic aircraft OR the Tower!)
     if (matchedTraffic) {
       speakerRingG.setAttribute("opacity", "1");
-      speakerRingG.setAttribute("transform", `translate(${matchedTraffic.x.toFixed(1)},${matchedTraffic.z.toFixed(1)}) scale(${sc.toFixed(2)})`);
+      speakerRingG.setAttribute("transform", `translate(${(matchedTraffic.x || 0).toFixed(1)},${(matchedTraffic.z || 0).toFixed(1)}) scale(${sc.toFixed(2)})`);
       speakerOuter.setAttribute("stroke", "#f59e0b");
       speakerInner.setAttribute("stroke", "#fde047");
       speakerInner.setAttribute("fill", "rgba(245,158,11,0.25)");
     } else if (
       activeSpeakerInfo &&
       towerBldg &&
-      ["tower", "ground"].includes((activeSpeakerInfo.role || "").toLowerCase())
+      ["tower", "ground", "approach"].includes((activeSpeakerInfo.role || "").toLowerCase())
     ) {
       speakerRingG.setAttribute("opacity", "1");
       speakerRingG.setAttribute("transform", `translate(${towerBldg.x.toFixed(1)},${towerBldg.z.toFixed(1)}) scale(${sc.toFixed(2)})`);
@@ -396,7 +394,6 @@ export function createAirportDiagram(host, airport, { compact = false } = {}) {
     const vb = onGround ? VB_GROUND : computeAirViewBox(x, z);
     svg.setAttribute("viewBox", `${vb.x.toFixed(1)} ${vb.y.toFixed(1)} ${vb.w.toFixed(1)} ${vb.h.toFixed(1)}`);
 
-    // Scale symbols smoothly so ownship, traffic, and lines stay readable even at 10 NM
     curIconScale = onGround ? 1 : Math.max(1.05, Math.min(2.6, vb.w / 620));
     ownG.setAttribute(
       "transform",
@@ -434,8 +431,14 @@ export function createAirportDiagram(host, airport, { compact = false } = {}) {
   }
 
   function setTraffic(list = []) {
-    currentTraffic = Array.isArray(list) ? list : [];
-    updateOwnship(lastOwn.x, lastOwn.z, lastOwn.hdg, lastOwn.onGround);
+    currentTraffic = (Array.isArray(list) ? list : []).map((t) => {
+      if (t.nodeId && airport.nodes[t.nodeId]) {
+        const n = airport.nodes[t.nodeId];
+        return { ...t, x: n.x, z: n.z, hdg: n.hdg };
+      }
+      return t;
+    });
+    renderTrafficAndSpeaker();
   }
 
   function setActiveSpeaker(info = null) {
@@ -443,8 +446,6 @@ export function createAirportDiagram(host, airport, { compact = false } = {}) {
     renderTrafficAndSpeaker();
   }
 
-  // Distance (NM) & magnetic bearing to airport center
-  // Calibrated to ~90 units/NM so 10-mile inbound reads 10.0 NM and pattern legs read ~0.7-1.4 NM!
   function getGpsInfo(x, z, onGround, exactDistNm = null) {
     const dx = airportCenter.x - x;
     const dz = airportCenter.z - z;

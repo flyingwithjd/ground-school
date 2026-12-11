@@ -3,7 +3,7 @@
 // real-world slang ("nineteen one", "point niner", "wilco"), mandatory readbacks (AIM 4-4-7),
 // and returns a full item-by-item checklist for crisp retryable feedback.
 
-import { PHONETIC } from "./callsign.js?v=32a4b1676f";
+import { PHONETIC } from "./callsign.js?v=5c75cf4b5c";
 
 const WORD_TO_DIGIT = {
   zero: "0", oh: "0", o: "0",
@@ -167,11 +167,20 @@ function matchesCallsign(norm, callsign, allowAbbrev = true) {
 }
 
 function matchesRunway(norm, rwy) {
-  const r = String(rwy).toLowerCase();
-  const numOnly = r.replace(/^0/, "");
+  const r = String(rwy).toLowerCase().trim();
+  const m = r.match(/^0?(\d{1,2})([lrc])?$/);
+  if (!m) return norm.digitText.includes(r) || norm.text.includes(r);
+  const num = m[1];
+  const padded = num.padStart(2, "0");
+  const side = m[2]; // "l" | "r" | "c" | undefined
+  if (!side) {
+    const patterns = [new RegExp(`\\b${padded}\\b`), new RegExp(`\\b${num}\\b`)];
+    return patterns.some((re) => re.test(norm.digitText) || re.test(norm.text));
+  }
+  const sideWord = side === "l" ? "left" : side === "r" ? "right" : "center";
   const patterns = [
-    new RegExp(`\\b${r}\\b`),
-    new RegExp(`\\b${numOnly}\\b`),
+    new RegExp(`\\b0?${num}\\s*${side}\\b`),
+    new RegExp(`\\b0?${num}\\s+${sideWord}\\b`),
   ];
   return patterns.some((re) => re.test(norm.digitText) || re.test(norm.text));
 }
@@ -386,9 +395,10 @@ export function evaluateTransmission(rawText, spec, ctx) {
     const parts = norm.text.split(short);
     const appearsTwice = parts.length >= 3;
     const endsWithApt = norm.text.endsWith(short) || norm.text.endsWith(`${short} traffic`);
+    const ctafFreq = airport.freqs?.ctaf?.freq || "123.0";
     if (!appearsTwice && !endsWithApt) {
       polishTips.push(
-        `AIM 4-1-9: End CTAF calls with "${airport.name}" too — nearby airports often share 122.8 MHz.`
+        `AIM 4-1-9: End CTAF calls with "${airport.shortName}" too — nearby airports often share ${ctafFreq} MHz.`
       );
     }
   }

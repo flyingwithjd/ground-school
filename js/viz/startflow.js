@@ -8,11 +8,11 @@
 // (takeoff, climb, cruise, descent, preland, landing, goaround, afterland).
 // Only the controls a flow uses are labeled and tappable; the rest of the panel is drawn faint for context.
 // Static: draws only on a tap (no animation loop). Sources: C172S POH 4 (round-gauge and NAV III), AFH 1 and 2, PHAK 2.
-import { frame, chips, row } from "./base.js?v=32a4b1676f";
-import { zoomer } from "./zoom.js?v=32a4b1676f";
-import { h, s, esc } from "../core/util.js?v=32a4b1676f";
-import { rich } from "../core/rich.js?v=32a4b1676f";
-import { DRILLS } from "./chairfly.js?v=32a4b1676f";
+import { frame, chips, row } from "./base.js?v=5c75cf4b5c";
+import { zoomer } from "./zoom.js?v=5c75cf4b5c";
+import { h, s, esc } from "../core/util.js?v=5c75cf4b5c";
+import { rich } from "../core/rich.js?v=5c75cf4b5c";
+import { DRILLS } from "./chairfly.js?v=5c75cf4b5c";
 const T = (attrs, str) => { const e = s("text", attrs); e.textContent = str; return e; };
 const LIGHTS = ["bcn", "land", "taxi", "nav", "strb"];
 const MASTER = ["malt", "mbat"];

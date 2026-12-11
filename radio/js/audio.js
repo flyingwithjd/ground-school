@@ -44,9 +44,10 @@ export function createRadioAudio() {
     awos:     { rateClean: 0.94, rateReal: 1.04, pitch: 0.91, staticVol: 0.046, slot: 0 },
     ground:   { rateClean: 0.99, rateReal: 1.15, pitch: 0.98, staticVol: 0.032, slot: 1 },
     tower:    { rateClean: 1.01, rateReal: 1.19, pitch: 1.03, staticVol: 0.034, slot: 2 },
-    traffic1: { rateClean: 0.99, rateReal: 1.12, pitch: 1.06, staticVol: 0.040, slot: 3 },
-    traffic2: { rateClean: 0.96, rateReal: 1.08, pitch: 0.92, staticVol: 0.043, slot: 4 },
-    traffic3: { rateClean: 1.02, rateReal: 1.14, pitch: 1.09, staticVol: 0.042, slot: 5 },
+    approach: { rateClean: 1.00, rateReal: 1.16, pitch: 0.94, staticVol: 0.036, slot: 3 },
+    traffic1: { rateClean: 0.99, rateReal: 1.12, pitch: 1.06, staticVol: 0.040, slot: 4 },
+    traffic2: { rateClean: 0.96, rateReal: 1.08, pitch: 0.92, staticVol: 0.043, slot: 5 },
+    traffic3: { rateClean: 1.02, rateReal: 1.14, pitch: 1.09, staticVol: 0.042, slot: 6 },
   };
 
   function loadVoices() {
