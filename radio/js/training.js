@@ -1,12 +1,12 @@
-import {horizon,rose} from "../../js/views/illustrations.js?v=f120f2b0ec";
-import {situations} from "../data/situations.js?v=f120f2b0ec";
-import {runwayPlan} from "../data/runways.js?v=f120f2b0ec";
-import { lessons } from "../data/decisions.js?v=f120f2b0ec";
-import { questions,startDrill,identificationRound,phoneticRound } from "./drills.js?v=f120f2b0ec";
-import { esc } from "../../js/core/util.js?v=f120f2b0ec";
-import { createAirportDiagram } from "./diagram.js?v=f120f2b0ec";
-import { createAirport } from "../data/airports.js?v=f120f2b0ec";
-import { MISSION_CATALOG } from "../data/missions.js?v=f120f2b0ec";
+import {horizon,rose} from "../../js/views/illustrations.js?v=879bf8be18";
+import {situations} from "../data/situations.js?v=879bf8be18";
+import {runwayPlan} from "../data/runways.js?v=879bf8be18";
+import { lessons } from "../data/decisions.js?v=879bf8be18";
+import { questions,startDrill,identificationRound,phoneticRound } from "./drills.js?v=879bf8be18";
+import { esc } from "../../js/core/util.js?v=879bf8be18";
+import { createAirportDiagram } from "./diagram.js?v=879bf8be18";
+import { createAirport } from "../data/airports.js?v=879bf8be18";
+import { MISSION_CATALOG } from "../data/missions.js?v=879bf8be18";
 
 const ordered = [...MISSION_CATALOG].sort((a,b)=>a.order-b.order);
 const find = id=>ordered.find(m=>m.id===id);
@@ -155,6 +155,7 @@ export function bindTraining({main,store,audio,save,launch,home,hub,recognizer,s
       queue=queue.slice(0,5);
     }
     recognizer.stop();
+    audio.setMicActive(false);
     audio.unlock();
     hub.hidden=false;
     startDrill({queue,main,store,save,audio,home});
@@ -189,9 +190,14 @@ export function bindTraining({main,store,audio,save,launch,home,hub,recognizer,s
   mic.onclick=()=>{
     if(recognizer.isListening()){recognizer.stop();return}
     audio.stop();
+    audio.setMicActive(true);
     status.textContent="Say your callsign, then tap Stop. Your browser may process speech online.";
     mic.textContent="Stop";
-    const reset=t=>{mic.textContent="Test mic";status.textContent=t};
+    const reset=t=>{
+      audio.setMicActive(false);
+      mic.textContent="Test mic";
+      status.textContent=t;
+    };
     recognizer.start({onInterim:t=>status.textContent=t,onEnd:t=>reset(t?"Heard “"+t+"”":"No speech detected. Check microphone access."),onError:()=>reset("Microphone unavailable. You can still type or build calls.")});
   };
 }

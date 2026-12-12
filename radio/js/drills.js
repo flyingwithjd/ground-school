@@ -1,6 +1,6 @@
-import { buildCallsign, spellString } from "./callsign.js?v=f120f2b0ec";
-import { lessons } from "../data/decisions.js?v=f120f2b0ec";
-import { esc } from "../../js/core/util.js?v=f120f2b0ec";
+import { buildCallsign, spellString } from "./callsign.js?v=879bf8be18";
+import { lessons } from "../data/decisions.js?v=879bf8be18";
+import { esc } from "../../js/core/util.js?v=879bf8be18";
 
 export const questions = lessons.flatMap(([topic,section,items],group)=>items.map(([text,prompt,answer,other,why],i)=>({
   topic,section,text,prompt,answer,other,why,group,id:group+"-"+i
@@ -61,7 +61,7 @@ export function startDrill({queue,main,store,save,audio,home}) {
     main.querySelector("h1").focus();
     const block=main.querySelector("blockquote");
     const play=()=>audio.speak({text:q.text,role:q.group===1 || q.group===6?"traffic1":"tower",realism:store.realism,clean:store.clean,speed:store.rate,volume:[1,6].includes(q.group)?store.trafficVolume:store.radioVolume,onNoVoice:()=>block.hidden=false});
-    main.querySelector("#listen").onclick=play;
+    main.querySelector("#listen").onclick=()=>{audio.unlock();play()};
     main.querySelector("#transcript").onclick=()=>block.hidden=!block.hidden;
     main.querySelectorAll("[data-choice]").forEach(btn=>btn.onclick=()=>{
       audio.stop();

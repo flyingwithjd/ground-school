@@ -1,10 +1,10 @@
-import {buildChoices,assemble} from "./build-call.js?v=f120f2b0ec";
-import {situations,drawSituation} from "../data/situations.js?v=f120f2b0ec";
-import {spokenExample,spokenPilotCall} from "./phraseology.js?v=f120f2b0ec";
-import {runwayPlan,runwayNumber} from "../data/runways.js?v=f120f2b0ec";
-import {localClips} from "./voice.js?v=f120f2b0ec";
-import {welcome,library,bindTraining} from "./training.js?v=f120f2b0ec";
-import {createMapScene} from "./map-scene.js?v=f120f2b0ec";
+import {buildChoices,assemble} from "./build-call.js?v=879bf8be18";
+import {situations,drawSituation} from "../data/situations.js?v=879bf8be18";
+import {spokenExample,spokenPilotCall} from "./phraseology.js?v=879bf8be18";
+import {runwayPlan,runwayNumber} from "../data/runways.js?v=879bf8be18";
+import {localClips} from "./voice.js?v=879bf8be18";
+import {welcome,library,bindTraining} from "./training.js?v=879bf8be18";
+import {createMapScene} from "./map-scene.js?v=879bf8be18";
 // Squawk School Radio Trainer — v3 Full-Screen Glass Cockpit Controller.
 // Hub: Callsign setup, natural multi-voice selector, Random Flight Generator, smooth in-place filtering,
 //      and research-backed Real-World Slang Decoder.
@@ -12,17 +12,17 @@ import {createMapScene} from "./map-scene.js?v=f120f2b0ec";
 //      moving map (with magenta Direct-To line + Class D ring), floating ATC subtitle, and an ALWAYS-VISIBLE
 //      bottom thumb dock (Hold-to-Talk PTT, compact Tap-to-Build drawer, Type bar, Retry Call & Continue).
 
-import { whenUnlocked } from "../../js/gate.js?v=f120f2b0ec";
-import { esc } from "../../js/core/util.js?v=f120f2b0ec";
-import { createAirport, FEET_PER_UNIT, randomWeather } from "../data/airports.js?v=f120f2b0ec";
-import { journey,secondLeg,MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=f120f2b0ec";
-import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail, speakRunway } from "./callsign.js?v=f120f2b0ec";
-import { createRadioAudio } from "./audio.js?v=f120f2b0ec";
-import {speechHints} from "./radio-lexicon.js?v=f120f2b0ec";
-import { interpretTransmission,evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=f120f2b0ec";
-import { createAirportScene } from "./scene3d.js?v=f120f2b0ec";
-import { createAirportDiagram } from "./diagram.js?v=f120f2b0ec";
-import { termify, initTermPopovers } from "./terms.js?v=f120f2b0ec";
+import { whenUnlocked } from "../../js/gate.js?v=879bf8be18";
+import { esc } from "../../js/core/util.js?v=879bf8be18";
+import { createAirport, FEET_PER_UNIT, randomWeather } from "../data/airports.js?v=879bf8be18";
+import { journey,secondLeg,MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=879bf8be18";
+import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail, speakRunway } from "./callsign.js?v=879bf8be18";
+import { createRadioAudio } from "./audio.js?v=879bf8be18";
+import {speechHints} from "./radio-lexicon.js?v=879bf8be18";
+import { interpretTransmission,evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=879bf8be18";
+import { createAirportScene } from "./scene3d.js?v=879bf8be18";
+import { createAirportDiagram } from "./diagram.js?v=879bf8be18";
+import { termify, initTermPopovers } from "./terms.js?v=879bf8be18";
 
 const STORE_KEY = "sqs.radio.v1";
 
@@ -187,6 +187,7 @@ function clearActive() {
   document.body.classList.remove("in-sim");
   audio.stop();
   recognizer.stop();
+  audio.setMicActive(false);
   if (activeCleanup) {
     try { activeCleanup(); } catch (e) {}
     activeCleanup = null;
@@ -205,7 +206,7 @@ function renderHub() {
 
   const voiceNote = !audio.speechSupported()
     ? "This browser can't speak ATC voices. Every transmission is shown as text instead."
-    : "On iPhone or iPad, turn off silent mode and turn the volume up. If a voice doesn't play, tap Replay; the text is always on screen.";
+    : "Tap Preview to check audio. On iPhone or iPad, adjust media volume while it plays and check the selected speaker. Older devices may need Silent Mode off.";
   const micNote = recognizer.supported
     ? "Hold to Talk uses your browser's speech recognition. You'll see exactly what it heard and can edit it."
     : "Voice input isn't available in this browser. Build your call from phrase chips or type it.";
@@ -306,7 +307,7 @@ function renderHub() {
     }
   }
   const preview=main.querySelector(".rd-airframe");
-  import("../../js/views/hero172.js?v=f120f2b0ec").then(m=>{if(preview.isConnected)m.mountHero172(preview,true)});
+  import("../../js/views/hero172.js?v=879bf8be18").then(m=>{if(preview.isConnected)m.mountHero172(preview,true)});
   main.querySelector("#random-situation").onclick=startRandomSituation;
   main.querySelectorAll("[data-situation]").forEach(b=>b.onclick=()=>{
     audio.unlock();
@@ -965,6 +966,7 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
   function playBroadcast(msg, { alert = false, slow=false } = {}) {
     if (!msg) return Promise.resolve();
     state.lastAtc = msg;
+    state.voiceFail = false;
     state.atcAlert = alert;
     if (msg.setsAbbrev) state.abbrevAllowed = true;
     addLog(msg.speaker, msg.text, alert ? "warn" : "atc");
@@ -982,7 +984,7 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
           state.voiceFail = true;
           state.showTranscript = true;
           renderAtcPill();
-          showToast("Voice didn't play. The words are on screen; tap Replay to try again.");
+          showToast("Audio unavailable. Tap Replay to try again.");
         }
       },
       onEnd: () => {
@@ -1015,7 +1017,7 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
         ? `<p class="fs-atc-txt">"${esc(state.lastAtc.text)}"</p>`
         : `<div class="fs-atc-hid">Ear training: tap <b>Show</b> to read it</div>`
       }
-      ${state.voiceFail ? `<div class="fs-atc-hid">Voice didn't play? Tap ↻ Replay. On iPhone/iPad, check silent mode and volume.</div>` : ""}
+      ${state.voiceFail ? `<div class="fs-atc-hid">Tap Replay to restart audio. Check media volume and the selected speaker.</div>` : ""}
     `;
     atcEl.querySelector("#fs-sayagain").addEventListener("click", () => {
       audio.unlock();
@@ -1077,7 +1079,7 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
     }
     if (step.kind === "listen" && step.broadcast) {
       const needFreq = airport.freqs[step.freqKey]?.freq;
-      if (needFreq && state.activeFreq === needFreq) {
+      if (needFreq && state.activeFreq === needFreq && !audio.needsTap()) {
         playBroadcast(step.broadcast);
       }
     }
@@ -1478,6 +1480,7 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
       state.pttLive=false;
       clips.stop();
       recognizer.stop();
+      audio.setMicActive(false);
     }
     const step = currentStep();
     if (!step) return;
@@ -1600,12 +1603,13 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
       </div>
     `;
 
-    // 5. ALWAYS-VISIBLE Bottom Control Row
+    // Shared links and Flight Lab can open on a call before any tap in this page.
+    const tapToPlay = step.kind === "listen" && step.broadcast && !wrongFreq && audio.needsTap();
     if (step.kind === "listen") {
       html += `
         <div class="fs-controls">
-          <button type="button" class="fs-sidebtn" id="fs-listen-replay">↻ Replay</button>
-          <button type="button" class="fs-sidebtn pri" id="fs-listen-next">${esc(step.nextLabel || "Continue →")}</button>
+          ${tapToPlay ? "" : '<button type="button" class="fs-sidebtn" id="fs-listen-replay">↻ Replay</button>'}
+          <button type="button" class="fs-sidebtn pri" id="fs-listen-next">${tapToPlay ? "▶ Play call" : esc(step.nextLabel || "Continue →")}</button>
         </div>
       `;
     } else if (step.kind === "taxi") {
@@ -1754,6 +1758,11 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
       listenNext.disabled=!!wrongFreq;
       listenNext.addEventListener("click", async () => {
         audio.unlock();
+        if (tapToPlay) {
+          playBroadcast(step.broadcast);
+          renderDock();
+          return;
+        }
         if (receiving) {
           listenNext.disabled=true;
           listenNext.textContent="Listening…";
@@ -1877,6 +1886,7 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
           if (gotEnd || currentStep() !== step || !dockEl.isConnected) return;
           gotEnd = true;
           state.clip=clips.stop() || state.clip;
+          audio.setMicActive(false);
           const t = (text || state.voiceDraft || "").trim();
           if (t) handlePilotTransmission(t,true);
           else { showToast("Didn't catch that. Hold the button, talk, then let go."); renderDock(); }
@@ -1884,6 +1894,7 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
         ledEl.className = "rd-com-led tx";
         audio.playKeyDown();
         pttBtn.classList.add("live");
+        audio.setMicActive(true);
         if(store.record) {
           pttBtn.querySelector("span:last-child").textContent="Starting mic…";
           await clips.begin(pttBtn,()=>showToast("Local replay unavailable. Voice grading remains on."));
@@ -1911,6 +1922,7 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
           },
           onError: (err) => {
             clips.stop();
+            audio.setMicActive(false);
             state.pttLive = false;
             state.pttFinish = null;
             ledEl.className = "rd-com-led";
@@ -1931,6 +1943,7 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
         state.pttReleased = true;
         state.clip=clips.stop();
         if(store.record && !recognizer.isListening()) {
+          audio.setMicActive(false);
           ledEl.className="rd-com-led";
           showToast("Wait for the listening indicator before speaking.");
           renderDock();
@@ -1964,6 +1977,7 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
     if (state.modal || toolsMenu.open) return;
     if (e.code === "KeyR" && state.lastAtc) {
       e.preventDefault();
+      audio.unlock();
       if(!state.pendingExchange?.speaking && !(state.pendingExchange?.busy && currentStep()?.replyPath)) playBroadcast(state.lastAtc, { alert: state.atcAlert });
     } else if (e.code === "KeyM") {
       e.preventDefault();

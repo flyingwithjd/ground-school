@@ -1,4 +1,4 @@
-import {voiceParts,composeVoice} from "./voice-pack.js?v=f120f2b0ec";
+import {voiceParts,composeVoice} from "./voice-pack.js?v=879bf8be18";
 // VHF Radio Audio Engine for Squawk School Radio Trainer (v2 — Natural Multi-Voice).
 // Ranks browser voices to prefer Neural / Natural / Premium / Enhanced / Google / Apple Siri voices
 // and filters out robotic/novelty legacy voices. Spreads distinct voices across ATIS, Ground, Tower,
@@ -73,19 +73,83 @@ export function createRadioAudio() {
     window.speechSynthesis.addEventListener("voiceschanged", loadVoices);
   }
 
-  function ensureCtx() {
-    if (ctx) {
-      if (ctx.state === "suspended") ctx.resume().catch(() => {});
-      return ctx;
+  // iPadOS can identify as desktop Safari. On iOS, Web Audio in the default
+  // session can follow the ringer switch even with a running output clock.
+  const appleMobile = /iP(hone|ad|od)/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  let enabled = false, usingMic = false;
+
+  function selectSession() {
+    if (!appleMobile) return;
+    try {
+      const session = navigator.audioSession;
+      // Let the OS manage the input route during dictation. A permanent
+      // play-and-record session can leave subsequent calls on the receiver.
+      const type = enabled && !usingMic && !muted && !document.hidden ? "playback" : "auto";
+      if (session && session.type !== type) session.type = type;
+    } catch {} // Older versions of Safari have no writable Audio Session API.
+  }
+
+  function resumeOutput() {
+    if (!ctx || muted || usingMic || document.hidden) return;
+    if (ctx.state === "suspended" || ctx.state === "interrupted") {
+      try { ctx.resume().catch(() => {}); } catch {}
     }
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return null;
-    ctx = new AC();
-    const len = ctx.sampleRate * 2;
-    noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const data = noiseBuf.getChannelData(0);
-    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+  }
+
+  function setMicActive(active) {
+    if (usingMic === active) return;
+    usingMic = active;
+    selectSession();
+    if (!active) resumeOutput();
+  }
+
+  function restoreOutput() {
+    if (!enabled) return;
+    selectSession();
+    resumeOutput();
+  }
+  document.addEventListener("visibilitychange", restoreOutput);
+  window.addEventListener("pageshow", restoreOutput);
+  window.addEventListener("focus", restoreOutput);
+
+  function ensureCtx() {
+    if (!ctx || ctx.state === "closed") {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      try { ctx = new AC(); } catch { return null; }
+      const len = ctx.sampleRate * 2;
+      noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = noiseBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    }
+    resumeOutput();
     return ctx;
+  }
+
+  // In WebKit the first tap can return from resume() before the context
+  // transitions to running. Give it time, including after a microphone handoff.
+  function waitForOutput(c, signal) {
+    if (c.state === "running") return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      function finish(ok) {
+        clearTimeout(timer);
+        c.removeEventListener("statechange", check);
+        signal.removeEventListener("abort", fail);
+        if (ok) resolve(); else reject(new Error("Audio output unavailable"));
+      }
+      function fail() { finish(false); }
+      function check() {
+        if (c.state === "running") finish(true);
+        else if (c.state === "closed") fail();
+      }
+      const timer = setTimeout(() => finish(c.state === "running"), 1500);
+      c.addEventListener("statechange", check);
+      signal.addEventListener("abort", fail);
+      if (signal.aborted) return fail();
+      resumeOutput();
+      check();
+    });
   }
 
   // iOS Safari and Android Chrome only allow speech after a speak() that happens inside a tap.
@@ -94,7 +158,19 @@ export function createRadioAudio() {
   let speechUnlocked = false;
   let unlockPending = false; // the silent unlock utterance must never be cancelled, or iOS stays locked
   function unlock() {
-    try { ensureCtx(); } catch (e) {}
+    enabled = true;
+    selectSession();
+    try {
+      const prime = !ctx || ctx.state !== "running";
+      const c = ensureCtx();
+      if (appleMobile && prime && c && !muted && !usingMic) {
+        // Start a source in the tap itself, before any clip fetch or decode.
+        const source = c.createBufferSource();
+        source.buffer = c.createBuffer(1, 1, c.sampleRate);
+        source.connect(c.destination);
+        source.start();
+      }
+    } catch {}
     if (speechUnlocked || !("speechSynthesis" in window)) return;
     speechUnlocked = true;
     try {
@@ -294,12 +370,13 @@ export function createRadioAudio() {
     const wasSpeaking = !unlockPending && "speechSynthesis" in window && (window.speechSynthesis.speaking || window.speechSynthesis.pending);
     stop();
     const mySeq = speechSeq;
+    selectSession();
     const prof = ROLE_PROFILES[role] || ROLE_PROFILES.ground;
 
     const clip=natural && audioUrl!==false ? voiceParts(text,role) : null;
     if (clip && !muted) {
       const fallback=()=>speak({volume,speed,clean,text,role,realism,audioUrl:false,onStart,onEnd,onNoVoice});
-      return playNatural(clip,prof,{volume,speed,clean,realism,onStart,onEnd},fallback);
+      return playNatural(clip,prof,{volume,speed,clean,realism,onStart,onEnd,onNoVoice},fallback);
     }
 
     return new Promise((resolve) => {
@@ -362,14 +439,17 @@ export function createRadioAudio() {
             if (err === "interrupted" || err === "canceled") return finish(false);
             // A chosen voice that isn't installed fails instantly on some Android phones: retry with the default voice.
             if (!started && useVoice && v && !retriedDefault) { retriedDefault = true; sayChunk(i, false); return; }
-            if (!started && onNoVoice) { lastSpeechOk = false; onNoVoice(err || "error"); }
-            sayChunk(i + 1, useVoice);
+            lastSpeechOk = false;
+            onNoVoice?.(err || "error");
+            finish(false);
           };
           window.speechSynthesis.speak(u);
           // Chrome and Safari can leave the queue paused after a tab switch.
           try { if (window.speechSynthesis.paused) window.speechSynthesis.resume(); } catch (e) {}
         } catch (e) {
           clearTimeout(startWatch);
+          lastSpeechOk = false;
+          onNoVoice?.("error");
           finish(false);
         }
       };
@@ -381,12 +461,15 @@ export function createRadioAudio() {
 
   function playNatural(clip,prof,options,fallback) {
     const c=ensureCtx();
-    if (!c || c.state!=="running") return fallback();
-    const {volume,speed,clean,realism,onStart,onEnd}=options;
+    if (!c) return fallback();
+    const {volume,speed,clean,realism,onStart,onEnd,onNoVoice}=options;
     const abort=new AbortController();
     transmitting=true;
     return new Promise(resolve=>{
       let source=null,done=false;
+      const stopSource=()=>{
+        if(source) {source.onended=null;try{source.stop()}catch{}}
+      };
       const release=()=>{
         done=true;
         cancelSpeech=null;
@@ -397,14 +480,24 @@ export function createRadioAudio() {
       };
       cancelSpeech=()=>{
         abort.abort();
-        if(source) {source.onended=null;try{source.stop()}catch{}}
+        stopSource();
         release();
         resolve({spoken:false,cancelled:true});
       };
-      activeTimer=setTimeout(()=>abort.abort(),4500);
-      composeVoice(c,clip,abort.signal)
-        .then(buf=>{
+      const fail=()=>{
+        if(done)return;
+        abort.abort();
+        stopSource();
+        release();
+        resolve(fallback());
+      };
+      activeTimer=setTimeout(fail,4500);
+      Promise.all([composeVoice(c,clip,abort.signal),waitForOutput(c,abort.signal)])
+        .then(async ([buf])=>{
           if(done)return;
+          // A tab switch or mic takeover can interrupt output during decode.
+          if(c.state!=="running") await waitForOutput(c,abort.signal);
+          if(done) return;
           clearTimeout(activeTimer);
           activeTimer=null;
           const gain=c.createGain();
@@ -418,26 +511,45 @@ export function createRadioAudio() {
           source.onended=()=>{
             if(done)return;
             release();
+            lastSpeechOk=true;
             if(!clean && volume)playSquelchTail(.17*volume);
             onEnd?.();resolve({spoken:true});
           };
           source.start(c.currentTime+(clean?0:.055));
+          // An interrupted device can stop advancing without firing onended.
+          // Never leave the radio busy forever or replay a partial call over itself.
+          let clock=c.currentTime,stalled=false;
+          const watch=()=>{
+            if(done)return;
+            const stuck=!document.hidden && c.currentTime===clock;
+            if(stuck && stalled) {
+              stopSource();
+              release();
+              lastSpeechOk=false;
+              onNoVoice?.("interrupted");
+              onEnd?.();
+              resolve({spoken:false});
+              return;
+            }
+            if(stuck) resumeOutput();
+            stalled=stuck;
+            clock=c.currentTime;
+            activeTimer=setTimeout(watch,1500);
+          };
+          activeTimer=setTimeout(watch,1500);
           onStart?.();
           if(!clean && volume){
             playKeyDown(volume);
             startStaticBed(prof.staticVol*volume);
           }
-        }).catch(()=>{
-          if(done)return;
-          abort.abort();
-          release();
-          resolve(fallback());
-        });
+        }).catch(fail);
     });
   }
 
   return {
     unlock,
+    setMicActive,
+    needsTap: () => appleMobile && !enabled && !muted,
     speak,
     stop,
     playKeyDown,
@@ -461,6 +573,7 @@ export function createRadioAudio() {
     setMuted(m) {
       muted = Boolean(m);
       if (muted) stop();
+      restoreOutput();
     },
   };
 }
