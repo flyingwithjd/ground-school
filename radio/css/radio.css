@@ -1540,3 +1540,16 @@ body.in-sim .rd-top {
 .rd-hub{max-width:1260px}
 @media(max-width:600px){.rd-topnav .rd-navbtn{min-height:38px;font-size:13px}}
 @media(max-width:370px){.rd-topnav .rd-navbtn{font-size:11px}}
+
+/* Optional on-device pilot recognition */
+.rd-asr {width:100%;display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;border-block:1px solid var(--line2);padding:16px 0}
+.rd-asr > div {flex:1 1 300px}
+.rd-asr .mono {color:var(--acc);font-size:12px;text-transform:uppercase;margin-left:6px}
+.rd-asr p {font-size:14px;color:var(--ink2);margin:5px 0 0;line-height:1.5}
+.rd-asr a {color:inherit;text-decoration:underline}
+.rd-asr button {white-space:normal}
+.rd-asr [hidden] {display:none}
+.fs-review-call {display:grid;gap:10px;padding:14px;background:var(--panel);border:1px solid var(--line2);border-radius:12px}
+.fs-review-call label {font-weight:700}
+.fs-review-call small {color:var(--ink2)}
+.fs-review-call textarea {resize:vertical;min-width:0;width:100%;padding:10px;line-height:1.5;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line2);border-radius:8px}

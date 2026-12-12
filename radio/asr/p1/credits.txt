@@ -1,0 +1,23 @@
+Squawk School aviation recognition beta · P1
+For simulation and student practice only. Speech recognition is imperfect.
+The model can omit words or substitute similar sounds, especially in free-form
+speech. Review the transcript when unsure. Use Type for unsupported vocabulary.
+
+NVIDIA and Suno · Parakeet TDT-CTC 110M
+https://huggingface.co/nvidia/parakeet-tdt_ctc-110m
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+Quantized encoder export via k2-fsa/sherpa-onnx
+https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models
+Squawk School retained the first ten encoder blocks, shortened the position
+table for short transmissions and replaced the original decoder with a new
+CTC word recognizer trained on synthetic pilot transmissions. No endorsement
+by the original authors is implied.
+
+Synthetic training audio generated locally with Kokoro-82M v1.0
+https://huggingface.co/hexgrad/Kokoro-82M (Apache 2.0).
+No student recordings, third-party radio recordings or OpenATC weights used.
+
+ONNX Runtime Web 1.23.2 by Microsoft Corporation, MIT.
+https://github.com/microsoft/onnxruntime
+See ort-license.txt and ThirdPartyNotices.txt in this folder.

@@ -63,5 +63,10 @@ export function localClips() {
     clip.ready=url=>{player.src=url;player.hidden=false};
     if (clip.url) clip.ready(clip.url);
   }
-  return {begin,stop,clear,attach};
+  function keep(blob) {
+    const id=++counter;
+    clips.set(id,{id,url:URL.createObjectURL(blob),active:false});
+    return id;
+  }
+  return {begin,stop,clear,attach,keep};
 }

@@ -1,10 +1,10 @@
-import { findInGroups } from "./find.js?v=288e2303a6";
+import { findInGroups } from "./find.js?v=0a356342a3";
 // Checkride oral practice by ACS task (#/oral, #/oral/<task code>, #/oral/mix). Read the examiner-style question, answer out
 // loud, reveal the points a good answer covers, grade yourself. Grades are saved only on this device under sqs.oral.v1
 // (never in ppg.v1). The buttons sit above the revealed points, so revealing never moves them.
-import { h, esc } from "../core/util.js?v=288e2303a6";
-import { rich, autoTerms } from "../core/rich.js?v=288e2303a6";
-import { AREAS, TASKS, ORAL } from "../../data/oral.js?v=288e2303a6";
+import { h, esc } from "../core/util.js?v=0a356342a3";
+import { rich, autoTerms } from "../core/rich.js?v=0a356342a3";
+import { AREAS, TASKS, ORAL } from "../../data/oral.js?v=0a356342a3";
 const KEY = "sqs.oral.v1";
 export const oralGrades = () => { try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { return {}; } };
 const save = (g) => { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch (e) {} };

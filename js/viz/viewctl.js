@@ -2,8 +2,8 @@
 // mouse wheel); to look from another side, the visual gets one slim slider in its own row directly under the picture.
 // It turns the camera around the scene, -180..+180 degrees from the visual's own view, and names where you are looking
 // from (Front, Left side, Rear...). The row never moves or changes size; a new preset view (a part, a step) re-centres it.
-import { slider } from "./base.js?v=288e2303a6";
-import { h } from "../core/util.js?v=288e2303a6";
+import { slider } from "./base.js?v=0a356342a3";
+import { h } from "../core/util.js?v=0a356342a3";
 // camera azimuth (deg) -> where you are looking from. az 0 = camera ahead of the nose, +90 = off the right wing.
 const SIDES = ["Front", "Front right", "Right side", "Rear right", "Rear", "Rear left", "Left side", "Front left"];
 export function sideName(az) { const a = ((az % 360) + 360) % 360; return SIDES[Math.round(a / 45) % 8]; }

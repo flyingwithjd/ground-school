@@ -1,10 +1,11 @@
-import {buildChoices,assemble} from "./build-call.js?v=288e2303a6";
-import {situations,drawSituation} from "../data/situations.js?v=288e2303a6";
-import {spokenExample,spokenPilotCall} from "./phraseology.js?v=288e2303a6";
-import {runwayPlan,runwayNumber} from "../data/runways.js?v=288e2303a6";
-import {localClips} from "./voice.js?v=288e2303a6";
-import {welcome,library,bindTraining} from "./training.js?v=288e2303a6";
-import {createMapScene} from "./map-scene.js?v=288e2303a6";
+import {pilotSpeech} from "./pilot-speech.js?v=0a356342a3";
+import {buildChoices,assemble} from "./build-call.js?v=0a356342a3";
+import {situations,drawSituation} from "../data/situations.js?v=0a356342a3";
+import {spokenExample,spokenPilotCall} from "./phraseology.js?v=0a356342a3";
+import {runwayPlan,runwayNumber} from "../data/runways.js?v=0a356342a3";
+import {localClips} from "./voice.js?v=0a356342a3";
+import {welcome,library,bindTraining} from "./training.js?v=0a356342a3";
+import {createMapScene} from "./map-scene.js?v=0a356342a3";
 // Squawk School Radio Trainer — v3 Full-Screen Glass Cockpit Controller.
 // Hub: Callsign setup, natural multi-voice selector, Random Flight Generator, smooth in-place filtering,
 //      and research-backed Real-World Slang Decoder.
@@ -12,17 +13,17 @@ import {createMapScene} from "./map-scene.js?v=288e2303a6";
 //      moving map (with magenta Direct-To line + Class D ring), floating ATC subtitle, and an ALWAYS-VISIBLE
 //      bottom thumb dock (Hold-to-Talk PTT, compact Tap-to-Build drawer, Type bar, Retry Call & Continue).
 
-import { whenUnlocked } from "../../js/gate.js?v=288e2303a6";
-import { esc } from "../../js/core/util.js?v=288e2303a6";
-import { createAirport, FEET_PER_UNIT, randomWeather } from "../data/airports.js?v=288e2303a6";
-import { journey,secondLeg,MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=288e2303a6";
-import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail, speakRunway } from "./callsign.js?v=288e2303a6";
-import { createRadioAudio } from "./audio.js?v=288e2303a6";
-import {speechHints} from "./radio-lexicon.js?v=288e2303a6";
-import { interpretTransmission,evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=288e2303a6";
-import { createAirportScene } from "./scene3d.js?v=288e2303a6";
-import { createAirportDiagram } from "./diagram.js?v=288e2303a6";
-import { termify, initTermPopovers } from "./terms.js?v=288e2303a6";
+import { whenUnlocked } from "../../js/gate.js?v=0a356342a3";
+import { esc } from "../../js/core/util.js?v=0a356342a3";
+import { createAirport, FEET_PER_UNIT, randomWeather } from "../data/airports.js?v=0a356342a3";
+import { journey,secondLeg,MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=0a356342a3";
+import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail, speakRunway } from "./callsign.js?v=0a356342a3";
+import { createRadioAudio } from "./audio.js?v=0a356342a3";
+import {speechHints} from "./radio-lexicon.js?v=0a356342a3";
+import { interpretTransmission,evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=0a356342a3";
+import { createAirportScene } from "./scene3d.js?v=0a356342a3";
+import { createAirportDiagram } from "./diagram.js?v=0a356342a3";
+import { termify, initTermPopovers } from "./terms.js?v=0a356342a3";
 
 const STORE_KEY = "sqs.radio.v1";
 
@@ -145,7 +146,7 @@ const toastEl = document.getElementById("toast");
 const clips=localClips();
 window.addEventListener("pagehide",()=>clips.clear());
 const audio = createRadioAudio();
-const recognizer = createSpeechRecognizer();
+const recognizer = pilotSpeech(createSpeechRecognizer());
 const store = loadStore();
 audio.setPreferredVoice(store.voice);
 audio.setNatural(store.natural);
@@ -186,7 +187,7 @@ function clearActive() {
   clips.stop();
   document.body.classList.remove("in-sim");
   audio.stop();
-  recognizer.stop();
+  recognizer.cancel();
   audio.setMicActive(false);
   if (activeCleanup) {
     try { activeCleanup(); } catch (e) {}
@@ -207,9 +208,7 @@ function renderHub() {
   const voiceNote = !audio.speechSupported()
     ? "This browser can't speak ATC voices. Every transmission is shown as text instead."
     : "Tap Preview to check audio. On iPhone or iPad, adjust media volume while it plays and check the selected speaker. Older devices may need Silent Mode off.";
-  const micNote = recognizer.supported
-    ? "Hold to Talk uses your browser's speech recognition. You'll see exactly what it heard and can edit it."
-    : "Voice input isn't available in this browser. Build your call from phrase chips or type it.";
+  const micNote = "Test your microphone below. You can edit the transcript, build your call from phrases or type it.";
 
   main.innerHTML = `
     <div class="rd-hub">
@@ -307,7 +306,7 @@ function renderHub() {
     }
   }
   const preview=main.querySelector(".rd-airframe");
-  import("../../js/views/hero172.js?v=288e2303a6").then(m=>{if(preview.isConnected)m.mountHero172(preview,true)});
+  import("../../js/views/hero172.js?v=0a356342a3").then(m=>{if(preview.isConnected)m.mountHero172(preview,true)});
   main.querySelector("#random-situation").onclick=startRandomSituation;
   main.querySelectorAll("[data-situation]").forEach(b=>b.onclick=()=>{
     audio.unlock();
@@ -1042,6 +1041,7 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
     state.selectedSlots = {};
     state.buildIndex=0;
     state.voiceDraft = "";
+    state.reviewVoice = false;
     state.showHint = false;
     state.retryHint = "";
     state.feedback = null;
@@ -1122,7 +1122,7 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
     return false;
   }
 
-  function handlePilotTransmission(rawText,voice=false,built=null) {
+  function handlePilotTransmission(rawText,voice=false,built=null,localResult=null) {
     const step = currentStep();
     if (!step || (step.kind !== "transmit" && step.kind !== "readback")) return;
     if (!rawText || !rawText.trim()) {
@@ -1168,6 +1168,14 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
       abbrevAllowed: state.abbrevAllowed,
     });
 
+    // For the beta, let the pilot verify uncertain words before an attempt is logged.
+    // The decoder never sees the grader, correct response or runway assignment.
+    if(localResult && (localResult.confidence<0.65 || !res.passed) && !res.sayAgain){
+      state.reviewVoice=true;
+      state.voiceDraft=rawText;
+      renderDock();
+      return;
+    }
     // Tapped phrases are unambiguous, even where speech grading permits
     // partial information. Let the student repair just the missed part.
     if(built){
@@ -1475,11 +1483,11 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
   }
 
   function renderDock() {
-    if(state.pttLive) {
+    if(state.pttLive || (recognizer.local && recognizer.isListening())) {
       state.pttFinish=null;
       state.pttLive=false;
       clips.stop();
-      recognizer.stop();
+      recognizer.cancel();
       audio.setMicActive(false);
     }
     const step = currentStep();
@@ -1566,8 +1574,14 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
     const slots=building?buildChoices(step,callsign,airport,state.abbrevAllowed):null;
     if (building) html+=`<div class="fs-builder">${buildPanel(step,slots)}</div>`;
 
-    // 3. Inline Type Form (when in type mode)
-    if (isComms && (store.inputMode === "type" || state.editHeard || (store.mode==="checkride" && store.inputMode==="builder"))) {
+    if(isComms && state.reviewVoice){
+      html+=`<form class="fs-review-call" id="fs-type-form">
+        <label for="fs-type-in">Is this what you said?</label>
+        <textarea id="fs-type-in" rows="4" autocapitalize="off" autocorrect="off" spellcheck="false">${esc(state.voiceDraft)}</textarea>
+        <small>Check the transcript or record again. No score yet.</small>
+        <button type="submit" class="btn pri">Grade this call</button>
+      </form>`;
+    } else if (isComms && (store.inputMode === "type" || state.editHeard || (store.mode==="checkride" && store.inputMode==="builder"))) {
       html += `
         <form class="fs-typeform" id="fs-type-form" autocomplete="off">
           <input type="text" id="fs-type-in" value="${esc(state.editHeard ? (state.interpreted || state.lastHeard) : state.voiceDraft)}" placeholder="Type your radio call..." aria-label="Type your radio call" autocapitalize="off" autocorrect="off" spellcheck="false">
@@ -1577,7 +1591,7 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
     }
 
     // Live spoken draft bubble while using Voice PTT
-    if (isComms && store.inputMode === "ptt" && state.voiceDraft && !state.feedback) {
+    if (isComms && store.inputMode === "ptt" && state.voiceDraft && !state.reviewVoice && !state.feedback) {
       html += `<div class="fs-draft" id="fs-draft">"${esc(state.voiceDraft)}"</div>`;
     }
 
@@ -1663,7 +1677,7 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
                   ? "Mic blocked: use Build or Type"
                 : state.pttLive
                   ? "Transmitting... Release"
-                  : store.tap?"Tap to talk":"Hold to Talk"
+                  : state.reviewVoice?"Record again":store.tap?"Tap to talk":"Hold to Talk"
             }</span>
           </button>
           <button type="button" class="fs-sidebtn ${store.inputMode === "builder" ? "on" : ""}" data-inmode="builder" ${store.mode==="checkride"?"hidden":""}>Build</button>
@@ -1805,6 +1819,7 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
     actions.querySelectorAll("[data-inmode]").forEach((b) => {
       b.addEventListener("click", () => {
         const want = b.dataset.inmode;
+        state.reviewVoice=false;
         store.inputMode = store.inputMode === want ? (recognizer.supported ? "ptt" : "builder") : want;
         saveStore(store);
         renderDock();
@@ -1855,8 +1870,11 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
         e.preventDefault();
         audio.unlock();
         const val = dockEl.querySelector("#fs-type-in").value.trim();
+        if(!val)return;
+        const review=state.reviewVoice;
+        state.reviewVoice=false;
         state.voiceDraft = val;
-        handlePilotTransmission(val);
+        handlePilotTransmission(val,review);
       });
     }
 
@@ -1876,38 +1894,45 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
         state.alternatives = [];
         state.clip=null;
 
+        dockEl.querySelector(".fs-review-call")?.remove();
+        state.reviewVoice=false;
         state.pttLive = true;
         state.pttReleased = false;
         state.voiceDraft = "";
         state.feedback = null;
         state.editHeard = false;
         let gotEnd = false;
-        state.pttFinish = (text) => {
+        state.pttFinish = (text,localResult) => {
           if (gotEnd || currentStep() !== step || !dockEl.isConnected) return;
           gotEnd = true;
           state.clip=clips.stop() || state.clip;
           audio.setMicActive(false);
           const t = (text || state.voiceDraft || "").trim();
-          if (t) handlePilotTransmission(t,true);
+          if (localResult?.clip && t)state.clip=clips.keep(localResult.clip);
+          if (t) handlePilotTransmission(t,true,null,localResult);
           else { showToast("Didn't catch that. Hold the button, talk, then let go."); renderDock(); }
         };
         ledEl.className = "rd-com-led tx";
         audio.playKeyDown();
         pttBtn.classList.add("live");
         audio.setMicActive(true);
-        if(store.record) {
+        if(store.record && !recognizer.local) {
           pttBtn.querySelector("span:last-child").textContent="Starting mic…";
           await clips.begin(pttBtn,()=>showToast("Local replay unavailable. Voice grading remains on."));
           if(!state.pttLive || !pttBtn.isConnected || gotEnd) return;
         }
-        pttBtn.querySelector("span:last-child").textContent = store.tap?"Tap to finish":"Listening… Release";
+        const label=pttBtn.querySelector("span:last-child");
+        const listening=()=>{label.textContent=store.tap?"Tap to finish":"Listening… Release"};
+        if(recognizer.local)label.textContent="Starting mic…";else listening();
         recognizer.start({
-          hints:speechHints(airport,callsign),
-          onEnd: (best, alternatives) => {
+          hints:recognizer.local?[]:speechHints(airport,callsign),
+          keepClip:store.record,
+          onReady:listening,
+          onEnd: (best, alternatives, localResult) => {
             if (!dockEl.isConnected || currentStep() !== step) return;
             state.alternatives = alternatives || [];
             if (state.pttLive) { state.pttLive = false; ledEl.className = "rd-com-led"; }
-            if (state.pttFinish) state.pttFinish(best);
+            if (state.pttFinish) state.pttFinish(best,localResult);
           },
           onInterim: (txt) => {
             state.voiceDraft = txt;
@@ -1929,6 +1954,8 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
             if (recognizer.denied) {
               store.inputMode = "builder";
               showToast("Microphone is blocked, so we switched to Build. You can allow the mic in your browser settings.");
+            } else if(recognizer.local) {
+              showToast(({model:"Check aviation recognition in Aircraft & audio, or use Type.",long:"Keep calls under 30 seconds and try again.",early:"Wait for the mic to start, then speak."})[err] || "Couldn’t read this recording. Try again or use Type.");
             } else {
               showToast(err === "network" ? "Speech recognition needs an internet connection. Try Build or Type." : "Didn't catch audio. Try again.");
             }
@@ -1954,6 +1981,7 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
         ledEl.className = "rd-com-led";
         recognizer.stop();
         audio.playSquelchTail(0.11);
+        if(recognizer.local)return;
         // iOS delivers the final words only after stop(); wait for onEnd, but never longer than 1.6 s.
         const fin = state.pttFinish;
         setTimeout(() => { if (fin && state.pttFinish === fin) fin(state.voiceDraft); }, 1600);
