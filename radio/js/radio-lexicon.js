@@ -1,5 +1,25 @@
 // Shared speech vocabulary. Choose by airport environment, never by the answer
 // key. Each row is a spoken phrase followed by its common dictation variants.
+export const WORD_TO_DIGIT = {
+  zero: "0", oh: "0", o: "0",
+  one: "1", wun: "1", won: "1",
+  two: "2", to: "2", too: "2",
+  three: "3", tree: "3",
+  four: "4", fower: "4", for: "4",
+  five: "5", fife: "5",
+  six: "6",
+  seven: "7",
+  eight: "8", ait: "8", ate: "8",
+  nine: "9", niner: "9",
+};
+
+export const COMPOUND_NUMS = {
+  ten: "10", eleven: "11", twelve: "12", thirteen: "13", fourteen: "14",
+  fifteen: "15", sixteen: "16", seventeen: "17", eighteen: "18", nineteen: "19",
+  twenty: "20", thirty: "30", forty: "40", fifty: "50", sixty: "60",
+  seventy: "70", eighty: "80", ninety: "90",
+};
+
 const common=[
   ["Skyhawk","sky hawk"],["Foxtrot","fox trot"],["runway","run way","runaway"],
   ["downwind","down wind","down win","down when","down went","town wind","down wend"],
@@ -93,6 +113,70 @@ function near(a,b,budget){
   return near(a.slice(i+1),b.slice(i+1),budget-1) ||
     near(a.slice(i),b.slice(i+1),budget-1) || near(a.slice(i+1),b.slice(i),budget-1);
 }
+// Build the language of valid runway designators independently of the
+// assigned runway. Dictation can mix digits, spoken numbers and homophones,
+// and can fuse them into a single word. Never use edit distance for values.
+function runwayNumbers(){
+  const digit=Array.from({length:10},(_,i)=>[String(i)]);
+  for(const [word,value] of Object.entries(WORD_TO_DIGIT))digit[value].push(word);
+  const forms=new Map();
+  for(let n=1;n<=36;n++) {
+    const tens=Math.floor(n/10),ones=n%10;
+    for(const last of digit[ones]){
+      if(!tens)forms.set(last,n);
+      for(const first of digit[tens]){
+        // Preserve word boundaries where a homophone can also be split
+        // into two digits ("too" is 2, "to o" is 20).
+        forms.set(first+" "+last,n);
+        if(!forms.has(first+last))forms.set(first+last,n);
+      }
+      if(tens===2 || tens===3)forms.set((tens===2?"twenty":"thirty")+last,n);
+    }
+  }
+  for(const [word,value] of Object.entries(COMPOUND_NUMS))if(+value<=36)forms.set(word,+value);
+  return forms;
+}
+const numbers=runwayNumbers();
+const suffixes=[
+  ["center",/center$|centre$|senter$|c$/],
+  ["right",/wright$|right$|write$|rite$|ride$|r$/],
+  ["left",/left$|lift$|lefft$|lef$|l$/],
+];
+
+function runwaySpeech(text){
+  // A runway phrase, a bare readback, or the start of an instruction
+  // opens a slot. A callsign, frequency, heading or position does not.
+  const slot=/(?:\b(?:runway|cross(?:ing)?|hold(?:ing)? short(?: of)?|continu(?:e|ing)|cleared (?:to land|for takeoff)|correction|downwind|base|final)\b|^)[\s,.:–-]*/gi;
+  let result="",cursor=0;
+  for(const m of text.matchAll(slot)){
+    const start=m.index+m[0].length;
+    if(start<cursor)continue;
+    const part=text.slice(start).match(/^[a-z0-9]+(?:[\s‑–-]+[a-z0-9]+){0,2}/i)?.[0];
+    if(!part)continue;
+    // Try the longest local group first, e.g. "one to write", "1 too R",
+    // "twelve wright", "12right". Do not consume a following instruction.
+    const tokens=[...part.matchAll(/[a-z0-9]+/gi)];
+    for(let i=tokens.length;i>0;i--){
+      const spoken=tokens.slice(0,i).map(t=>t[0]).join(" ").toLowerCase();
+      const key=spoken.replaceAll(" ","");
+      // "Niner" is a complete digit, never "nine R".
+      if(numbers.has(key))continue;
+      const side=suffixes.find(([,pattern])=>pattern.test(key));
+      if(!side)continue;
+      const value=key.replace(side[1],"");
+      const number=numbers.get(spoken.replace(side[1],"").trim()) ?? numbers.get(value);
+      if(!number)continue;
+      if(/^(to|for)$/.test(value) && !/^runway\b/i.test(m[0]))continue;
+      const end=start+tokens[i-1].index+tokens[i-1][0].length;
+      if(/^\s+(?:traffic|closed|turn|downwind|base|crosswind|pattern)\b/i.test(text.slice(end)))continue;
+      result+=text.slice(cursor,start)+number+" "+side[0];
+      cursor=end;
+      break;
+    }
+  }
+  return result+text.slice(cursor);
+}
+
 const protectedWord=/^(?:no|not|never|negative|unable|cancel|cancelled|canceled|without|don|do|left|right|center|north|east|south|west|zero|one|two|three|four|five|six|seven|eight|nine|niner)$/i;
 export function matchRadioPhrases(raw,{airport,alternatives=[]}={}) {
   const {exact,fuzzy}=vocabulary(airport);
@@ -126,5 +210,5 @@ export function matchRadioPhrases(raw,{airport,alternatives=[]}={}) {
     cursor=end;
     i=j-1;
   }
-  return result+raw.slice(cursor);
+  return runwaySpeech(result+raw.slice(cursor));
 }

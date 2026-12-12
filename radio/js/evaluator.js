@@ -3,28 +3,8 @@
 // real-world slang ("nineteen one", "point niner", "wilco"), mandatory readbacks (AIM 4-4-7),
 // and returns a full item-by-item checklist for crisp retryable feedback.
 
-import {matchFieldName,matchRadioPhrases} from "./radio-lexicon.js?v=f321962051";
-import { PHONETIC, speakRunway } from "./callsign.js?v=f321962051";
-
-const WORD_TO_DIGIT = {
-  zero: "0", oh: "0", o: "0",
-  one: "1", wun: "1", won: "1",
-  two: "2", to: "2", too: "2",
-  three: "3", tree: "3",
-  four: "4", fower: "4", for: "4",
-  five: "5", fife: "5",
-  six: "6",
-  seven: "7",
-  eight: "8", ait: "8", ate: "8",
-  nine: "9", niner: "9",
-};
-
-const COMPOUND_NUMS = {
-  ten: "10", eleven: "11", twelve: "12", thirteen: "13", fourteen: "14",
-  fifteen: "15", sixteen: "16", seventeen: "17", eighteen: "18", nineteen: "19",
-  twenty: "20", thirty: "30", forty: "40", fifty: "50", sixty: "60",
-  seventy: "70", eighty: "80", ninety: "90",
-};
+import {matchFieldName,matchRadioPhrases,WORD_TO_DIGIT,COMPOUND_NUMS} from "./radio-lexicon.js?v=7372c953a7";
+import { PHONETIC, speakRunway } from "./callsign.js?v=7372c953a7";
 
 const PHONETIC_TO_CHAR = {};
 for (const [ch, word] of Object.entries(PHONETIC)) {
@@ -554,7 +534,8 @@ export function evaluateTransmission(rawText, spec, ctx) {
     const numbered=/[lrc]$/i.test(spec.runway)?assigned:
       assigned.replace(/\b(?:left|right) (?:closed traffic|traffic|pattern|turn|crosswind|downwind|base)\b/g,"");
     const runwayReports = brief ? numbered.replace(/\bgo around (?:on |over )?(?=\d{1,2}\b)/g,"runway ") : numbered;
-    const ok = matchesRunway({digitText:runwayText,text:runwayText}, spec.runway)
+    const ambiguous=/\b\d{1,2}\s*(?:left|right|center|l|r|c)\s+(?:left|right|center|l|r|c)\b(?!\s+(?:closed|traffic|turn|pattern|downwind|crosswind|base)\b)/.test(runwayReports);
+    const ok = !ambiguous && matchesRunway({digitText:runwayText,text:runwayText}, spec.runway)
       && ![...runwayReports.matchAll(/\brunway (\d{1,2})\s*(left|right|center|l|r|c)?\b/g)]
         .some(m=>String(+m[1])+(m[2]?.[0]||"")!==spec.runway.toLowerCase());
     const omitted = brief && !/\brunway\b|\b(?:go around|on|over) \d+\b|\b\d{1,2}[lrc]?\b/.test(runwayText);

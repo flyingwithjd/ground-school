@@ -96,3 +96,40 @@ const towerGo=situations.find(m=>m.id==="radio-around").build(callsign,weather).
 assert.ok(!evaluateTransmission(brief,towerGo,ctx).passed);
 assert.ok(evaluateTransmission("going around runway heading Skyhawk 575 Yankee",towerGo,ctx).perfect);
 console.log("Brief CTAF go-arounds, tower instructions and voice runway scores passed");
+
+// Exercise the voice channel independently of the expected answer. Any
+// alternate hypothesis providing a "perfect" answer must not overrule it.
+const spoken=["oh","won","too","tree","for","fife","six","seven","ate","niner"];
+const sides={R:["write","wright","rite","right"],L:["left","lift"],C:["centre","center"]};
+const voiceCall=(phrase,runway,extra={})=>evaluateTransmission(
+  "continue Runway "+phrase+" Skyhawk 575 Yankee",
+  {...run.steps[1].evalSpec,runway},{...ctx,...extra});
+assert.equal(voiceCall("one to write","12R").score,100);
+assert.ok(!voiceCall("one to write","12R",{voice:false}).passed);
+assert.ok(voiceCall("won-too-wright","12R").perfect);
+assert.ok(voiceCall("twelve write","12R").perfect);
+assert.ok(voiceCall("two ate rite","28R").perfect);
+assert.equal(matchRadioPhrases("one to write, cleared to land",ctx),"12 right, cleared to land");
+assert.equal(matchRadioPhrases("cross runway one to lift, continue to runway one to write",ctx),
+  "cross runway 12 left, continue to runway 12 right");
+for(const text of ["Skyhawk one to write","heading one to write","one niner","runway niner","contact tower one two point one","two miles to right base"]){
+  assert.equal(matchRadioPhrases(text,ctx),text);
+}
+for(let n=1;n<=36;n++){
+  const digits=String(n).split("").map(d=>spoken[d]);
+  for(const [side,variants] of Object.entries(sides)){
+    for(const word of variants){
+      for(const phrase of [n+" "+word,[...digits,word].join(" "),digits.join("")+word]){
+        assert.ok(voiceCall(phrase,n+side).perfect,phrase);
+      }
+    }
+    const alternatives=["continue runway "+n+side+" Skyhawk 575 Yankee"];
+    for(const wrong of [digits.join(" "),n+(side==="R"?" lift":" write"),(n%36+1)+side]){
+      assert.ok(!voiceCall(wrong,n+side,{alternatives}).passed,wrong+" for "+n+side);
+    }
+  }
+}
+for(const bad of ["one to write left","one to left","one to","one to not right","one nine","one three right","1 2 3 write"]){
+  assert.ok(!voiceCall(bad,"12R").passed,bad);
+}
+console.log("Runway speech across 36 numbers, three sides and conflicting or missing values passed.");

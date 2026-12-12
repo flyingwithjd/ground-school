@@ -1,5 +1,5 @@
-import {departureInfo,departureHandoff,approachCode,approachTransfer,approachCheckIn,towerAtis,afterLanding} from "./regional.js?v=f321962051";
-import {airspaceMissions,normalPattern,enroute} from "./airspace.js?v=f321962051";
+import {departureInfo,departureHandoff,approachCode,approachTransfer,approachCheckIn,towerAtis,afterLanding} from "./regional.js?v=7372c953a7";
+import {airspaceMissions,normalPattern,enroute} from "./airspace.js?v=7372c953a7";
 // 9 Generic Aviation Radio Missions + Dynamic Random Flight Generator.
 // - 5 Towered Class C missions at KSQR (Squawk Regional, Squawk Regional ID)
 // - 4 Non-Towered CTAF missions at KSQF (Squawk Field Airport, Squawk Field ID — Right Traffic Rwy 30!)
@@ -11,7 +11,7 @@ import {
   speakRunway,
   speakFreq,
   speakAltimeter,
-} from "../js/callsign.js?v=f321962051";
+} from "../js/callsign.js?v=7372c953a7";
 
 function wrongAtisWord(currentWord) {
   const pool = ["Alfa", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Kilo", "Mike", "Romeo", "Tango"];
@@ -85,7 +85,7 @@ function buildFieldPatternTail(cs, isTnG, { prefix = "ctaf", fromExt = false, cl
       lap,
       kind: "taxi",
       routeHint: ["dw_30", "dw_30_ext"],
-      prompt: `${lapTag}Fly past the Runway 30 numbers, check for traffic on final and start the right base turn.`,
+      prompt: `${lapTag}Fly past the Runway 30 numbers, check for traffic on final and prepare to turn right base.`,
       choices: [
         {
           label: "Fly to the base turn point",
@@ -103,7 +103,7 @@ function buildFieldPatternTail(cs, isTnG, { prefix = "ctaf", fromExt = false, cl
       lap,
       kind: "transmit",
       freqKey: "ctaf",
-      prompt: `${lapTag}You're turning onto right base for Runway 30. Make your base call. Runway 30 uses right traffic, so say "right base".`,
+      prompt: `${lapTag}You're at the right base turn for Runway 30. Make your base call. Runway 30 uses right traffic, so say "right base".`,
       hint: `Squawk Field traffic, ${cs.abbrevSpoken}, turning right base Runway 30, Squawk Field.`,
       ref: "AIM 4-1-9 · AC 90-66C",
       evalSpec: ctafSpec([{ any: ["right base"], label: "Right base", critical: true }]),

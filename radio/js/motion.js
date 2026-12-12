@@ -1,4 +1,4 @@
-import {LEAD_RADIUS} from "./pavement.js?v=f321962051";
+import {LEAD_RADIUS} from "./pavement.js?v=7372c953a7";
 // Plan speed against distance once per leg. A time-compressed straight can
 // run quickly, but the same groundspeed through a taxi corner looks like a skid.
 const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
@@ -9,6 +9,11 @@ export function paceFlight(curve,minimumMs,groundOnly=false) {
   const length=curve.getLength();
   const count=clamp(Math.ceil(length/.65),80,3000);
   const ds=length/count, points=curve.getSpacedPoints(count);
+  // Within a single airborne maneuver, let the wings roll level on
+  // the straight leg between turns instead of racing to the next bend.
+  const pattern=!groundOnly && length<850 && points.every(p=>p.y>1);
+  const turnRate=pattern?38:54;
+  const airborneAccel=pattern?55:length>1200?210:165;
   const at=i=>points[clamp(i,0,count)];
   const heading=points.map((p,i)=>{
     const span=Math.max(1,Math.round((p.y<1?1.8:6)/ds));
@@ -21,11 +26,11 @@ export function paceFlight(curve,minimumMs,groundOnly=false) {
     const local=Math.abs(delta(angle(at(i-1),p),angle(p,at(i+1))))/ds;
     const bend=i>0&&i<count?Math.max(wide,local*.87):wide;
     const straight=groundOnly?95:ground?118:clamp(length*.32,125,260);
-    return clamp((ground?66:50)/Math.max(bend,.01),ground?5:12,straight);
+    return clamp((ground?66:turnRate)/Math.max(bend,.01),ground?5:12,straight);
   });
   // Bound acceleration in both directions so braking starts before a turn.
   speeds[0]=speeds[count]=0;
-  const accel=i=>groundOnly?68:points[i].y<1?85:165;
+  const accel=i=>groundOnly?68:points[i].y<1?85:airborneAccel;
   for(let i=1;i<count;i++)speeds[i]=Math.min(speeds[i],Math.sqrt(speeds[i-1]**2+2*accel(i)*ds));
   for(let i=count-1;i>0;i--)speeds[i]=Math.min(speeds[i],Math.sqrt(speeds[i+1]**2+2*accel(i)*ds));
   const time=[0];
@@ -60,6 +65,56 @@ export function paceFlight(curve,minimumMs,groundOnly=false) {
 }
 
 
+const unit=h=>({x:Math.sin(h*Math.PI/180),z:-Math.cos(h*Math.PI/180)});
+// Intersect the two forward courses and fit a turn tangent to both.
+// Integrate a trapezoidal turn rate: roll in, hold a steady bank, roll
+// out. Symmetry puts the endpoints equally far from the intersection.
+// The same construction works in either direction across magnetic north.
+function courseTurn(a,b){
+  const turn=delta(a.hdg,b.hdg);
+  if(Math.abs(turn)<5 || Math.abs(turn)>135)return [];
+  const f=unit(a.hdg),g=unit(b.hdg);
+  const dx=b.x-a.x,dz=b.z-a.z,det=f.x*g.z-f.z*g.x;
+  const incoming=(dx*g.z-dz*g.x)/det;
+  const outgoing=(dz*f.x-dx*f.z)/det;
+  // No forward intersection (e.g. arbitrary fly-by traffic).
+  if(Math.min(incoming,outgoing)<4)return [];
+  const reach=Math.min(incoming,outgoing,70*Math.tan(Math.abs(turn)*Math.PI/360));
+  const before=incoming-reach,after=outgoing-reach;
+  const ramp=.2;
+  const integral=u=>u<ramp ? u*u/(2*ramp) : u-ramp/2;
+  const headingFraction=u=>u<=.5 ? integral(u)/(1-ramp) : 1-integral(1-u)/(1-ramp);
+  const steps=20,offsets=[{x:0,z:0}];
+  for(let i=0;i<steps;i++){
+    const dir=unit(a.hdg+turn*headingFraction(i/(steps-1)));
+    offsets.push({x:offsets[i].x+dir.x,z:offsets[i].z+dir.z});
+  }
+  const stride=reach*Math.hypot(f.x+g.x,f.z+g.z)/Math.hypot(offsets[steps].x,offsets[steps].z);
+  const length=before+steps*stride+after;
+  const result=[];
+  for(let i=0;i<=steps;i++){
+    if((i===0 && before<.5) || (i===steps && after<.5))continue;
+    result.push({x:a.x+before*f.x+stride*offsets[i].x,z:a.z+before*f.z+stride*offsets[i].z,
+      y:a.y+(b.y-a.y)*(before+i*stride)/length,
+      arc:true,ground:false});
+  }
+  return result;
+}
+
+// The moving map, route guide and both kinds of aircraft share the
+// same courses, including turns with no intermediate radio checkpoint.
+export function coursePlan(nodes){
+  const path=[];
+  for(const b of nodes){
+    const a=path.at(-1);
+    if(a && !a.ground && !b.ground && a.hdg!=null && b.hdg!=null){
+      path.push(...courseTurn(a,b));
+    }
+    path.push(b);
+  }
+  return path;
+}
+
 export function pathTools(THREE){
   const hdgToVec=hdg=>new THREE.Vector3(Math.sin(hdg*Math.PI/180),0,-Math.cos(hdg*Math.PI/180));
   const vecToHdg=(dx,dz)=>Math.atan2(dx,-dz)*180/Math.PI;
@@ -81,7 +136,7 @@ export function pathTools(THREE){
       if(length<18) return null;
       const direction=hdgToVec(node.hdg).multiplyScalar(sign);
       const alignment=line.dot(direction)/length;
-      if(alignment<.05) return null;
+      if(alignment<.05 || alignment>.99999 || nodes[next].arc) return null;
       const distance=Math.min(90,length*.36);
       const gate=pts[index].clone().addScaledVector(direction,distance);
       gate.y+=line.y*distance/length;
@@ -155,7 +210,7 @@ export function pathTools(THREE){
       }
       shaped.push(cur);
     }
-    return roundCorners(shaped);
+    return roundCorners(coursePlan(shaped));
   }
 
   // Replace sharp airborne corners (e.g. base -> final) with a tangent fillet so the turn is a
@@ -165,6 +220,7 @@ export function pathTools(THREE){
     const out = [wps[0]];
     for (let i = 1; i < wps.length - 1; i++) {
       const a = wps[i - 1], c = wps[i], n = wps[i + 1];
+      if(a.arc || c.arc || n.arc){out.push(c);continue;}
       const airborne = (c.y || 0) > 6 && (a.y || 0) > 6 && (n.y || 0) > 2;
       const ix = c.x - a.x, iz = c.z - a.z, ox = n.x - c.x, oz = n.z - c.z;
       const li = Math.hypot(ix, iz), lo = Math.hypot(ox, oz);

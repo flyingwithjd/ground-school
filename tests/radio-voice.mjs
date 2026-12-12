@@ -11,7 +11,7 @@ try {
    localStorage.setItem("sqs.access","1");
    const tower=location.search.includes("radio-continue");
    const occupied=location.search.includes("radio-occupied");
-   localStorage.setItem("sqs.radio.v1",JSON.stringify({natural:false,tail:tower||occupied?"N575Y":"N831FW",runways:{field:occupied?11:30,tower:30},inputMode:"ptt",light:true}));
+   localStorage.setItem("sqs.radio.v1",JSON.stringify({natural:false,tail:tower||occupied?"N575Y":"N831FW",runways:{field:occupied?11:30,tower:location.search.includes("rw12")?12:30},inputMode:"ptt",light:true}));
    if(tower||occupied) speechSynthesis.speak=u=>{u.onstart?.();setTimeout(()=>u.onend?.(),10)};
    window.SpeechRecognitionPhrase=class{constructor(phrase){this.phrase=phrase}};
    window.SpeechRecognition=window.webkitSpeechRecognition=class {
@@ -90,6 +90,11 @@ try {
  assert.match(await p.innerText(".fs-fb"),/Excellent/);
  await p.click(".fs-interpret summary");
  assert.match(await p.innerText(".fs-fb"),/cleared to land/i);
+ await p.goto("http://127.0.0.1:8765/radio/?flight=radio-continue&rw12");
+ await p.click("#fs-listen-next");
+ await say("continue Runway one to write Skyhawk 575 Yankee");
+ await p.waitForFunction(()=>window.__rd.step.id==="continue-2");
+ assert.equal(await p.evaluate(()=>window.__rd.state.attempts[0].score),100);
  await p.addInitScript(()=>{speechSynthesis.speak=u=>{u.onstart?.();if(u.text.trim()) window.lastVoice=u}});
  await p.goto("http://127.0.0.1:8765/radio/?flight=sqf-busy-saturday");
  await p.click("#fs-listen-next");

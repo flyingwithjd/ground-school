@@ -47,6 +47,44 @@ try {
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     assert.ok((await p.locator("#fs-canvas canvas").boundingBox()).width>300);
   }
+  // Test the rendered heading, bank and camera as well as the planned track.
+  async function rightBase(start,path){
+    const result=await p.evaluate(async ({start,path})=>{
+      const {scene}=window.__rd;
+      const {PerspectiveCamera,Vector3}=await import("three");
+      const original=PerspectiveCamera.prototype.lookAt;
+      const vector=new Vector3();
+      let yaw,prevHdg,prevYaw,minBank=0,left=0,panLeft=0,right=0;
+      PerspectiveCamera.prototype.lookAt=function(...args){
+        original.apply(this,args);
+        this.getWorldDirection(vector);
+        yaw=Math.atan2(vector.x,-vector.z)*180/Math.PI;
+      };
+      const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+      try {
+        scene.placeAtNode(start);
+        while(yaw==null)await frame();
+        scene.animateToNodes(path,{});
+        do {
+          await frame();
+          const {hdg,bank}=scene.getState();
+          const turn=(hdg-(prevHdg??hdg)+540)%360-180;
+          const pan=(yaw-(prevYaw??yaw)+540)%360-180;
+          minBank=Math.min(minBank,bank);
+          left+=Math.max(0,-turn);
+          right+=Math.max(0,turn);
+          panLeft+=Math.max(0,-pan);
+          prevYaw=yaw;
+          prevHdg=hdg;
+        }while(scene.getState().moving);
+        return {left,right,minBank,panLeft};
+      }finally{PerspectiveCamera.prototype.lookAt=original}
+    },{start,path});
+    assert.ok(result.left<.2 && Math.abs(result.right-180)<1 && result.minBank>-.2 && result.panLeft<.2,JSON.stringify(result));
+  }
+  await rightBase("extend_28r",["wide_base","final_2mi"]);
+  await flight("sqf-pattern-first");
+  await rightBase("dw_30_ext",["base_30","final_30"]);
   await flight("sqf-busy-saturday");
   await p.evaluate(()=>{speechSynthesis.speak=u=>{u.onstart?.();setTimeout(()=>u.onend?.(),5000)}});
   await p.click('.fs-freq[data-fkey="ctaf"]');

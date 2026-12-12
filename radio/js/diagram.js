@@ -1,4 +1,5 @@
-import {pavement} from "./pavement.js?v=f321962051";
+import {coursePlan} from "./motion.js?v=7372c953a7";
+import {pavement} from "./pavement.js?v=7372c953a7";
 // Live G1000 / ForeFlight-style GPS Moving Map & Airport Diagram (v5 — KSQR Class C & KSQF CTAF).
 // Supports true-heading rotated runways (10L/28R, 10R/28L, 12/30), Class C 5 NM magenta ring,
 // dynamic 10 NM auto-framing, live-moving choreographed ADS-B traffic, and pulsing active-speaker rings.
@@ -102,7 +103,7 @@ export function createAirportDiagram(host, airport, { compact = false, preview =
   // Glowing blue traffic pattern loop
   let patternLine = null;
   if (airport.patternLoop && airport.patternLoop.length >= 2) {
-    const pPts = airport.patternLoop.map((p) => `${p.x},${p.z}`).join(" ");
+    const pPts = coursePlan(airport.patternLoop).map((p) => `${p.x},${p.z}`).join(" ");
     patternLine = el("polyline", {
       points: pPts,
       fill: "none",
@@ -472,9 +473,8 @@ export function createAirportDiagram(host, airport, { compact = false, preview =
   }
 
   function setRouteHint(nodeIds = []) {
-    const pts = (nodeIds || [])
-      .map((id) => airport.nodes[id])
-      .filter(Boolean)
+    const nodes=(nodeIds||[]).map(id=>airport.nodes[id]).filter(Boolean);
+    const pts=coursePlan(nodes.flatMap((node,i)=>i && node.via ? [...node.via,node] : [node]))
       .map((n) => `${n.x},${n.z}`)
       .join(" ");
     routePath.setAttribute("points", pts);

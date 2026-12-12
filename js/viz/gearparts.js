@@ -6,8 +6,8 @@
 //   mains  - each wheel slides inward UNDER the belly, then rises straight up into a wheel well in the belly (never through a side or the top);
 //   nose   - the leg swings aft about a hinge inside the nose and the wheel tucks into the nose bay under the engine.
 // The struts run from a fixed attach point inside the fuselage to the wheel hub, so they are always short and hidden once stowed.
-import { buildPlane } from "./c172-model.js?v=f321962051";
-import { buildClassic } from "./classic-models.js?v=f321962051";
+import { buildPlane } from "./c172-model.js?v=7372c953a7";
+import { buildClassic } from "./classic-models.js?v=7372c953a7";
 export const XM = -1.22, XN = 4.2, FL = 1.0, SKI_LIFT = 0.08;   // main-wheel x, nosewheel x, how far floats lift the airplane
 export const XMT = 2.2;   // tailwheel conversion: the main wheels move forward to about the wing's leading edge, ahead of the CG
 const TAU = Math.PI * 2;

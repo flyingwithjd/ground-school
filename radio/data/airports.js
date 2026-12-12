@@ -1,5 +1,5 @@
-import {LEAD_RADIUS} from "../js/pavement.js?v=f321962051";
-import {runwayPlan} from "./runways.js?v=f321962051";
+import {LEAD_RADIUS} from "../js/pavement.js?v=7372c953a7";
+import {runwayPlan} from "./runways.js?v=7372c953a7";
 // Fictional generic training airports for Squawk School Radio Trainer:
 //  - KSQR: Squawk Regional  — Class C Towered, Parallel Runways 10L/28R & 10R/28L
 //  - KSQF: Squawk Field Airport (Fictional training airport) — Non-Towered CTAF 122.8, Runway 12/30 (Right Traffic 30 / Left Traffic 12)
@@ -201,15 +201,15 @@ function buildKSQR(delta=0) {
       clear_c_s:  N(5,    -12,  0, 180, { area: "Clear of Runway 28R on Charlie", ground: true }),
       clear_f_s:  N(-115, -10,  0, 180, { area: "Clear of Runway 28R on Foxtrot (South)", ground: true }),
       // Airborne nodes (Right traffic 28R is north of 28R)
-      upwind_28r: N(-270, -42,  44,  285, { altFt: 700, distNm: 1.4, area: "Upwind — Runway 28R", ground: false }),
+      upwind_28r: N(-270, -42,  44,  270, { altFt: 700, distNm: 1.4, area: "Upwind — Runway 28R", ground: false }),
       upwind_28l: N(-250, 78,   44,  270, { altFt: 700, distNm: 1.4, area: "Upwind — Runway 28L", ground: false }),
       dep_west:   N(-620, -42,  92,  270, { altFt: 1700, distNm: 6.2, area: "Departing Westbound", ground: false }),
-      crosswind:  N(-245, -285, 64,  15,  { altFt: 1000, distNm: 1.8, area: "Right Crosswind — Runway 28R", ground: false }),
+      crosswind:  N(-344, -165, 64,  0,  { altFt: 1000, distNm: 1.8, area: "Right Crosswind — Runway 28R", ground: false }),
       cruise: N(2250,-390,128,260,{altFt: 5500,distNm:25,area:"25 miles east · En route",ground:false}),
-      outside: N(1080, -180, 128, 260, {altFt: 5500,distNm:12,area:"12 miles east · Outside airspace",ground:false}),
-      inbound_e:  N(900,  -220, 128, 256, { altFt: 5500, distNm: 10.0, area: "10 Miles East — Inbound Squawk Regional", ground: false }),
+      outside: N(1080, -180, 128, 285, {altFt: 5500,distNm:12,area:"12 miles east · Outside airspace",ground:false}),
+      inbound_e:  N(900,  -220, 128, 285, { altFt: 5500, distNm: 10.0, area: "10 Miles East — Inbound Squawk Regional", ground: false }),
       dw_entry:   N(-100, -285, 68, 90, { altFt: 1000, distNm: 2.2, area: "Entering Right Downwind — Rwy 28R", ground: false,
-        via:[R.pt(-85,-463),R.pt(-149,-436),R.pt(-175,-373),R.pt(-151,-311)] }),
+        via:[N(-85,-463,0,270),N(-175,-373,0,180)] }),
       dw_mid:     N(0,    -285, 64,  90,  { altFt: 1000, distNm: 1.1, area: "Midfield Right Downwind — Rwy 28R", ground: false }),
       dw_ext:     N(290,  -285, 60,  90, { altFt: 1000, distNm: 1.9, area: "Extended Right Downwind — Runway 28R", ground: false }),
       // Stay parallel until Tower calls the base. A wider circuit rolls
@@ -217,7 +217,7 @@ function buildKSQR(delta=0) {
       extend_28r: N(397,-285,45,90,{altFt:1000,area:"Extended right downwind",ground:false}),
       wide_base: N(475,-120,36,180,{altFt:800,area:"Right base",ground:false}),
       short_base: N(318,-132,26,180,{altFt:540,area:"Short right base",ground:false}),
-      base_28r:   N(386,  -95,  36,  187, { altFt: 650, distNm: 1.6, area: "Turning Final — Runway 28R", ground: false }),
+      base_28r:   N(386,  -105,  36,  180, { altFt: 650, distNm: 1.6, area: "Right Base — Runway 28R", ground: false }),
       final_28r:  N(330,  -42,  22,  270, { altFt: 350, distNm: 1, area: "One-mile final — Runway 28R", ground: false }),
       final_2mi:  N(420,  -42,  36,  270, { altFt: 650, distNm: 2, area: "2-Mile Final — Runway 28R", ground: false }),
       short_fin:  N(276,  -42,  10,  270, { altFt: 170, distNm: 0.4, area: "Short Final — Runway 28R", ground: false }),
@@ -329,22 +329,22 @@ function buildKSQF(delta=0) {
       clear_a3:      N(85,  -38,  0, 0,   { area: "Clear of Runway 30 on Alpha", ground: true }),
       clear_ramp:    N(-75, -80,  0, 0,   { area: "Taxiing to the FBO ramp", ground: true }),
       // Airborne nodes (Right traffic 30 is Northeast = -v in local frame!)
-      upwind_30:     N(-230, 0,    44,  285, { altFt: 700, distNm: 1.1, area: "Upwind — Turning Right Crosswind 30", ground: false }),
-      cross_30:      N(-205, -165, 62,  15,  { altFt: 1000, distNm: 1.4, area: "Right Crosswind — Runway 30", ground: false }),
+      upwind_30:     N(-230, 0,    44,  270, { altFt: 700, distNm: 1.1, area: "Upwind — Runway 30", ground: false }),
+      cross_30:      N(-296, -82, 62,  0,  { altFt: 1000, distNm: 1.4, area: "Right Crosswind — Runway 30", ground: false }),
       dep_ne:        N(-420, -420, 92,  315, { altFt: 1800, distNm: 6.2, area: "Departing Pattern Northbound", ground: false }),
       // 10 miles NE (right-traffic entry side for Rwy 30!)
-      inbound_ne:    N(40,   -880, 122, 180, { altFt: 4500, distNm: 10.0, area: "10 Miles Northeast — Inbound", ground: false }),
+      inbound_ne:    N(40,   -880, 122, 200, { altFt: 4500, distNm: 10.0, area: "10 Miles Northeast — Inbound", ground: false }),
       // 8 miles SW (opposite side from right traffic 30 -> midfield overflight + teardrop!)
       inbound_sw:    N(-20,  720,  118, 0,   { altFt: 4500, distNm: 8.0, area: "8 Miles Southwest — Opposite Side", ground: false }),
       midfield_over: N(0,    0,    84,  0,   { altFt: 1500, distNm: 0.1, area: "Overflying Midfield (TPA + 500 ft)", ground: false }),
-      teardrop_out:  N(-155,-339,70,155,  { altFt: 1200, distNm: 2.2, area: "Descending Clear of Pattern (Teardrop)", ground: false,
-        via:[R.pt(0,-344),R.pt(-24,-400),R.pt(-80,-425),R.pt(-136,-398)] }),
-      entry_45:      N(-85,  -255, 62,  135, { altFt: 1000, distNm: 1.6, area: "45° Entry to Right Downwind — Rwy 30", ground: false }),
+      teardrop_out:  N(-185,-339,70,155,  { altFt: 1200, distNm: 2.2, area: "Descending Clear of Pattern (Teardrop)", ground: false,
+        via:[N(-80,-425,0,270)] }),
+      entry_45:      N(-118, -255, 62,  135, { altFt: 1000, distNm: 1.6, area: "45° Entry to Right Downwind — Rwy 30", ground: false }),
       dw_30:         N(15,   -165, 62,  90,  { altFt: 1000, distNm: 0.9, area: "Midfield Right Downwind — Runway 30", ground: false }),
-      // Rounding the downwind-to-base turn.
-      dw_30_ext:     N(297,  -152, 58,  125, { altFt: 950, distNm: 1.5, area: "Turning Right Base — Runway 30", ground: false }),
-      // Start of Final Turn (on right base, just rolling into final with Runway 30 ahead!)
-      base_30:       N(357,  -64,  34,  189, { altFt: 600, distNm: 1.4, area: "Turning Final — Runway 30", ground: false }),
+      // Finish the extension parallel to the runway until ready to turn.
+      dw_30_ext:     N(297,  -165, 58,  90, { altFt: 950, distNm: 1.5, area: "Right Base Turn Point — Runway 30", ground: false }),
+      // Wings level on base with room to roll onto the centerline.
+      base_30:       N(357,  -64,  34,  180, { altFt: 600, distNm: 1.4, area: "Right Base — Runway 30", ground: false }),
       final_30:      N(300,  0,    22,  270, { altFt: 350, distNm: 1, area: "Final — Runway 30", ground: false }),
       final_3mi:     N(480,  0,    42,  270, { altFt: 950, distNm: 3.0, area: "3-Mile Straight-In — Runway 30", ground: false }),
       short_fin:     N(246,  0,    10,  270, { altFt: 170, distNm: 0.4, area: "Short Final — Runway 30", ground: false }),
@@ -384,8 +384,8 @@ export function createAirport(id,selection={}) {
   const circuit=id==="KSQF"?["upwind_30","cross_30","dw_30","dw_30_ext","base_30","final_30"]:
     ["upwind_28r","crosswind","dw_mid","dw_ext","base_28r","final_28r"];
   circuit.forEach((key,i)=>{
-    const {x,y,z}=ap.nodes[key];
-    ap.patternLoop[i+1]={x,y,z};
+    const {x,y,z,hdg}=ap.nodes[key];
+    ap.patternLoop[i+1]={x,y,z,hdg};
   });
   return ap;
 }

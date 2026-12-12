@@ -4,12 +4,13 @@ import {createAirport} from "../radio/data/airports.js";
 import assert from "node:assert/strict";
 
 const {buildFlightCurve,buildShapedWaypoints}=pathTools(THREE);
-const sample=(id,n,path)=>{
+const sample=(id,n,path,expectedTurn=null)=>{
   const airport=createAirport(id,{field:n,tower:n});
   const [start,...nodes]=path.split(" ").map(key=>airport.nodes[key]);
   const curve=buildFlightCurve(buildShapedWaypoints(start,nodes));
   const {dur,distance}=paceFlight(curve,3400,[start,...nodes].every(p=>p.ground));
   let prev=0,maxRate=0,angle,rateTime=0;
+  let left=0,right=0;
   const p=new THREE.Vector3(),q=new THREE.Vector3();
   const frames=Math.ceil(dur*.06);
   for(let f=0;f<=frames;f++){
@@ -20,11 +21,19 @@ const sample=(id,n,path)=>{
     assert.ok(Number.isFinite(p.y)&&p.y>=-1e-8);
     curve.getTangentAt(d,q);
     const now=Math.atan2(q.x,-q.z)*180/Math.PI;
-    const rate=Math.abs(((now-angle+540)%360)-180)*frames*1000/dur;
-    if(rate>maxRate){maxRate=rate;rateTime=f/frames}
+    const change=((now-(angle??start.hdg)+540)%360)-180;
+    left+=Math.max(0,-change);
+    right+=Math.max(0,change);
+    const rate=Math.abs(change)*frames*1000/dur;
+    if(f && rate>maxRate){maxRate=rate;rateTime=f/frames}
     angle=now;
   }
   assert.ok(p.distanceTo(nodes.at(-1))<.01);
+  if(expectedTurn!=null){
+    const label=`${id} ${n} ${path} turned ${left}° left, ${right}° right`;
+    assert.ok(Math.abs(right-Math.max(0,expectedTurn))<.2,label);
+    assert.ok(Math.abs(left-Math.max(0,-expectedTurn))<.2,label);
+  }
   return [Math.round(dur),Math.round(maxRate),Math.round(rateTime*100)];
 };
 for(const [id,paths] of Object.entries({
@@ -39,6 +48,22 @@ for(const [id,paths] of Object.entries({
      assert.ok(Math.abs(ms-duration)<100 && peak<=135,path+" at "+n+" "+duration+"ms "+peak+"deg/s");
    }
  }
+}
+// A rate limit alone misses an S-turn. Measure the total in each direction
+// separately, including rollouts and headings that wrap through north.
+for(let n=1;n<=36;n++){
+  for(const [path,turn] of [
+    ["dw_30 dw_30_ext",0],["dw_30_ext base_30",90],["base_30 final_30",90],
+    ["dw_30_ext base_30 final_30",180],["upwind_30 cross_30 dw_30",180],
+    ["inbound_ne entry_45 dw_30",-110]
+  ])sample("KSQF",n,path,turn);
+  for(const [path,turn] of [
+    ["dw_mid extend_28r",0],["extend_28r wide_base final_2mi",180],
+    ["dw_mid dw_ext base_28r final_28r short_fin",180],
+    ["dw_mid short_base short_fin",180],["dw_ext base_28r",90],
+    ["base_28r final_28r",90],["upwind_28r crosswind dw_mid",180],
+    ["outside dw_entry dw_mid",-195]
+  ])sample("KSQR",n,path,turn);
 }
 // Approach distance is measured to the active threshold, including after
 // runway rotation. At every sample the aircraft must be aligned and descending.

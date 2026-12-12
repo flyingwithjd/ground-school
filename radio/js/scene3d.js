@@ -1,9 +1,9 @@
-import {paceFlight,pathTools} from "./motion.js?v=f321962051";
-import {pavement} from "./pavement.js?v=f321962051";
-import {populateValley} from "./valley.js?v=f321962051";
+import {paceFlight,pathTools} from "./motion.js?v=7372c953a7";
+import {pavement} from "./pavement.js?v=7372c953a7";
+import {populateValley} from "./valley.js?v=7372c953a7";
 // One follow camera tracks the student and nearby radio traffic.
 import * as THREE from "three";
-import { buildAircraftModel } from "./aircraft-models.js?v=f321962051";
+import { buildAircraftModel } from "./aircraft-models.js?v=7372c953a7";
 
 const BG = 0x0a0b0e;
 // Dusk palette (Squawk School Dark Ink). Fog colour = the horizon haze so the ground, the
@@ -1860,28 +1860,20 @@ export function createAirportScene(container, airport, weather = null) {
       }
     } else {
       const dir=hdgToVec(state.hdg);
-      // Bias the orbit toward the touchdown zone. The airport center can
-      // be well out of frame across the parallel runway on a base leg.
+      // Use the course in the circuit, not the shifting bearing to the
+      // airport. A fixed heading on extended downwind keeps the camera
+      // still. As the aircraft turns base and final the offset unwinds,
+      // with less than one degree of compensation per degree of turn.
       const rwy=airport.runways[0];
-      const tx=rwy.x2+.18*(rwy.x1-rwy.x2)-state.x;
-      const tz=rwy.z2+.18*(rwy.z1-rwy.z2)-state.z;
-      const distance=Math.max(1,Math.hypot(tx,tz));
-      const across=(-dir.z*tx+dir.x*tz)/distance;
-      const facing=(dir.x*tx+dir.z*tz)/distance;
+      const dx=rwy.x1-rwy.x2,dz=rwy.z1-rwy.z2;
+      const along=clamp((dir.x*dx+dir.z*dz)/Math.hypot(dx,dz),-1,1);
+      const phase=(1-along)*.5;
       const climb=smootherstep(state.y/32);
-      // Keep the field inside the frame on downwind. Roll back behind
-      // the tail as the aircraft aligns with the runway on final.
-      const pattern=climb*(1-smootherstep((Math.hypot(state.x-center.x,state.z-center.z)-505)/275));
-      const angle=Math.atan2(across,facing)/D2R;
-      // Unwind before the opposite bearing to avoid a left/right flip.
-      // Keep looking ahead on climb-out when the field falls behind.
-      const along=(dir.x*(rwy.x1-rwy.x2)+dir.z*(rwy.z1-rwy.z2))/Math.hypot(rwy.x1-rwy.x2,rwy.z1-rwy.z2);
-      const outbound=smootherstep((along-.2)/.75)*smootherstep(-facing*2);
-      const wrap=1-smootherstep((Math.abs(angle)-137)/43);
-      const orbit=angle*pattern*.94*wrap*(1-.9*outbound);
+      const pattern=smootherstep(state.y/14)*(1-smootherstep((Math.hypot(state.x-center.x,state.z-center.z)-530)/310));
+      const orbit=108*phase*(1.14-.14*phase)*pattern;
       const taxiView=activeAnim?.isTouchAndGo ? 0 : activeAnim?.isLanding ? smootherstep((state.animProgress-.77)/.23) : 1;
       const lateral=18*taxiView*(1-climb)*(1-smootherstep(Math.abs(state.steer)*6))*(1-smootherstep((state.y+state.animProgress*(activeAnim?.isTakeoff?12:0))/5));
-      const offset=orbit+lateral+clamp(state.bank*.25,-6,6);
+      const offset=orbit+lateral;
       const desiredYaw=state.hdg+offset;
       const yawStep=(state.onGround?95:62)*dt;
       // Bound the orbit as well as the airframe. At a runway overflight
@@ -1891,10 +1883,10 @@ export function createAirportScene(container, airport, weather = null) {
         : desiredYaw;
       const axis=hdgToVec(followYaw);
       const back=Math.max(18.8+5*climb,16/Math.max(.45,camera.aspect));
-      const tilt=.33+.27*pattern*Math.abs(across)+.05*climb;
+      const tilt=.33+.25*pattern*phase+.05*climb;
       const lead=back*(.55-.18*pattern);
       targetCamPos.set(state.x-axis.x*back,state.y+1.2+back*tilt,state.z-axis.z*back);
-      targetCamLook.set(state.x+axis.x*lead,state.y+1.1-lead*(tilt-.21-.13*pattern*Math.abs(across)),state.z+axis.z*lead);
+      targetCamLook.set(state.x+axis.x*lead,state.y+1.1-lead*(tilt-.21-.13*pattern*phase),state.z+axis.z*lead);
     }
 
     const targetFov=43;
