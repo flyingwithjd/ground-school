@@ -1,11 +1,11 @@
-import {pilotSpeech} from "./pilot-speech.js?v=9ca7760e36";
-import {buildChoices,assemble} from "./build-call.js?v=9ca7760e36";
-import {situations,drawSituation} from "../data/situations.js?v=9ca7760e36";
-import {spokenExample,spokenPilotCall} from "./phraseology.js?v=9ca7760e36";
-import {runwayPlan,runwayNumber} from "../data/runways.js?v=9ca7760e36";
-import {localClips} from "./voice.js?v=9ca7760e36";
-import {welcome,library,bindTraining} from "./training.js?v=9ca7760e36";
-import {createMapScene} from "./map-scene.js?v=9ca7760e36";
+import {pilotSpeech} from "./pilot-speech.js?v=1daeae206a";
+import {buildChoices,assemble} from "./build-call.js?v=1daeae206a";
+import {situations,drawSituation} from "../data/situations.js?v=1daeae206a";
+import {spokenExample,spokenPilotCall} from "./phraseology.js?v=1daeae206a";
+import {runwayPlan,runwayNumber} from "../data/runways.js?v=1daeae206a";
+import {localClips} from "./voice.js?v=1daeae206a";
+import {welcome,library,bindTraining} from "./training.js?v=1daeae206a";
+import {createMapScene} from "./map-scene.js?v=1daeae206a";
 // Squawk School Radio Trainer — v3 Full-Screen Glass Cockpit Controller.
 // Hub: Callsign setup, natural multi-voice selector, Random Flight Generator, smooth in-place filtering,
 //      and research-backed Real-World Slang Decoder.
@@ -13,16 +13,16 @@ import {createMapScene} from "./map-scene.js?v=9ca7760e36";
 //      moving map (with magenta Direct-To line + Class D ring), floating ATC subtitle, and an ALWAYS-VISIBLE
 //      bottom thumb dock (Hold-to-Talk PTT, compact Tap-to-Build drawer, Type bar, Retry Call & Continue).
 
-import { whenUnlocked } from "../../js/gate.js?v=9ca7760e36";
-import { esc } from "../../js/core/util.js?v=9ca7760e36";
-import { createAirport, FEET_PER_UNIT, randomWeather } from "../data/airports.js?v=9ca7760e36";
-import { journey,secondLeg,MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=9ca7760e36";
-import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail, speakRunway } from "./callsign.js?v=9ca7760e36";
-import { createRadioAudio } from "./audio.js?v=9ca7760e36";
-import { interpretTransmission,evaluateTransmission } from "./evaluator.js?v=9ca7760e36";
-import { createAirportScene } from "./scene3d.js?v=9ca7760e36";
-import { createAirportDiagram } from "./diagram.js?v=9ca7760e36";
-import { termify, initTermPopovers } from "./terms.js?v=9ca7760e36";
+import { whenUnlocked } from "../../js/gate.js?v=1daeae206a";
+import { esc } from "../../js/core/util.js?v=1daeae206a";
+import { createAirport, FEET_PER_UNIT, randomWeather } from "../data/airports.js?v=1daeae206a";
+import { journey,secondLeg,MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=1daeae206a";
+import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail, speakRunway } from "./callsign.js?v=1daeae206a";
+import { createRadioAudio } from "./audio.js?v=1daeae206a";
+import { interpretTransmission,evaluateTransmission } from "./evaluator.js?v=1daeae206a";
+import { createAirportScene } from "./scene3d.js?v=1daeae206a";
+import { createAirportDiagram } from "./diagram.js?v=1daeae206a";
+import { termify, initTermPopovers } from "./terms.js?v=1daeae206a";
 
 const STORE_KEY = "sqs.radio.v1";
 
@@ -302,7 +302,7 @@ function renderHub() {
     }
   }
   const preview=main.querySelector(".rd-airframe");
-  import("../../js/views/hero172.js?v=9ca7760e36").then(m=>{if(preview.isConnected)m.mountHero172(preview,true)});
+  import("../../js/views/hero172.js?v=1daeae206a").then(m=>{if(preview.isConnected)m.mountHero172(preview,true)});
   main.querySelector("#random-situation").onclick=startRandomSituation;
   main.querySelectorAll("[data-situation]").forEach(b=>b.onclick=()=>{
     audio.unlock();
@@ -1118,6 +1118,10 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
     return false;
   }
 
+  function airborneCTAF(){
+    return currentStep()?.freqKey==="ctaf" && airport.nodes[state.nodeId]?.ground===false;
+  }
+
   function handlePilotTransmission(rawText,voice=false,built=null,localResult=null) {
     const step = currentStep();
     if (!step || (step.kind !== "transmit" && step.kind !== "readback")) return;
@@ -1154,13 +1158,13 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
     const gradingText=partial?state.partial+" "+rawText:rawText;
     const spec=decline?{callsign:true,allowAbbrev:true,keywords:[{label:"Unable",any:["unable"],critical:true}]}:step.evalSpec;
     const alternatives=voice ? state.alternatives : [];
-    const interpreted=interpretTransmission(rawText,spec,{voice,airport,alternatives});
+    const context={voice,airport,alternatives,airborneCTAF:airborneCTAF()};
+    const interpreted=interpretTransmission(rawText,spec,context);
     state.interpreted=interpreted.toLowerCase()!==rawText.toLowerCase()?interpreted:"";
     const res = evaluateTransmission(gradingText, spec, {
-      voice,alternatives,
+      ...context,
       callsign,
       weather,
-      airport,
       abbrevAllowed: state.abbrevAllowed,
     });
 
@@ -1916,6 +1920,7 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
         const label=pttBtn.querySelector("span:last-child");
         label.textContent="Starting mic…";
         recognizer.start({
+          airborneCTAF:airborneCTAF(),
           keepClip:store.record,
           meter:store.record?pttBtn:null,
           onReady:()=>{label.textContent=store.tap?"Tap to finish":"Listening… Release"},

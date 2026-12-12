@@ -94,6 +94,17 @@ try {
  assert.deepEqual(await p.evaluate(()=>window.__rd.state.attempts.at(-1).checks.map(c=>c.ok)),Array(5).fill(true));
  await p.click(".fs-interpret summary");
  assert.match(await p.innerText(".fs-interpret p"),/^Squawk Field traffic .*right downwind Runway 2 at 1,000 ft Squawk Field$/);
+ // Fly the touch-and-go branch, where the reported crosswind call occurs.
+ for(const text of ["right base runway two","final runway two touch and go","right cross runway two remaining the pattern"]){
+   await p.click("#fs-continue-btn");
+   await p.click(".fs-taxi-btn");
+   if(await p.isVisible("#fs-skip-anim"))await p.click("#fs-skip-anim");
+   await say("squawk field traffic skyhawk five seven five yankee "+text+" squawk field");
+   assert.match(await p.innerText(".fs-fb"),/Excellent · 100%/,text);
+ }
+ assert.deepEqual(await p.evaluate(()=>window.__rd.state.attempts.at(-1).checks.map(c=>c.ok)),Array(6).fill(true));
+ await p.click(".fs-interpret summary");
+ assert.match(await p.innerText(".fs-interpret p"),/right crosswind runway two remaining in the pattern/i);
  await p.click("#fs-exit");
  await p.click("[data-tab='4']");
  const pattern=p.locator("#single-list details").filter({hasText:"You're on final for Runway 2."}).first();

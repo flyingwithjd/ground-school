@@ -8,10 +8,10 @@
 // verify the autopilot can be overpowered and that A/P TRIM DISC disengages it. KAP 140 supplement: avionics master or the
 // airplane master also remove autopilot power. Default modes on engage (roll and pitch hold) follow the GFC 700; the
 // sped-up time, turn rate and climb rate shown here are illustrative.
-import { chips, row } from "./base.js?v=9ca7760e36";
-import { h } from "../core/util.js?v=9ca7760e36";
-import { pxScene, T, L, P, C, R, INK, GRAY, DIM, ACC } from "./kit.js?v=9ca7760e36";
-import { anim, COL } from "./dial.js?v=9ca7760e36";
+import { chips, row } from "./base.js?v=1daeae206a";
+import { h } from "../core/util.js?v=1daeae206a";
+import { pxScene, T, L, P, C, R, INK, GRAY, DIM, ACC } from "./kit.js?v=1daeae206a";
+import { anim, COL } from "./dial.js?v=1daeae206a";
 const tw = (v, t, s) => (Math.abs(t - v) <= s ? t : v + Math.sign(t - v) * s);
 const STEPS = [["grasp", "Grasp wheel"], ["disc", "Hold A/P DISC"], ["trim", "Trim by hand"], ["cb", "Pull AP breaker"], ["rel", "Release DISC"]];
 const SAY = {

@@ -3,9 +3,9 @@
 // real-world slang ("nineteen one", "point niner", "wilco"), mandatory readbacks (AIM 4-4-7),
 // and returns a full item-by-item checklist for crisp retryable feedback.
 
-import {matchFieldName,matchRadioPhrases,startsRadioPhrase,linksManeuver,WORD_TO_DIGIT,COMPOUND_NUMS} from "./radio-lexicon.js?v=9ca7760e36";
-import {altitudeWords} from "./phraseology.js?v=9ca7760e36";
-import { PHONETIC, speakRunway } from "./callsign.js?v=9ca7760e36";
+import {matchFieldName,matchRadioPhrases,startsRadioPhrase,linksManeuver,WORD_TO_DIGIT,COMPOUND_NUMS} from "./radio-lexicon.js?v=1daeae206a";
+import {altitudeWords} from "./phraseology.js?v=1daeae206a";
+import { PHONETIC, speakRunway } from "./callsign.js?v=1daeae206a";
 
 const PHONETIC_TO_CHAR = {};
 for (const [ch, word] of Object.entries(PHONETIC)) {
@@ -451,6 +451,12 @@ export function evaluateTransmission(rawText, spec, ctx) {
       }
       checkItem(Boolean(heardIntent), kw.label, Boolean(kw.critical),
         "Include what you plan to do after touchdown. Choose full stop or touch and go.");
+      return;
+    }
+    // An omitted intention is a coaching item. An explicit opposite
+    // intention must not earn credit via the words "in the pattern".
+    if (kw.stayingInPattern && /\b(?:(?:not|never|negative) (?:(?:remain(?:ing)?|stay(?:ing)?) )?(?:in the (?:traffic )?pattern|closed traffic)|(?:leaving|departing|exiting) (?:the )?(?:traffic )?pattern)\b/.test(norm.text)) {
+      checkItem(false,kw.label,true,"You’re flying another lap. Tell traffic you’re staying in the pattern.");
       return;
     }
     const side = (kw.label.match(/^(?:midfield |entering )?(left|right) (base|downwind|crosswind|closed)/i) || []).slice(1).map((x) => x.toLowerCase());

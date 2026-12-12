@@ -1,4 +1,4 @@
-import {repairManeuverLinks} from "./radio-lexicon.js?v=9ca7760e36";
+import {repairPilotSpeech} from "./radio-lexicon.js?v=1daeae206a";
 
 // Voice always uses P1. Only the two verified model assets are persisted.
 // The worker receives the waveform, never the lesson or the expected answer.
@@ -93,7 +93,7 @@ export function pilotSpeech() {
         call=null;
         release(c);
         // The mic test and the editable pre-score transcript use the same wording.
-        c.onEnd(repairManeuverLinks(data.text),[],{confidence:data.confidence,clip:c.clip});
+        c.onEnd(repairPilotSpeech(data.text,c.airborneCTAF),[],{confidence:data.confidence,clip:c.clip});
       };
       instance.postMessage({init:true,cachedOnly});
     }catch{broken()}

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import {buildCallsign,speakRunway} from "../radio/js/callsign.js";
 import {normalizeAviationText,evaluateTransmission,interpretTransmission} from "../radio/js/evaluator.js";
-import {repairManeuverLinks,matchRadioPhrases,speechHints} from "../radio/js/radio-lexicon.js";
+import {repairPilotSpeech,repairManeuverLinks,matchRadioPhrases,speechHints} from "../radio/js/radio-lexicon.js";
+import {MISSION_CATALOG} from "../radio/data/missions.js";
 import {buildEncounter} from "../radio/data/encounters.js";
 import {situations} from "../radio/data/situations.js";
 import {runwayPlan} from "../radio/data/runways.js";
@@ -114,3 +115,53 @@ console.log("Pattern phrase interpretation, landing intentions, distances, headi
   }
 }
 console.log("P1 maneuver links, altitude coaching and protected number groups passed.");
+
+// The same "cross" sound can be a clipped airborne leg or a ground instruction.
+{
+  const meta=MISSION_CATALOG.find(m=>m.id==="sqf-pattern-first");
+  const run=meta.build(callsign,{},"guided",{intents:["tng"]});
+  const words=(leg,rwy,intent)=>"squawk field traffic skyhawk five seven five yankee "+leg+" runway "+rwy+" "+intent+" squawk field";
+  const staying="remaining in the pattern";
+  const screenshot=words("right cross","two","remaining the pattern");
+  assert.equal(repairPilotSpeech(screenshot),words("right crosswind","two",staying));
+  for(let n=1;n<=36;n++){
+    const ctx={voice:true,airport:createAirport("KSQF",{field:n}),callsign,airborneCTAF:true};
+    const spec=runwayPlan("KSQF",{field:n}).scenario(run).steps.find(s=>s.id==="pf-tng-crosswind").evalSpec;
+    const grade=(text,opts)=>evaluateTransmission(text,spec,{...ctx,...opts});
+    const runway=speakRunway(n);
+    for(const leg of ["right cross","turning right cross","right cross for","right crosswind","right cross win","right cross one"]){
+      for(const stay of [staying,"remaining the pattern","remaining in pattern","staying the pattern","remaining the traffic pattern","closed traffic"]){
+        const raw=words(leg,runway,stay);
+        const result=grade(raw);
+        assert.equal(result.score,100,raw+" "+result.summary);
+        assert.equal(result.checklist.filter(c=>c.ok).length,6);
+      }
+    }
+    const clipped=words("right cross",runway,"remaining the pattern");
+    assert.equal(grade(clipped,{voice:false}).passed,false);
+    assert.equal(grade(clipped,{airborneCTAF:false}).passed,false);
+    assert.equal(grade(clipped.replace("five seven five","five eight five")).passed,false);
+    assert.equal(grade(words("right cross",speakRunway(n%36+1),staying)).passed,false);
+    for(const leg of ["cross","crossing","left cross","right downwind","right base","not right cross","not right crosswind"]){
+      assert.equal(grade(words(leg,runway,staying)).passed,false,leg);
+    }
+    for(const stay of ["not remaining the pattern","not in the pattern","leaving the pattern","departing the traffic pattern"]){
+      assert.equal(grade(words("right crosswind",runway,stay)).passed,false,stay);
+    }
+    assert.equal(grade(words("right crosswind",runway,"")).perfect,false);
+  }
+  const ground={voice:true,airport:createAirport("KSQR"),callsign,airborneCTAF:false};
+  for(const raw of ["cross runway two","right cross runway two","runway two eight right cross runway two eight left",
+    "taxi right cross runway two","hold short runway two right cross runway two left","turning right cross runway two at bravo"]){
+    assert.equal(repairPilotSpeech(raw,false),raw);
+    assert.doesNotMatch(matchRadioPhrases(raw,ground),/crosswind/i);
+  }
+  assert.equal(repairPilotSpeech("cross runway two",true),"cross runway two");
+  assert.equal(repairPilotSpeech("runway two right cross runway three",true),"runway two right cross runway three");
+  assert.equal(repairPilotSpeech("turning left cross runway two",true),"turning left crosswind runway two");
+  const crossing="cross runway two eight right at foxtrot skyhawk five seven five yankee";
+  const spec={callsign:true,crossRunway:"28R",crossAt:"F"};
+  assert.ok(evaluateTransmission(crossing,spec,ground).perfect);
+  assert.ok(!evaluateTransmission(crossing.replace("cross","right crosswind"),spec,ground).passed);
+}
+console.log("Crosswind and pattern intentions passed on all 36 runways with ground crossing checks.");

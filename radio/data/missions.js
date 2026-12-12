@@ -1,5 +1,5 @@
-import {departureInfo,departureHandoff,approachCode,approachTransfer,approachCheckIn,towerAtis,afterLanding} from "./regional.js?v=9ca7760e36";
-import {airspaceMissions,normalPattern,enroute} from "./airspace.js?v=9ca7760e36";
+import {departureInfo,departureHandoff,approachCode,approachTransfer,approachCheckIn,towerAtis,afterLanding} from "./regional.js?v=1daeae206a";
+import {airspaceMissions,normalPattern,enroute} from "./airspace.js?v=1daeae206a";
 // 9 Generic Aviation Radio Missions + Dynamic Random Flight Generator.
 // - 5 Towered Class C missions at KSQR (Squawk Regional, Squawk Regional ID)
 // - 4 Non-Towered CTAF missions at KSQF (Squawk Field Airport, Squawk Field ID — Right Traffic Rwy 30!)
@@ -11,7 +11,7 @@ import {
   speakRunway,
   speakFreq,
   speakAltimeter,
-} from "../js/callsign.js?v=9ca7760e36";
+} from "../js/callsign.js?v=1daeae206a";
 
 function wrongAtisWord(currentWord) {
   const pool = ["Alfa", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Kilo", "Mike", "Romeo", "Tango"];
@@ -177,7 +177,7 @@ function buildFieldPatternTail(cs, isTnG, { prefix = "ctaf", fromExt = false, cl
         ref: "AC 90-66C",
         evalSpec: ctafSpec([
           { any: ["right crosswind"], label: "Right crosswind", critical: true },
-          { any: ["remaining in the pattern", "in the pattern", "closed traffic", "staying in the pattern"], label: "Remaining in the pattern" },
+          { any: ["in the pattern", "in the traffic pattern", "closed traffic"], label: "Remaining in the pattern", stayingInPattern: true },
         ]),
         builder: [
           { label: "Start", opts: ["Squawk Field traffic"] },

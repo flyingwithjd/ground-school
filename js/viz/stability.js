@@ -2,10 +2,10 @@
 // seesaw on its pivot: weight at the CG (blue) sits ahead of it and tips the nose down; the tail pushes down to balance. Slide the
 // CG through the C172S range (FS 35.0 to 47.3, POH Sec 6) and past the aft limit; tap Gust to see the pitch response. Force sizes and
 // the center-of-lift station are illustrative. Static scene: frames only while something moves.
-import { frame, slider, readout } from "./base.js?v=9ca7760e36";
-import { placeProjected } from "./label-layout.js?v=9ca7760e36";
-import { planeStage } from "./planestage.js?v=9ca7760e36";
-import { h, reduced } from "../core/util.js?v=9ca7760e36";
+import { frame, slider, readout } from "./base.js?v=1daeae206a";
+import { placeProjected } from "./label-layout.js?v=1daeae206a";
+import { planeStage } from "./planestage.js?v=1daeae206a";
+import { h, reduced } from "../core/util.js?v=1daeae206a";
 import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";

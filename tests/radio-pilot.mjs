@@ -72,6 +72,9 @@ try{
  }
  await say("#mic-test",["skyhawk one seven two sierra papa"]);
  await p.waitForFunction(()=>document.querySelector("#mic-status").textContent.includes("sierra papa"));
+ await say("#mic-test",["squawk field traffic","skyhawk five seven five yankee","right crosswind","runway two","remaining in the pattern","squawk field"]);
+ await p.waitForFunction(()=>document.querySelector("#mic-test").textContent==="Test mic");
+ assert.match(await p.innerText("#mic-status"),/right crosswind runway two remaining in the pattern/);
  await p.click(".rd-prefs:not(.rd-runways) summary");
  await p.check("#record");
  await p.locator('[data-mission="sqf-pattern-first"]').first().click();

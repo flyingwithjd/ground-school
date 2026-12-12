@@ -1,4 +1,4 @@
-import {decodeRadioIntents} from "./radio-intent.js?v=9ca7760e36";
+import {decodeRadioIntents} from "./radio-intent.js?v=1daeae206a";
 
 // Shared speech vocabulary. Choose by airport environment, never by the answer
 // key. Each row is a spoken phrase followed by its common dictation variants.
@@ -177,6 +177,23 @@ export function repairManeuverLinks(text){
     });
 }
 
+// The worker never receives the scenario. Use only the radio environment
+// and the pilot's own words to separate a clipped leg from a runway crossing.
+// In a mic test there is no aircraft state, so require an addressed pattern call.
+export function repairPilotSpeech(text,airborneCTAF){
+  text=repairManeuverLinks(text);
+  if(airborneCTAF===false || /\b(?:ground|tower|taxi\w*|hold|holding|short|ramp|parking|via|cleared|crossing runway)\b/i.test(text))return text;
+  if(airborneCTAF==null && !/\bfield traffic\b/i.test(text))return text;
+  const report=text.replace(/\b(remain(?:ing)?|stay(?:ing)?)(?: in)?(?: the)? (traffic )?pattern\b/gi,
+    (_,verb,traffic)=>verb+" in the "+(traffic||"")+"pattern");
+  if(/\b(?:not|no|never|negative|unable|cancel|without)\b/i.test(report))return report;
+  if(!airborneCTAF && !/\b(?:turning|in the (?:traffic )?pattern|closed traffic)\b/i.test(report))return report;
+  // Both the side and the runway cue must be present. An earlier runway
+  // would make "right" or "left" a possible parallel runway suffix.
+  return report.replace(/\b(left|right)(?:[- ]hand(?:ed)?)? cross(?= (?:for )?runway\b)/i,
+    (original,side,offset)=>/\brunway\b/i.test(report.slice(0,offset))?original:side+" crosswind");
+}
+
 // Only allow a digit to stand for a connector when the following words
 // form a natural phrase with it. "2 follow" works, "2 full stop" does not.
 const continuation={
@@ -312,7 +329,7 @@ function runwaySpeech(text,support){
 }
 
 const protectedWord=/^(?:no|not|never|negative|unable|cancel|cancelled|canceled|without|don|do|left|right|center|north|east|south|west|zero|one|two|three|four|five|six|seven|eight|nine|niner)$/i;
-export function matchRadioPhrases(raw,{airport,alternatives=[]}={}) {
+export function matchRadioPhrases(raw,{airport,alternatives=[],airborneCTAF}={}) {
   const {exact,fuzzy}=vocabulary(airport);
   // Only repair the station name in an addressed call. Preserve the role
   // spoken by the pilot and never turn "Squawk Field Tower" into "Squawk Tower".
@@ -357,5 +374,6 @@ export function matchRadioPhrases(raw,{airport,alternatives=[]}={}) {
   // "runway". Do not let "number to" turn into a runway assignment.
   const repaired=(result+raw.slice(cursor)).replace(/\bnumber\s+(to|for)\b/gi,
     (_,word)=>"number "+WORD_TO_DIGIT[word.toLowerCase()]);
-  return runwaySpeech(repairManeuverLinks(decodeRadioIntents(repaired,support)),support);
+  const pattern=airport?.type==="towered"?false:airborneCTAF;
+  return runwaySpeech(repairPilotSpeech(decodeRadioIntents(repaired,support),pattern),support);
 }
