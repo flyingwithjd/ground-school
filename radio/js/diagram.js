@@ -1,4 +1,4 @@
-import {pavement} from "./pavement.js?v=23ba438014";
+import {pavement} from "./pavement.js?v=7820f031d4";
 // Live G1000 / ForeFlight-style GPS Moving Map & Airport Diagram (v5 — KSQR Class C & KSQF CTAF).
 // Supports true-heading rotated runways (10L/28R, 10R/28L, 12/30), Class C 5 NM magenta ring,
 // dynamic 10 NM auto-framing, live-moving choreographed ADS-B traffic, and pulsing active-speaker rings.
@@ -51,7 +51,7 @@ export function createAirportDiagram(host, airport, { compact = false, preview =
   // Ground viewBox auto-fitted cleanly to the airport's rotated runways + aprons
   const vertical=Math.abs(Math.sin(airport.rotDeg*Math.PI/180))>.53;
   const VB_GROUND = preview
-    ? {x:-350,y:-320,w:700,h:640}
+    ? (isTowered?{x:-380,y:-360,w:760,h:720}:{x:-350,y:-320,w:700,h:640})
     : vertical
       ? (isTowered ? {x:-320,y:-310,w:640,h:620} : {x:-250,y:-250,w:500,h:500})
       : (isTowered ? {x:-305,y:-230,w:620,h:390} : {x:-265,y:-205,w:540,h:335});
@@ -210,6 +210,16 @@ export function createAirportDiagram(host, airport, { compact = false, preview =
     }, svg);
     end2.textContent = rwy.ends[1];
     if (preview) {
+      // Labels stay at their approach thresholds. The arrow points along
+      // the selected magnetic heading, with north fixed at the top.
+      if(rwy.ends[1]===airport.activeRunway) {
+        const x=(rwy.x1+rwy.x2)/2,z=(rwy.z1+rwy.z2)/2;
+        const direction=Math.atan2(-ux,uz)*180/Math.PI;
+        el("path",{class:"rd-heading-arrow",transform:`translate(${x} ${z}) rotate(${direction})`,
+          d:"M0 99 V-99 M-22 -71 L0 -99 22 -71",stroke:"#79b9ff","stroke-width":9,
+          "stroke-linecap":"round","stroke-linejoin":"round",fill:"none"},svg);
+        svg.setAttribute("aria-label",`${airport.name}, north up. Runway ${airport.activeRunway}, ${Math.round((direction+360)%360)||360} degrees magnetic.`);
+      }
       for(const [i,t] of [end1,end2].entries()) {
         const sign=i?1:-1;
         t.dataset.dyn="1";

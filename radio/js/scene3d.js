@@ -1,5 +1,6 @@
-import {pavement, LEAD_RADIUS} from "./pavement.js?v=23ba438014";
-import {populateValley} from "./valley.js?v=23ba438014";
+import {paceFlight,pathTools} from "./motion.js?v=7820f031d4";
+import {pavement} from "./pavement.js?v=7820f031d4";
+import {populateValley} from "./valley.js?v=7820f031d4";
 // 3D Airport + Multi-Aircraft Flight Engine for Squawk School Radio Trainer (v5 Graphics Overhaul).
 // - Real Three.js PBR lighting (twilight hemisphere + dusk directional key + cool rim) + 3D foothills terrain.
 // - High-polygon shaded + wireframe aircraft models (C172S Skyhawk, V-Tail Bonanza, Cherokee/Mooney, Yellow Cub, Business/Regional Jet).
@@ -8,7 +9,7 @@ import {populateValley} from "./valley.js?v=23ba438014";
 // - Silky 1.3s smootherstep cinematic camera dolly transitions between your aircraft, speaking traffic, and the Control Tower.
 
 import * as THREE from "three";
-import { buildAircraftModel } from "./aircraft-models.js?v=23ba438014";
+import { buildAircraftModel } from "./aircraft-models.js?v=7820f031d4";
 
 const BG = 0x0a0b0e;
 // Dusk palette (Squawk School Dark Ink). Fog colour = the horizon haze so the ground, the
@@ -720,8 +721,8 @@ function buildAirportGeometry(airport, glows, lighting) {
     rGroup.add(zone);
 
     const endConfigs = [
-      { label: rwy.ends[0], zSign: -1, flip: false },
-      { label: rwy.ends[1], zSign: 1, flip: true },
+      { label: rwy.ends[0], zSign: -1, flip: true },
+      { label: rwy.ends[1], zSign: 1, flip: false },
     ];
     for (const ec of endConfigs) {
       const zThresh = ec.zSign * (len / 2 - 7);
@@ -760,10 +761,16 @@ function buildAirportGeometry(airport, glows, lighting) {
         ctx.font = ec.label.length > 2 ? "800 118px Inter, system-ui, sans-serif" : "800 152px Inter, system-ui, sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(ec.label, cw / 2, ch / 2);
+        const side=ec.label.match(/[LR]$/)?.[0];
+        if(side){
+          ctx.font="800 152px Inter, system-ui, sans-serif";
+          ctx.fillText(ec.label.slice(0,-1),cw/2,73);
+          ctx.font="800 110px Inter, system-ui, sans-serif";
+          ctx.fillText(side,cw/2,201);
+        }else ctx.fillText(ec.label, cw / 2, ch / 2);
       });
       const numMesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(14, 14),
+        new THREE.PlaneGeometry(14, /[LR]$/.test(ec.label)?21:15),
         new THREE.MeshBasicMaterial({ map: numTex, transparent: true, opacity: 0.95, depthWrite: false })
       );
       numMesh.rotation.x = -Math.PI / 2;
@@ -967,7 +974,7 @@ function buildAirportGeometry(airport, glows, lighting) {
     const patCurve = new THREE.CatmullRomCurve3(pts, false, "catmullrom", 0.2);
     const patTube = new THREE.Mesh(
       new THREE.TubeGeometry(patCurve, 128, 0.55, 8, false),
-      new THREE.MeshBasicMaterial({ color: ACC, transparent: true, opacity: 0.44, depthWrite: false })
+      new THREE.MeshBasicMaterial({ color: ACC, transparent: true, opacity: 0, depthWrite: false })
     );
     patternGroup.add(patTube);
   }
@@ -1056,113 +1063,20 @@ export function createAirportScene(container, airport, weather = null) {
   planeWrap.add(beamMesh);
   scene.add(planeWrap);
 
-  // Single glowing blue route guidance ribbon (same CatmullRom spline shape as flight!)
+  // Single glowing blue route guidance ribbon (same spline shape as flight!)
   let routeGroup = null;
   let routeDots = [];
   let routeCurve = null;
 
-  function buildFlightCurve(waypoints) {
-    // Centripetal interpolation prevents overshoot where a long inbound leg
-    // meets a short turn. Ease into and out of the leg along the nose vector.
-    const pts=[],nodes=[];
-    for(const w of waypoints) {
-      const v=new THREE.Vector3(w.x,Math.max(0,w.y||0),w.z);
-      if (!pts.length || pts.at(-1).distanceTo(v)>.5) {pts.push(v);nodes.push(w)}
-    }
-    if (pts.length<2) return null;
-    const gate=(index,next,sign)=>{
-      const node=nodes[index];
-      if(node.ground || node.hdg==null) return null;
-      const line=pts[next].clone().sub(pts[index]);
-      const length=Math.hypot(line.x,line.z);
-      if(length<18) return null;
-      const direction=hdgToVec(node.hdg).multiplyScalar(sign);
-      const alignment=line.dot(direction)/length;
-      if(alignment<.05) return null;
-      const distance=Math.min(54,length*.21);
-      const gate=pts[index].clone().addScaledVector(direction,distance);
-      gate.y+=line.y*distance/length;
-      return gate;
-    };
-    const begin=gate(0,1,1),end=gate(pts.length-1,pts.length-2,-1);
-    if(begin) pts.splice(1,0,begin);
-    if(end) pts.splice(pts.length-1,0,end);
-    if(pts.length===2) pts.splice(1,0,pts[0].clone().lerp(pts[1],.5));
-    const curve=new THREE.CatmullRomCurve3(pts,false,"centripetal");
-    curve.arcLengthDivisions=Math.min(700,Math.max(180,pts.length*42));
-    return curve;
-  }
-
-  function buildShapedWaypoints(startWp, targetNodes) {
-    const rawWps = [startWp, ...targetNodes];
-    const shaped = [startWp];
-    for (let i = 1; i < rawWps.length; i++) {
-      const prev = rawWps[i - 1];
-      const cur = rawWps[i];
-      // Finish lining up tangent to the runway even when stopping to wait.
-      if (cur.lineUp && prev.ground && !prev.onRunway) {
-        const forward=hdgToVec(cur.hdg), r=LEAD_RADIUS;
-        const x=cur.x-forward.x*r, z=cur.z-forward.z*r;
-        const distance=Math.hypot(prev.x-x,prev.z-z);
-        if (distance>r) for(let j=0;j<5;j++) {
-          const angle=j*Math.PI/10, across=r*(1-Math.sin(angle))/distance;
-          const along=r*(1-Math.cos(angle));
-          shaped.push({...cur,x:x+(prev.x-x)*across+forward.x*along,
-                              z:z+(prev.z-z)*across+forward.z*along});
-        }
-      }
-      // Landing flare transition (from final or short_fin down to touchdown zone)
-      if ((prev.y || 0) >= 6 && cur.ground && cur.onRunway) {
-        shaped.push({
-          x: prev.x + (cur.x - prev.x) * 0.56,
-          y: Math.max(2.6, (prev.y || 0) * 0.26),
-          z: prev.z + (cur.z - prev.z) * 0.56,
-          hdg: cur.hdg,
-          ground: false,
-        });
-      }
-      // Takeoff / touch-and-go rotation transition
-      if (prev.ground && prev.onRunway && !cur.ground && (cur.y || 0) >= 20) {
-        shaped.push({
-          x: prev.x + (cur.x - prev.x) * 0.34,
-          y: 2.8,
-          z: prev.z + (cur.z - prev.z) * 0.34,
-          hdg: prev.hdg,
-          ground: false,
-        });
-      }
-      shaped.push(cur);
-    }
-    return roundCorners(shaped);
-  }
-
-  // Replace sharp airborne corners (e.g. base -> final) with a two-point fillet so the turn is a
-  // smooth arc instead of a sudden yaw at the waypoint.
-  function roundCorners(wps) {
-    if (wps.length < 3) return wps;
-    const out = [wps[0]];
-    for (let i = 1; i < wps.length - 1; i++) {
-      const a = wps[i - 1], c = wps[i], n = wps[i + 1];
-      const airborne = (c.y || 0) > 6 && (a.y || 0) > 6 && (n.y || 0) > 2;
-      const ix = c.x - a.x, iz = c.z - a.z, ox = n.x - c.x, oz = n.z - c.z;
-      const li = Math.hypot(ix, iz), lo = Math.hypot(ox, oz);
-      const taxi=a.ground && c.ground && n.ground;
-      if ((!airborne && !taxi) || li < 4 || lo < 4) { out.push(c); continue; }
-      const turn = Math.abs(angleDiffDeg(vecToHdg(ix, iz), vecToHdg(ox, oz)));
-      if (turn < 28) { out.push(c); continue; }
-      const r = Math.min(li * 0.45, lo * 0.45, taxi?(c.onRunway?LEAD_RADIUS:8):64);
-      const yIn = (c.y || 0) + ((a.y || 0) - (c.y || 0)) * (r / li);
-      const yOut = (c.y || 0) + ((n.y || 0) - (c.y || 0)) * (r / lo);
-      out.push({ ...c, x: c.x - (ix / li) * r, z: c.z - (iz / li) * r, y: yIn });
-      out.push({ ...c, x: c.x + (ox / lo) * r, z: c.z + (oz / lo) * r, y: yOut });
-    }
-    out.push(wps[wps.length - 1]);
-    return out;
-  }
+  const {buildFlightCurve,buildShapedWaypoints}=pathTools(THREE);
 
   function setRouteHint(nodeIds = []) {
     if (routeGroup) {
       scene.remove(routeGroup);
+      for(const item of routeGroup.children){
+        if(item.isMesh)item.geometry.dispose();
+        item.material.dispose();
+      }
       routeGroup = null;
       routeDots = [];
       routeCurve = null;
@@ -1175,7 +1089,7 @@ export function createAirportScene(container, airport, weather = null) {
       x: n.x,
       y: n.ground ? 0.55 : Math.max(0.55, n.y || 0),
       z: n.z,
-      ground: n.ground, hdg:n.hdg, onRunway:n.onRunway,
+      ground:n.ground,hdg:n.hdg,onRunway:n.onRunway,lineUp:n.lineUp,via:n.via,
     }));
     const curve = buildFlightCurve(buildShapedWaypoints(lifted[0],lifted.slice(1)));
     if (!curve) return;
@@ -1185,7 +1099,7 @@ export function createAirportScene(container, airport, weather = null) {
     const isAir = nodes.some((n) => !n.ground);
     const segs = Math.min(160, Math.max(48, Math.round(curve.getLength() / 6)));
     const tube = new THREE.Mesh(
-      new THREE.TubeGeometry(curve, segs, isAir ? 0.32 : 0.32, 8, false),
+      new THREE.TubeGeometry(curve, segs, .32, 8, false),
       new THREE.MeshBasicMaterial({ color: ACC_BRIGHT, transparent: true, opacity: 0.58, depthWrite: false })
     );
     routeGroup.add(tube);
@@ -1361,7 +1275,7 @@ export function createAirportScene(container, airport, weather = null) {
         isPureGround:startsGround && endsGround,
         len,
         t0: performance.now(),
-        dur,
+        ...paceFlight(curve,dur,startsGround && endsGround),
         removeOnDone: Boolean(mv.removeOnDone),
         onDone: doneOne,
       };
@@ -1370,14 +1284,14 @@ export function createAirportScene(container, airport, weather = null) {
     if (remaining === 0 && onDone) onDone();
   }
 
-  function finishTrafficAnim(tr) {
+  function finishTrafficAnim(tr,skip=false) {
     if (!tr.anim) return;
     const anim = tr.anim;
     const last = anim.lastNode;
     tr.state.x = last.x;
     tr.state.y = last.y || 0;
     tr.state.z = last.z;
-    tr.state.hdg = arrivalHeading(anim);
+    if(skip) tr.state.hdg=arrivalHeading(anim);
     // Bank and pitch settle over the next frames.
     tr.state.onGround = Boolean(last.ground);
     tr.anim = null;
@@ -1404,21 +1318,22 @@ export function createAirportScene(container, airport, weather = null) {
       }));
   }
 
-  // Silky Ease-In-Out Cinematic Camera System (zero abrupt jumps!)
+  // Track the same camera rig through manual changes and radio focus.
   let speakerFocus = null; // { type: "tower"|"traffic", traffic?, pos: Vector3, label: string }
   let onSpeakerFocusChange = null;
   const camPos = new THREE.Vector3(0, 22, 40);
   const camLook = new THREE.Vector3(0, 2, 0);
   let camSnapped = false;
-  let camDolly = null; // { fromPos, fromLook, t0, dur, lift }
+  let camDolly = null;
 
   function startCameraDolly(dur = 1350, lift = 22) {
     if (!camSnapped) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {camSnapped=false;camDolly=null;return;}
     camDolly = {
       fromPos: camPos.clone(),
-      fromLook: camLook.clone(),
-      t0: performance.now(),
+      from: new THREE.Spherical().setFromVector3(camLook.clone().sub(camPos)),
+      elapsed: 0,
+      fromFov:camera.fov,
       dur,
       lift,
     };
@@ -1562,7 +1477,7 @@ export function createAirportScene(container, airport, weather = null) {
       isTouchAndGo,
       isPureGround,
       t0: performance.now(),
-      dur: durationMs ? Math.max(durationMs, computedDur) : computedDur,
+      ...paceFlight(curve,Math.max(durationMs||0,computedDur),isPureGround),
       onDone,
     };
   }
@@ -1588,7 +1503,6 @@ export function createAirportScene(container, airport, weather = null) {
       state.hdg=arrivalHeading(activeAnim);
       state.pitch=state.bank=0;
     }
-    state.steer = 0;
     state.moving = false;
     state.animProgress = 1;
     state.onGround = Boolean(last.ground);
@@ -1601,13 +1515,13 @@ export function createAirportScene(container, airport, weather = null) {
   function skipAnimation() {
     if (activeAnim) finishActiveAnim(true);
     for (const tr of aiTraffic) {
-      if (tr.anim) finishTrafficAnim(tr);
+      if (tr.anim) finishTrafficAnim(tr,true);
     }
   }
 
   function setCamMode(mode) {
     state.camMode = mode;
-    startCameraDolly(900, 12);
+    startCameraDolly(1350, 12);
   }
 
   function flashIncursion() {
@@ -1638,6 +1552,7 @@ export function createAirportScene(container, airport, weather = null) {
   canvas.addEventListener("pointerdown", onCanvasPointerDown);
   canvas.onpointermove=e=>{
     if (!drag || state.camMode!=="orbit") return;
+    orbitUntil=performance.now()+750;
     azimuth=drag.azimuth-(e.clientX-drag.x)*.012;
     elevation=clamp(drag.elevation+(e.clientY-drag.y)*.009,.06,1.48);
   };
@@ -1646,10 +1561,12 @@ export function createAirportScene(container, airport, weather = null) {
   let rafId = null;
   let lastT = performance.now();
   let lastFrameT = 0;
-  const FRAME_MS = 1000 / 30 - 1; // 30 fps cap
+  const reduceMotion=window.matchMedia("(prefers-reduced-motion: reduce)");
+  let orbitUntil=0;
+  const viewAngles=new THREE.Spherical();
   let destroyed = false;
   // The prop spins and the strobes flash the whole time a mission is on screen, so the scene
-  // animates continuously (capped at 30 fps). It drops to zero frames when paused (debrief,
+  // rests at 30 fps and can reach 60 in motion. It drops to zero frames when paused (debrief,
   // menus), when the tab is hidden, or when the 3D view is scrolled off screen.
   let paused = false;
   let onScreen = true;
@@ -1672,30 +1589,19 @@ export function createAirportScene(container, airport, weather = null) {
 
   function advanceSplineEntity(st, anim, now, dt) {
     // A background tab or stalled renderer must not teleport an aircraft.
-    const elapsed=clamp(now-anim.t0,0,100);
+    const elapsed=clamp(now-anim.t0,0,dt*1000);
     anim.t0=now;
     anim.elapsed=(anim.elapsed||0)+elapsed;
     const uRaw=clamp(anim.elapsed/anim.dur,0,1);
-    let s;
-    if (anim.isTouchAndGo) {
-      // Continuous forward momentum: flare onto main wheels, brisk runway roll, rotate & climb without stopping!
-      s = 0.62 * uRaw + 0.38 * smootherstep(uRaw);
-    } else if (anim.isTakeoff) {
-      s = 0.35 * smootherstep(uRaw) + 0.65 * Math.pow(uRaw, 1.45);
-    } else if (anim.isLanding) {
-      s = 0.4 * smootherstep(uRaw) + 0.6 * (1 - Math.pow(1 - uRaw, 1.45));
-    } else {
-      // Mostly constant speed between radio checkpoints, short eased ends.
-      const edge=anim.isPureGround?.18:.085;
-      const t=Math.min(uRaw,1-uRaw);
-      const ramp=t<edge ? t*t/(2*edge) : t-edge/2;
-      s=uRaw>.5 ? 1-ramp/(1-edge) : ramp/(1-edge);
-    }
-    s = clamp(s, 0, 1);
-
-    anim.curve.getPointAt(s, tmpPos);
-    anim.curve.getTangentAt(s, tmpTan);
-    anim.curve.getTangentAt(Math.min(1,s+Math.min(.135,32/anim.len)), tmpTanAhead);
+    const s=anim.distance(uRaw);
+    anim.curve.getPointAt(s,tmpPos);
+    // A short chord filters local spline noise. Preview the turn in time,
+    // so the bank starts before the nose turns and rolls out on the tangent.
+    const span=Math.min(.04,(tmpPos.y<1?2:6)/anim.len);
+    anim.curve.getPointAt(Math.min(1,s+span),tmpTan);
+    anim.curve.getPointAt(Math.max(0,s-span),tmpTanAhead);
+    tmpTan.sub(tmpTanAhead).normalize();
+    anim.curve.getTangentAt(anim.distance(uRaw+360/anim.dur),tmpTanAhead);
 
     const moved = Math.hypot(tmpPos.x - st.x, tmpPos.z - st.z);
     if (st.wheelDist != null) st.wheelDist += moved * 2.4;
@@ -1704,45 +1610,30 @@ export function createAirportScene(container, airport, weather = null) {
     const aheadHdg = vecToHdg(tmpTanAhead.x, tmpTanAhead.z, tanHdg);
     const turnDelta = angleDiffDeg(tanHdg, aheadHdg);
 
-    // The nose always follows the direction of travel. Only in the last stretch, and only when the
-    // destination's published heading roughly agrees with the path, ease onto it (e.g. lining up on
-    // a runway or parking spot). A node heading that disagrees with the path is ignored so the
-    // airplane can never swing sideways or backwards.
-    const endHdg = anim.lastNode && anim.lastNode.hdg != null ? anim.lastNode.hdg : tanHdg;
-    const desiredHdg = uRaw > 0.84 && Math.abs(angleDiffDeg(tanHdg, endHdg)) < 35
-      ? lerpAngleDeg(tanHdg, endHdg, smootherstep((uRaw - 0.84) / 0.16))
-      : tanHdg;
+    const end=anim.lastNode.hdg??tanHdg;
+    const blend=smootherstep((uRaw-.80)/.2)*(1-smootherstep((Math.abs(angleDiffDeg(tanHdg,end))-12)/18));
+    const desired=lerpAngleDeg(tanHdg,end,blend);
+    const hdgDiff=angleDiffDeg(st.hdg,desired);
+    const ground=tmpPos.y<.08;
+    const rate=(ground?98:68)*dt;
+    st.hdg=(st.hdg+clamp(hdgDiff*(1-Math.exp(-13*dt)),-rate,rate)+360)%360;
+    if(st.steer!=null)st.steer+=(clamp(-turnDelta*.012,-.28,.28)-st.steer)*(1-Math.exp(-6*dt));
+    st.onGround=ground;
 
-    const hdgSmooth = 1 - Math.exp(-8 * dt);
-    const hdgDiff = angleDiffDeg(st.hdg, desiredHdg);
-    const rateLimit=(tmpPos.y<.7?145:92)*dt;
-    st.hdg=(st.hdg+clamp(hdgDiff*hdgSmooth,-rateLimit,rateLimit)+360)%360;
-    if (st.steer != null) st.steer = clamp(-hdgDiff * 0.015, -0.28, 0.28);
-
-    st.onGround = tmpPos.y < 0.7;
-
-    let targetPitch = 0;
-    let targetBank = 0;
-    if (!st.onGround) {
-      const horiz = Math.max(0.01, Math.hypot(tmpTan.x, tmpTan.z));
-      const slopeDeg = Math.atan2(tmpTan.y, horiz) * (180 / Math.PI);
-      if ((anim.isLanding || anim.isTouchAndGo) && tmpPos.y < 8 && tmpTan.y < 0) {
-        targetPitch = 4.5;
-      } else if (anim.isTouchAndGo && tmpPos.y < 14 && tmpTan.y > 0.04) {
-        targetPitch = 9.0;
-      } else {
-        targetPitch = clamp(slopeDeg * 0.72, -7.5, 10.5);
-      }
-      // FIXED BANK DIRECTION: right turn (+turnDelta) -> right wing down (+bank)!
-      targetBank = computeBankDeg(turnDelta, 26);
+    const slope=Math.atan2(tmpTan.y,Math.hypot(tmpTan.x,tmpTan.z))/D2R;
+    const level=1-smootherstep((uRaw-.86)/.14);
+    let pitch=clamp(slope*.7,-7,10);
+    if((anim.isLanding||anim.isTouchAndGo)&&slope<0){
+      const flare=1-smootherstep((tmpPos.y-1)/6);
+      pitch+=(4.5-pitch)*flare;
     }
-
-    const level=1-smootherstep((uRaw-.8)/.2);
-    targetPitch*=level;
-    targetBank*=level*smootherstep(tmpPos.y/7);
-    const attSmooth = 1 - Math.exp(-4.1 * dt);
-    st.pitch += (targetPitch - st.pitch) * attSmooth;
-    st.bank += clamp((targetBank-st.bank)*attSmooth,-45*dt,45*dt);
+    if((anim.isTakeoff||anim.isTouchAndGo)&&tmpTanAhead.y>0){
+      pitch=Math.max(pitch,8*smootherstep(tmpTanAhead.y/.12));
+    }
+    const bank=computeBankDeg(turnDelta,25)*level*smootherstep(tmpPos.y/9);
+    const attitude=1-Math.exp(-4.8*dt);
+    st.pitch+=clamp((pitch*level-st.pitch)*attitude,-17*dt,17*dt);
+    st.bank+=clamp((bank-st.bank)*attitude,-36*dt,36*dt);
 
     st.x = tmpPos.x;
     st.y = Math.max(0, tmpPos.y);
@@ -1755,25 +1646,34 @@ export function createAirportScene(container, airport, weather = null) {
   const aptCenter = airport.center || { x: 0, z: 0 };
   aptTag.position.set(aptCenter.x, 40, aptCenter.z);
   aptTag.visible = false;
+  aptTag.material.opacity=0;
   scene.add(aptTag);
+
+  function flaps(st,dt) {
+    const setting=.35*smootherstep(st.y/4)*(1-smootherstep((st.y-22)/18))*(1-smootherstep(st.pitch/7));
+    return (st.flap||0)+(setting-(st.flap||0))*(1-Math.exp(-2.6*dt));
+  }
 
   function step(now) {
     rafId = null;
     if (destroyed || document.hidden || paused || !onScreen) return;
-    if (now - lastFrameT < FRAME_MS) {
+    const moving=activeAnim || camDolly || drag || now<orbitUntil || aiTraffic.some(t=>t.anim);
+    const interval=1000/(moving&&!reduceMotion.matches?60:30);
+    if (now - lastFrameT < interval-1) {
       rafId = requestAnimationFrame(step);
       return;
     }
-    lastFrameT = now;
+    lastFrameT = now - clamp(now-lastFrameT-interval,0,interval*.45);
     if (typeof window !== "undefined") window.__rdFrames = (window.__rdFrames || 0) + 1;
 
-    const dt = clamp((now-lastT)/1000,0,.1);
+    const dt = clamp((now-lastT)/1000,0,.065);
     lastT = now;
     const tSec = now / 1000;
 
     // Propeller spin & lights
     const propSpeed = state.onGround ? (state.moving ? 26 : 14) : 38;
-    state.propAngle += dt * propSpeed;
+    state.rpmSpeed=(state.rpmSpeed??propSpeed)+(propSpeed-(state.rpmSpeed??propSpeed))*(1-Math.exp(-4*dt));
+    state.propAngle += dt * state.rpmSpeed;
 
     if (env.beaconObj) env.beaconObj.rotation.y += dt * 1.5;
 
@@ -1793,7 +1693,13 @@ export function createAirportScene(container, airport, weather = null) {
     playerModel.lights.strobeL.visible = strobeOn;
     playerModel.lights.strobeR.visible = strobeOn;
 
-    env.patternGroup.visible = !state.onGround || state.camMode === "overhead";
+    // Fade the pattern during touchdown and while a lesson route is shown.
+    const pattern=env.patternGroup.children[0];
+    if(pattern){
+      const opacity=routeCurve ? 0 : state.camMode==="overhead" ? .34 : .18*smootherstep(state.y/24);
+      pattern.material.opacity+=(opacity-pattern.material.opacity)*(1-Math.exp(-5*dt));
+      env.patternGroup.visible=pattern.material.opacity>.005;
+    }
 
     if (routeCurve && routeDots.length) {
       const baseU = (tSec * 0.16) % 1;
@@ -1828,7 +1734,8 @@ export function createAirportScene(container, airport, weather = null) {
         tr.state.bank*=Math.exp(-4*dt);
         applyAircraftTransform(tr.wrap,tr.state);
       }
-      tr.model.pose({ prop: tr.state.propAngle, flap: !tr.state.onGround && tr.state.y < 36 ? 0.3 : 0 });
+      tr.state.flap=flaps(tr.state,dt);
+      tr.model.pose({prop:tr.state.propAngle,flap:tr.state.flap,ail:clamp(tr.state.bank*.018,-.35,.35),elev:tr.state.pitch*.024});
       if (tr.model.lights) {
         tr.model.lights.beacon.material.opacity = 0.25 + 0.75 * Math.pow(Math.max(0, Math.sin(tSec * 4.2 + i * 1.1)), 4);
         const sc = (tSec + i * 0.37) % 1.35;
@@ -1855,13 +1762,16 @@ export function createAirportScene(container, airport, weather = null) {
     }
 
     applyAircraftTransform(planeWrap, state);
+    state.flap=flaps(state,dt);
+    beamMesh.material.opacity=.11*(1-smootherstep(state.y/9));
+    beamMesh.visible=state.y<9;
     playerModel.pose({
       prop: state.propAngle,
       wheel: state.wheelDist,
       wheelN: state.wheelDist,
       steer: state.steer,
       rud: state.steer * 0.8,
-      flap: !state.onGround && state.y < 36 ? 0.35 : 0,
+      flap:state.flap,
       ail: clamp(state.bank * 0.018, -0.35, 0.35),
       elev: clamp(state.pitch * 0.024, -0.25, 0.25),
     });
@@ -1904,8 +1814,9 @@ export function createAirportScene(container, airport, weather = null) {
       }
     } else {
       const fwd = hdgToVec(state.hdg);
+      const climb=smootherstep(state.y/18);
       if (state.camMode==="orbit") {
-        const radius=state.onGround?35:62;
+        const radius=35+27*climb;
         targetCamPos.set(state.x+radius*Math.cos(elevation)*Math.sin(azimuth),state.y+2+radius*Math.sin(elevation),state.z+radius*Math.cos(elevation)*Math.cos(azimuth));
         targetCamLook.set(state.x,state.y+2,state.z);
       } else if (state.camMode==="tower" && airport.towerPos) {
@@ -1914,14 +1825,13 @@ export function createAirportScene(container, airport, weather = null) {
         targetCamLook.set(state.x,state.y+1.4,state.z);
       } else if (state.camMode === "overhead") {
         const distFromField = Math.hypot(state.x - center.x, state.z - center.z);
-        const h = state.onGround ? 300 : clamp(390 + distFromField * 0.55, 390, 960);
+        const h = 300+climb*clamp(90+distFromField*.55,90,660);
         targetCamPos.set(state.x * 0.45, h, state.z * 0.45 + h * 0.42);
         targetCamLook.set(state.x * 0.35, 0, state.z * 0.35 - 12);
       } else if (state.camMode === "cockpit") {
         targetCamPos.set(state.x + fwd.x * 1.6, state.y + 3.2, state.z + fwd.z * 1.6);
-        targetCamLook.set(state.x + fwd.x * 65, state.y + (state.onGround ? 1.8 : -4), state.z + fwd.z * 65);
+        targetCamLook.set(state.x + fwd.x * 65, state.y + 1.8-5.8*climb, state.z + fwd.z * 65);
       } else {
-        const climb=smootherstep(state.y/18);
         const back=31+4*climb;
         const height=12+2*climb;
         const ahead=24+16*climb;
@@ -1938,15 +1848,16 @@ export function createAirportScene(container, airport, weather = null) {
           if (dist > 240 && facing > 0.2) {
             // Inbound and pointed at the field: steer the view toward it, pitch kept so the
             // airplane stays mid-screen.
-            const w = clamp((dist - 240) / 500, 0, 0.5) * facing;
+            const w=.5*smootherstep((dist-240)/450)*smootherstep((facing-.2)/.65)*climb;
             const lookX = state.x + (tx / dist) * Math.min(dist, 260);
             const lookZ = state.z + (tz / dist) * Math.min(dist, 260);
             targetCamLook.x += (lookX - targetCamLook.x) * w;
             targetCamLook.z += (lookZ - targetCamLook.z) * w;
-            targetCamLook.y = state.y - 9 - 22 * (w / 0.5);
+            targetCamLook.y -= 46*w;
             targetCamPos.x -= fwd.x * 14 * w;
             targetCamPos.z -= fwd.z * 14 * w;
-          } else if (dist <= 520 && facing > -0.35) {
+          }
+          if (dist <= 520 && facing > -0.35) {
             // In the pattern the runway is beside you (downwind) or ahead (base/final). Swing the
             // camera out to the far side and aim partway at the field so the runway stays in view.
             const side = new THREE.Vector3(-fwd.z, 0, fwd.x); // right of the nose
@@ -1964,34 +1875,48 @@ export function createAirportScene(container, airport, weather = null) {
       }
     }
 
-    // Apply silky ease-in-out camera dolly OR critically-damped tracking
+    const targetFov=state.camMode==="tower"&&!speakerFocus
+      ? clamp(1450/Math.max(1,targetCamPos.distanceTo(targetCamLook)),7,46):46;
+    let fov=targetFov;
     if (!camSnapped) {
       camPos.copy(targetCamPos);
       camLook.copy(targetCamLook);
       camSnapped = true;
     } else if (camDolly) {
-      const u = clamp((now - camDolly.t0) / camDolly.dur, 0, 1);
-      const e = smootherstep(u);
-      camPos.lerpVectors(camDolly.fromPos, targetCamPos, e);
-      // Graceful arc lift midway across long camera pans so transitions feel like a cinema drone!
-      camPos.y += Math.sin(u * Math.PI) * camDolly.lift;
-      camLook.lerpVectors(camDolly.fromLook, targetCamLook, e);
-      if (u >= 1) camDolly = null;
-    } else {
-      // Follow translation directly. Damping only the camera rig prevents
-      // the aircraft escaping frame on an accelerated leg or a steep descent.
-      if (!speakerFocus && ["chase","cockpit"].includes(state.camMode)) {
-        const delta=tmpPos.set(state.x-prevX,state.y-prevY,state.z-prevZ);
-        camPos.add(delta);
-        camLook.add(delta);
+      const move=camDolly;
+      move.elapsed+=dt*1000;
+      const end=viewAngles.setFromVector3(tmpPos.subVectors(targetCamLook,targetCamPos));
+      if(move.yaw==null){
+        move.yaw=move.from.theta;
+        move.dur+=Math.min(850,move.fromPos.distanceTo(targetCamPos)*.85);
       }
-      const k = 1 - Math.exp(-5.4 * dt);
-      camPos.lerp(targetCamPos, k);
-      camLook.lerp(targetCamLook, k);
+      // Interpolating two opposing look vectors can pass through zero
+      // and flip the horizon. Unwrap yaw and pitch around the camera instead.
+      move.yaw+=angleDiffDeg(move.yaw/D2R,end.theta/D2R)*D2R;
+      const u=clamp(move.elapsed/move.dur,0,1),e=smootherstep(u);
+      const arc=16*e*e*(1-e)*(1-e);
+      camPos.lerpVectors(move.fromPos,targetCamPos,e);
+      camPos.y+=arc*move.lift;
+      camLook.setFromSphericalCoords(
+        THREE.MathUtils.lerp(move.from.radius,end.radius,e),
+        THREE.MathUtils.lerp(move.from.phi,end.phi,e),
+        THREE.MathUtils.lerp(move.from.theta,move.yaw,e)
+      ).add(camPos);
+      fov=THREE.MathUtils.lerp(move.fromFov,targetFov,e);
+      if(u>=1)camDolly=null;
+    } else {
+      // Keep translation locked to a moving subject. Smooth only the rig.
+      if (!speakerFocus && ["chase","cockpit","orbit"].includes(state.camMode)) {
+        const shift=tmpPos.set(state.x-prevX,state.y-prevY,state.z-prevZ);
+        camPos.add(shift);
+        camLook.add(shift);
+      }
+      const k=1-Math.exp(-(state.camMode==="cockpit"?12:5.4)*dt);
+      camPos.lerp(targetCamPos,k);
+      camLook.lerp(targetCamLook,k);
+      fov=camera.fov+(targetFov-camera.fov)*k;
     }
-
-    const fov=state.camMode==="tower" && !speakerFocus ? clamp(1450/Math.max(1,camPos.distanceTo(camLook)),7,46):46;
-    if(Math.abs(camera.fov-fov)>.05){camera.fov=fov;camera.updateProjectionMatrix()}
+    if(Math.abs(camera.fov-fov)>.01){camera.fov=fov;camera.updateProjectionMatrix()}
     camera.position.copy(camPos);
     camera.lookAt(camLook);
     env.skyGroup.position.copy(camPos);
@@ -2006,7 +1931,9 @@ export function createAirportScene(container, airport, weather = null) {
 
     {
       const d = Math.hypot(camera.position.x - aptCenter.x, camera.position.z - aptCenter.z);
-      aptTag.visible = d > 300 && state.camMode !== "cockpit" && !speakerFocus;
+      const showLabel=state.camMode!=="cockpit"&&!speakerFocus?smootherstep((d-260)/130):0;
+      aptTag.material.opacity+= (showLabel-aptTag.material.opacity)*(1-Math.exp(-6*dt));
+      aptTag.visible=aptTag.material.opacity>.01;
       if (aptTag.visible) {
         const k = clamp(d / 300, 1, 3.6) * (isPhone ? 1.45 : 1.15);
         aptTag.scale.set(22 * k, 3.2 * k, 1);

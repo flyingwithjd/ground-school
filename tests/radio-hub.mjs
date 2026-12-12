@@ -20,7 +20,7 @@ try {
    await p.goto(home);
    await p.waitForSelector("#random-situation");
    await p.evaluate(()=>document.fonts.ready);
-   assert.match(await p.textContent("#rwy-summary"),/Non-towered 21Towered 35L\/R/);
+   assert.match(await p.textContent("#rwy-summary"),/Non-towered 21\/3Towered 35L\/17R · 35R\/17L/);
    const share=p.locator("[data-share]").first();
    await p.waitForTimeout(400);
    await p.screenshot({path:"/tmp/hub"+width+".png"});

@@ -1,6 +1,6 @@
 // Each random draw keeps its original teaching objective, but places it in a
 // longer sequence. The flight seed fixes the choices for Restart lesson.
-import {AIRPORTS} from "./airports.js?v=23ba438014";
+import {AIRPORTS} from "./airports.js?v=7820f031d4";
 const pick=list=>list[Math.floor(Math.random()*list.length)];
 const check=(...keys)=>keys.map(k=>({label:k.split("|")[0],any:k.split("|"),critical:true}));
 const right={runway:"28R",runwayCritical:true};
@@ -67,7 +67,7 @@ export function buildEncounter(anchor,cases,cs,weather) {
     sameTraffic(part("wait"),"short_fin");
     move("A landing aircraft is crossing the threshold. What will you do?","Wait until it clears",[position],
       "Line up behind it","Stay behind the line until the landing traffic is clear.",
-      [{id:"visitor",path:["rwy_30_td","rwy_30_mid","clear_mid"],durationMs:4200}]);
+      [{id:"visitor",path:["rwy_30_td","rwy_30_mid","rwy_30_ex","clear_mid"],durationMs:4200}]);
     sameTraffic(part(local?"local":"depart"),"clear_mid");
     move("You have checked the approach and runway again.","Depart Runway 30",["rwy_30_lu","rwy_30_mid","upwind_30","cross_30",local?"dw_30":"dep_ne"]);
     if(local)report("right downwind");
@@ -75,7 +75,7 @@ export function buildEncounter(anchor,cases,cs,weather) {
   function arriveField() {
     const far=key==="overfly" || (!["inbound","merge"].includes(key)&&Math.random()<.45);
     part(far?"overfly":"inbound",true);
-    const clear=[{id:"visitor",path:[...(far?["dw_30_ext","base_30"]:[]),"final_30","short_fin","rwy_30_mid","clear_mid"],durationMs:5100}];
+    const clear=[{id:"visitor",path:[...(far?["dw_30_ext","base_30"]:[]),"final_30","short_fin","rwy_30_mid","rwy_30_ex","clear_mid"],durationMs:5100}];
     if(far){
       move("The pattern is at 1,000 ft. You have checked for higher traffic.","Cross midfield at 1,500 ft",["midfield_over"],
         "Descend into downwind","Keep above the traffic pattern until well clear of it.",clear);
@@ -107,7 +107,7 @@ export function buildEncounter(anchor,cases,cs,weather) {
       report("right downwind");
     } else {
       move("You see the other aircraft turn off and clear the hold line. The runway is clear.","Land and exit on Alfa",["short_fin","rwy_30_td","rwy_30_a3","clear_a3"],null,null,
-        [{id:"visitor",path:["clear_mid","twy_a_mid","twy_a_w"],durationMs:1700}]);
+        [{id:"visitor",path:["rwy_30_ex","clear_mid","twy_a_mid","twy_a_w"],durationMs:1700}]);
       part("clear");
     }
   }

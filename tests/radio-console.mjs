@@ -39,12 +39,23 @@ try {
    await p.click("#fs-continue-btn");
    await p.click(".fs-taxi-btn");
    await p.click("[data-inmode=builder]");
-   const opts=await p.evaluate(()=>window.__rd.step.builder.map(x=>x.opts[0]));
-   assert.equal(opts.length,4);
-   for(const label of await p.locator("[data-slot]").allTextContents())assert.ok(label.trim());
-   for(let i=0;i<opts.length;i++) await p.locator('[data-slot="'+i+'"]').filter({hasText:opts[i]}).first().click();
+   const opts=["Squawk Field traffic","Skyhawk Five Seven Five Yankee","departing","Runway 21","westbound departure","Squawk Field"];
+   for(const [i,answer] of opts.entries()){
+     const choices=p.locator('[data-slot="'+i+'"]');
+     const list=await choices.allTextContents();
+     assert.ok(list.length>=2 && list.every(v=>v.trim()),list);
+     assert.ok(await p.isDisabled("#fs-tx-b"));
+     await choices.nth(list.indexOf(answer)).click();
+   }
    await p.waitForTimeout(250);
-   assert.equal(await p.innerText(".fs-builder-prev"),opts.join(", "));
+   assert.equal(await p.textContent(".fs-builder-prev"),"Squawk Field traffic, Skyhawk Five Seven Five Yankee, departing Runway 21, westbound departure, Squawk Field");
+   await p.click("#hear-built");
+   await p.click('[data-revise="3"]');
+   await p.click('[data-val="Runway 3"]');
+   await p.click("#fs-tx-b");
+   assert.match(await p.innerText(".fs-fb"),/Check runway/);
+   await p.click('[data-val="Runway 21"]');
+   await p.waitForTimeout(250);
    await save("builder");
    await visible(".fs-builder-prev");
    await p.click("#fs-tx-b");

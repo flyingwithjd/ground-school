@@ -3,7 +3,7 @@
 // real-world slang ("nineteen one", "point niner", "wilco"), mandatory readbacks (AIM 4-4-7),
 // and returns a full item-by-item checklist for crisp retryable feedback.
 
-import { PHONETIC, speakRunway } from "./callsign.js?v=23ba438014";
+import { PHONETIC, speakRunway } from "./callsign.js?v=7820f031d4";
 
 const WORD_TO_DIGIT = {
   zero: "0", oh: "0", o: "0",
@@ -232,7 +232,7 @@ export function normalizeAviationText(raw) {
     .replace(/\b(\d)\s+thousand\b/g, (_, t) => String(+t * 1000))
     .replace(/\b(\d{2})\s+hundred\b/g, (_, n) => String(+n * 100))
     .replace(/\b(\d)\s+hundred\b/g, (_, n) => String(+n * 100))
-    .replace(/((?:\d\s*){2,}\d)\s+(?=\d+ miles\b)/g, "$1 | ")
+    .replace(/((?:\d\s*)+\d)\s+(?=\d+ miles\b)/g, "$1 | ")
     .replace(/(\d)\s+(?=\d)/g, "$1")
     .replace(/(\d)\s*\.\s*(\d)/g, "$1.$2")
     .replace(/\.\s+(\d)/g, ".$1");

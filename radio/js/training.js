@@ -1,11 +1,11 @@
-import {situations} from "../data/situations.js?v=23ba438014";
-import {runwayPlan} from "../data/runways.js?v=23ba438014";
-import { lessons } from "../data/decisions.js?v=23ba438014";
-import { questions,startDrill,identificationRound,phoneticRound } from "./drills.js?v=23ba438014";
-import { esc } from "../../js/core/util.js?v=23ba438014";
-import { createAirportDiagram } from "./diagram.js?v=23ba438014";
-import { createAirport } from "../data/airports.js?v=23ba438014";
-import { MISSION_CATALOG } from "../data/missions.js?v=23ba438014";
+import {situations} from "../data/situations.js?v=7820f031d4";
+import {runwayPlan} from "../data/runways.js?v=7820f031d4";
+import { lessons } from "../data/decisions.js?v=7820f031d4";
+import { questions,startDrill,identificationRound,phoneticRound } from "./drills.js?v=7820f031d4";
+import { esc } from "../../js/core/util.js?v=7820f031d4";
+import { createAirportDiagram } from "./diagram.js?v=7820f031d4";
+import { createAirport } from "../data/airports.js?v=7820f031d4";
+import { MISSION_CATALOG } from "../data/missions.js?v=7820f031d4";
 
 const ordered = [...MISSION_CATALOG].sort((a,b)=>a.order-b.order);
 const find = id=>ordered.find(m=>m.id===id);
@@ -44,7 +44,7 @@ export function welcome(store) {
         <div class="rd-field-info"><span>Field 0 ft MSL<br>Pattern 1,000 ft MSL</span><button class="rd-mini-btn" id="runway-reset">Reset</button></div>
         ${resume?'<p class="dim">Changes apply to new flights. Resume keeps your original runways.</p>':""}
       </div>
-      <div class="rd-rwy-preview"><div id="rwy-map"></div><span class="label" id="rwy-bearing"></span></div>
+      <div class="rd-rwy-preview"><span class="rd-north" aria-label="Magnetic north">N<svg viewBox="0 0 20 24" aria-hidden="true"><path d="M10 1 19 23 10 18 1 23Z" fill="#b6c9e3"/><path d="M10 1 10 18 19 23Z" fill="#5b83bb"/></svg></span><div id="rwy-map"></div><span class="label" id="rwy-bearing"></span></div>
     </div>
   </details>
   <details class="rd-prefs"><summary>Aircraft &amp; audio <span class="mono" id="profile"></span></summary>`;
@@ -96,12 +96,12 @@ export function bindTraining({main,store,audio,save,launch,home,hub,recognizer,s
       ? "Make the downwind, base and final calls for Runway "+ap.activeRunway+". Speak, type or build each call."
       : runwayPlan(ap.id,selected).text(mission.short);
     const field=runwayPlan("KSQF",store.runways), tower=runwayPlan("KSQR",store.runways);
-    el("summary-field").textContent=field.number;
-    el("summary-tower").textContent=tower.number+"L/R";
+    el("summary-field").textContent=field.number+"/"+field.other;
+    el("summary-tower").textContent=`${tower.number}L/${tower.other}R · ${tower.number}R/${tower.other}L`;
     el("runway-field").setAttribute("aria-valuetext","Runway "+field.number+", heading "+field.heading+" degrees");
     el("runway-tower").setAttribute("aria-valuetext","Runways "+tower.number+" left and right, heading "+tower.heading+" degrees");
     el("ends-field").textContent=field.number+" / "+field.other;
-    el("ends-tower").textContent=tower.number+"L/R ↔ "+tower.other+"R/L";
+    el("ends-tower").textContent=el("summary-tower").textContent;
     const id=key==="field"?"KSQF":"KSQR";
     const sample=createAirport(id,store.runways);
     const diagram=createAirportDiagram(el("rwy-map"),sample,{preview:true});

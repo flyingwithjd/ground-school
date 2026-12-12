@@ -22,10 +22,18 @@ try {
     await p.click("#runway-reset");
     assert.equal(await p.inputValue("#runway-field"),"30");
     await p.press("#runway-tower","End");
+    for(const id of ["tower","field"]) {
+      await p.press("#runway-"+id,"End");
+      assert.match(await p.getAttribute("#rwy-map svg","aria-label"),/360 degrees/);
+      assert.ok(await p.locator(".rd-heading-arrow").evaluate(el=>Math.abs(el.getCTM().c)<.001 && el.getCTM().d>0));
+    }
+    await p.locator(".rd-runways").screenshot({path:"/tmp/north-"+width+".png"});
+    await p.fill("#runway-field","2");
+    assert.equal(await p.innerText("#summary-field"),"2/20");
     await p.fill("#runway-field","9");
     assert.match(await p.innerText("#rwy-bearing"),/090°/);
     assert.equal(await p.innerText("#ends-field"),"9 / 27");
-    assert.equal(await p.innerText("#ends-tower"),"36L/R ↔ 18R/L");
+    assert.equal(await p.innerText("#ends-tower"),"36L/18R · 36R/18L");
     await p.locator(".rd-runways").screenshot({path:"/tmp/rd-runways-"+width+".png"});
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await p.reload();

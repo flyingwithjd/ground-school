@@ -1,4 +1,4 @@
-import {airspaceMissions,normalPattern,enroute} from "./airspace.js?v=23ba438014";
+import {airspaceMissions,normalPattern,enroute} from "./airspace.js?v=7820f031d4";
 // 9 Generic Aviation Radio Missions + Dynamic Random Flight Generator.
 // - 5 Towered Class C missions at KSQR (Squawk Regional, Squawk Regional ID)
 // - 4 Non-Towered CTAF missions at KSQF (Squawk Field Airport, Squawk Field ID — Right Traffic Rwy 30!)
@@ -10,7 +10,7 @@ import {
   speakRunway,
   speakFreq,
   speakAltimeter,
-} from "../js/callsign.js?v=23ba438014";
+} from "../js/callsign.js?v=7820f031d4";
 
 function wrongAtisWord(currentWord) {
   const pool = ["Alfa", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Kilo", "Mike", "Romeo", "Tango"];
@@ -808,7 +808,7 @@ export const MISSION_CATALOG = [
                 path: ["ramp_edge", "twy_b_w", "twy_b_f", "hs_28r_f"],
                 // Choreographed: Express 412 ACTUALLY lands on 28R, rolls past Foxtrot, and exits West onto Bravo!
                 trafficMoves: [
-                  { id: "sw412", path: ["short_fin", "rwy_28r_md", "rwy_28r_w", "twy_b_w"], durationMs: 5600 },
+                  { id: "sw412", path: ["short_fin", "rwy_28r_md", "rwy_28r_w", "twy_b_whiskey", "twy_b_w"], durationMs: 5600 },
                 ],
               },
               {
@@ -1165,7 +1165,7 @@ export const MISSION_CATALOG = [
                 path: ["dw_ext"],
                 // Choreographed: Cherokee 412M actually lands on 28R, rolls out, and turns off onto Charlie!
                 trafficMoves: [
-                  { id: "ch412", path: ["short_fin", "rwy_28r_md", "clear_c_s"], durationMs: 5200 },
+                  { id: "ch412", path: ["short_fin", "rwy_28r_td", "rwy_28r_c", "clear_c_s"], durationMs: 5200 },
                 ],
               },
               {
@@ -1494,7 +1494,7 @@ export const MISSION_CATALOG = [
                 path: ["outside"],
                 // Express 901 lands and clears while we wait outside Class C
                 trafficMoves: [
-                  { id: "sw901", path: ["short_fin", "rwy_28r_md", "clear_c_s"], durationMs: 4200 },
+                  { id: "sw901", path: ["short_fin", "rwy_28r_td", "rwy_28r_c", "clear_c_s"], durationMs: 4200 },
                 ],
               },
               {
@@ -1582,7 +1582,7 @@ export const MISSION_CATALOG = [
                 correct: true,
                 path: ["dw_entry", "dw_mid"],
                 trafficMoves: [
-                  { id: "m77x", path: ["base_28r", "final_28r", "rwy_28r_md", "clear_c_s"], durationMs: 6000 },
+                  { id: "m77x", path: ["base_28r", "final_28r", "rwy_28r_td", "rwy_28r_c", "clear_c_s"], durationMs: 6000 },
                 ],
               },
             ],
@@ -1974,8 +1974,8 @@ export const MISSION_CATALOG = [
                 path: ["dw_30_ext"],
                 // CHOREOGRAPHED TRUTH: Both aircraft PHYSICALLY exit Runway 30 onto Alpha BEFORE anyone calls clear!
                 trafficMoves: [
-                  { id: "cub", path: ["rwy_30_ex", "clear_mid", "twy_a_w"], durationMs: 4200 },
-                  { id: "bonanza", path: ["short_fin", "rwy_30_mid", "rwy_30_a3", "clear_a3"], durationMs: 6200 },
+                  { id: "cub", path: ["rwy_30_ex", "clear_mid", "twy_a_mid", "twy_a_w"], durationMs: 4200 },
+                  { id: "bonanza", path: ["short_fin", "rwy_30_td", "rwy_30_a3", "clear_a3"], durationMs: 6200 },
                 ],
               },
               {
@@ -2356,7 +2356,7 @@ export function generateRandomMission(scope = "any") {
                     detail: `Wait for ${jetA.call} to land and exit 28R`,
                     correct: true,
                     path: ["ramp_edge", "twy_b_w", "twy_b_f", "hs_28r_f"],
-                    trafficMoves: [{ id: jetA.id, path: ["short_fin", "rwy_28r_md", "rwy_28r_w", "twy_b_w"], durationMs: 5600 }],
+                    trafficMoves: [{ id: jetA.id, path: ["short_fin", "rwy_28r_md", "rwy_28r_w", "twy_b_whiskey", "twy_b_w"], durationMs: 5600 }],
                   },
                 ],
                 arrivalAtc: {
@@ -2553,7 +2553,7 @@ export function generateRandomMission(scope = "any") {
                   path: doGoAround ? ["dw_entry", "dw_mid", "base_28r", "short_fin"] : ["dw_entry", "dw_mid"],
                   trafficMoves: doGoAround
                     ? [{ id: actorA.id, path: ["short_fin", "rwy_28r_md"], durationMs: 5200 }]
-                    : [{ id: actorA.id, path: ["short_fin", "rwy_28r_md", "clear_c_s"], durationMs: 5600 }],
+                    : [{ id: actorA.id, path: ["short_fin", "rwy_28r_td", "rwy_28r_c", "clear_c_s"], durationMs: 5600 }],
                 },
               ],
               arrivalAtc: doGoAround
@@ -2799,7 +2799,7 @@ export function generateRandomMission(scope = "any") {
                 correct: true,
                 path: ["dw_30_ext"],
                 trafficMoves: [
-                  { id: actorA.id, path: ["short_fin", "rwy_30_mid", "rwy_30_a3", "clear_a3"], durationMs: 5600 },
+                  { id: actorA.id, path: ["short_fin", "rwy_30_td", "rwy_30_a3", "clear_a3"], durationMs: 5600 },
                 ],
               },
             ],

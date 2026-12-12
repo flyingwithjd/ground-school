@@ -137,7 +137,17 @@ async function fly(say = (st) => st.hint, { onTng = null, maxSteps = 80, skip = 
         return false;
       }
       const cont = pg.locator("#fs-continue-btn");
-      if (await cont.count()) await cont.click();
+      // A correct call can auto-advance as the controller finishes speaking.
+      // A detached Continue is only expected if the actual lesson advanced.
+      if (!moved && await cont.count()) {
+        try { await cont.click({timeout:2000}); }
+        catch (err) {
+          if (!await pg.evaluate(id=>!!document.querySelector(".rd-debrief") ||
+            (window.__rd?.step && window.__rd.step.id!==id),st.id)) throw err;
+        }
+      }
+      await pg.waitForFunction(id=>document.querySelector(".rd-debrief") ||
+        (window.__rd?.step && window.__rd.step.id!==id),st.id,{timeout:5000});
       await pg.waitForTimeout(500);
     }
     await pg.waitForTimeout(200);

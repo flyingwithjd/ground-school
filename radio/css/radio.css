@@ -780,7 +780,7 @@ body.in-sim .rd-top {
   flex: 1 1 auto;
 }
 
-/* Compact Tap-to-Build Glass Sheet (internal scroll, Transmit always pinned at bottom!) */
+/* Call builder */
 .fs-builder {
   border-radius: 16px;
   border: 1px solid rgba(242, 241, 236, 0.18);
@@ -792,14 +792,6 @@ body.in-sim .rd-top {
   max-height: 44dvh;
   overflow: hidden;
 }
-.fs-builder-scroll {
-  padding: 12px 14px 8px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 11px;
-}
-.rd-slot { display: flex; flex-direction: column; gap: 5px; }
 .rd-slot-lab {
   font: 500 11px/1 var(--mono);
   letter-spacing: 0.14em;
@@ -1229,7 +1221,9 @@ body.in-sim .rd-top {
 .rd-axis input{width:100%;min-width:0;accent-color:var(--acc);height:44px;cursor:pointer;margin:0}
 .rd-runways .rd-mini-btn{min-height:40px}
 .rd-field-info{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;color:var(--ink2);font-size:14px}
-.rd-rwy-preview{background:radial-gradient(ellipse at center,#14253d,#090e17);border:1px solid var(--line2);border-radius:16px;text-align:center;padding:8px 8px 14px}
+.rd-north{position:absolute;top:14px;left:16px;display:grid;justify-items:center;gap:4px;font:600 13px var(--mono);color:#d8e5fa}
+.rd-north svg{width:16px}
+.rd-rwy-preview{position:relative;background:radial-gradient(ellipse at center,#14253d,#090e17);border:1px solid var(--line2);border-radius:16px;text-align:center;padding:8px 8px 14px}
 #rwy-map svg{width:100%;height:198px;display:block}
 .rd-rwy-preview .label{color:#91beff}
 @media(max-width:720px){
@@ -1456,10 +1450,15 @@ body.in-sim .rd-top {
 #rwy-summary{display:flex;gap:22px;color:#acb5c1;font:500 14px var(--sans)}
 #rwy-summary span{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
 #rwy-summary b{font:500 14px var(--mono);color:#91beff}
-@media(max-width:520px){
+@media(max-width:620px){
   #rwy-summary{display:grid;gap:3px;font-size:12px;padding-block:6px}
   #rwy-summary span{justify-content:space-between;gap:12px}
   #rwy-summary b{font-size:13px}
+}
+@media(max-width:410px){
+  .rd-runways summary{flex-wrap:wrap;gap:3px}
+  .rd-runways #rwy-summary{order:2;flex-basis:100%}
+  .rd-runways summary:after{margin-left:auto}
 }
 
 /* One scroll region for the entire conversation. The action bar has its own space. */
@@ -1485,7 +1484,6 @@ body.in-sim .rd-top {
 .fs-console .fs-fb details p{margin:0 0 6px}
 .fs-console .fs-fb-tips{font-size:14px}
 .fs-console #fs-dock .fs-builder{max-height:none;overflow:visible;background:transparent;border:0;backdrop-filter:none}
-.fs-console .fs-builder-scroll{overflow:visible;padding:4px 0 14px;gap:15px}
 .fs-console .rd-opt{min-height:40px;max-width:100%;overflow-wrap:anywhere;line-height:1.4}
 .fs-console .rd-slot-lab,.fs-preview-head{color:#acbad1;font:500 11px/1.4 var(--mono);letter-spacing:.1em;text-transform:uppercase}
 .fs-console .fs-builder-foot{display:block;background:#141d2a;border:1px solid #31435a;border-radius:12px;padding:8px 12px 12px}
@@ -1499,3 +1497,18 @@ body.in-sim .rd-top {
   .fs-console:has(.fs-fb details[open]){max-height:60dvh}
 }
 .fs-console #fs-listen-next{white-space:normal;line-height:1.25;padding-inline:10px}
+
+/* Build one decision at a time. Each phrase in the preview can be revised. */
+.fs-build-head,.fs-build-note{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fs-build-head{min-height:38px}
+.fs-build-note{font-size:13px;line-height:1.4;color:#aebed1;margin-top:8px}
+.fs-console .fs-builder .rd-slot-lab{color:#91beff;font-size:12px}
+.fs-console .fs-builder .rd-slot-opts{gap:7px}
+.fs-console .fs-builder .rd-opt{flex:1 1 auto;min-height:46px;font-size:15px;line-height:1.35;padding:10px 12px;color:#e3eaf3;background:#121923;border-color:#344153}
+.fs-console .fs-builder .rd-opt:is(.on,:focus-visible){border-color:#699fff;background:#182f54}
+@media(hover:hover){.fs-console .fs-builder .rd-opt:hover{border-color:#699fff;background:#182f54}}
+.fs-console .fs-builder-foot{margin-top:14px}
+.fs-console .fs-builder-prev .fs-word{display:inline;padding:0;line-height:1.9;background:none;text-decoration:underline dotted #69809c;text-underline-offset:4px;text-align:left;font:inherit;color:#edf3fc;border:0;cursor:pointer}
+.fs-console .fs-builder-prev .fs-word:is(.active,:hover){color:#92c4ff;text-decoration-style:solid}
+.fs-console .fs-builder-prev.has{line-height:1.95;text-overflow:clip}
+.fs-console .fs-builder .fs-build-note button{flex-shrink:0;letter-spacing:.04em}
