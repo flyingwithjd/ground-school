@@ -1,9 +1,9 @@
 // Three axes through the CG: rotate the airplane about each, with the axis drawn in the accent.
 // Cause, then effect: the control surface deflects first (exaggerated, tinted blue), then the airplane rotates.
 // Model signs: ail>0 = right aileron TE up / left down (roll right); elev<0 = elevator TE up (nose up); rud>0 = rudder TE right (nose right).
-import { frame, chips } from "./base.js?v=d7f60b7aa6";
-import { planeStage } from "./planestage.js?v=d7f60b7aa6";
-import { reduced } from "../core/util.js?v=d7f60b7aa6";
+import { frame, chips } from "./base.js?v=59fa17a879";
+import { planeStage } from "./planestage.js?v=59fa17a879";
+import { reduced } from "../core/util.js?v=59fa17a879";
 const DEF = 28;   // visual surface deflection, deg. Exaggerated for clarity; real travel is smaller (see the POH).
 const AX = {
   roll: { label: "Longitudinal axis · ailerons", dir: ["right", "left"], verb: "Rolling", held: "Banked", line: [[14, 0, 0], [-24, 0, 0]], att: "bank", amp: 30, hl: ["ailerons"], pose: (s) => ({ ail: s * DEF }),
@@ -55,7 +55,7 @@ export function mount(host) {
   const tagEls = [0, 1].map(() => { const e = document.createElement("div"); e.className = "axtag"; e.setAttribute("aria-hidden", "true"); e.style.cssText = TAG; F.stage.append(e); return e; });
   function tags(st) { const A = AX[key], sg = st.s1 || Math.sign(st.s), on = Math.abs(st.s) > 0.05, list = on ? A.tags(sg) : [];
     tagEls.forEach((e, i) => { const t = list[i]; if (!t) { e.style.opacity = "0"; return; } const p = S.project(t[0]); if (e.textContent !== t[1]) e.textContent = t[1];
-      e.style.opacity = String(Math.min(1, Math.abs(st.s) * 2)); e.style.transform = `translate(${Math.round(p.x)}px,${Math.round(p.y)}px) translate(-50%,-140%)`; }); }
+      e.style.opacity = String(Math.min(1, Math.abs(st.s) * 2)); e.style.transform = `translate3d(${p.x.toFixed(2)}px,${p.y.toFixed(2)}px,0) translate(-50%,-140%)`; }); }
   function apply(st) { const A = AX[key]; S.setAttitude({ pitch: 0, bank: 0, yaw: 0, [A.att]: st.a * A.amp }); S.pose({ ail: 0, elev: 0, rud: 0, ...A.pose(st.s) }); tintOn(Math.abs(st.s) > 0.05); tags(st);
     const side = (v) => A.dir[v > 0 ? 0 : 1];
     if (st.s1 !== 0 && st.ds !== 0) caption(A.say(st.s1), A.inp(st.s1));            // cause: the surface moves first
@@ -65,7 +65,8 @@ export function mount(host) {
     F.explain(`${A.text} <br><span class="src">${A.label}. Surface movement exaggerated for clarity.</span>`); S.setView(A.view, first ? 1 : 1600); t0 = performance.now() + (first ? 300 : 1300); first = false;   // let the camera arrive before the demo starts
     // Reduced motion: snap to one held pose (surface deflected, airplane rotated) instead of animating.
     if (still) apply({ s: 1, a: 0.7, ds: 0, da: 1, s1: 1, a1: 1 }); else apply(at(-1)); }
-  if (!still) S.animate((now) => apply(at((now - t0) / 1000)));
+  if (still) S.setOverlay(() => tags({ s: 1, s1: 1 }));
+  else S.animate((now) => apply(at((now - t0) / 1000)));
   chips(F.ctrl, [["roll", "Roll"], ["pitch", "Pitch"], ["yaw", "Yaw"]], "roll", set, { label: "Axis" });
   set("roll");
   return { destroy() { line.geometry.dispose(); glow.geometry.dispose(); mat.dispose(); gmat.dispose(); S.destroy(); F.destroy(); } };

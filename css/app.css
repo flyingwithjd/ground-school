@@ -309,6 +309,8 @@ svg text:not([font-family]) { font-family: var(--mono); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
+  /* Even a 1ms transition renders projected text one frame behind the canvas. */
+  .viz .stage * { transition-duration: 0s !important; }
 }
 
 /* Lesson header collapses after the first section so each screen holds one idea */
@@ -662,6 +664,12 @@ html.locked #gate { display: flex; }
 @media (max-width: 700px) { .viz.fus3d .fus-desc { min-height: 5.8em; font-size: 13.5px; } }
 .viz.fus3d .fus-parts { display: flex; flex-direction: column; justify-content: flex-start; flex: 1 0 100%; width: 100%; }
 @media (max-width: 700px) { .viz.fus3d .fus-lab { font-size: 9.5px; letter-spacing: .1em; padding: 3px 5px; } }
+@media (max-width: 360px) {
+  .viz.fus3d .fus-lab, .viz.fus3d .fus-lab.pick { padding-inline: 2px; }
+  .viz.fus3d .fus-lab b { letter-spacing: .04em; }
+  .viz.fus3d .fus-lab span { letter-spacing: 0; }
+  .viz.fus3d .fus-dent { width: 8.3em; padding-inline: 4px; gap: 3px; }
+}
 /* 3D airplane stages with a title band: the band matches the canvas so it reads as one picture (labels never over the model) */
 .viz .stage[data-band] { background: #090d13; }
 /* segmented circle: fixed control rows (readouts / sliders / chips) so nothing moves as the wind values change */
@@ -915,6 +923,9 @@ html.locked #gate { display: flex; }
 .forces3d .t3-tag.before { font-size: 9px; letter-spacing: .08em; padding: 2px 5px; color: #c5c8cc; border-color: rgba(168,173,180,.45); background: rgba(9,13,19,.78); }
 .ctrl-row[hidden] { display: none !important; }
 /* plane3d / walkaround: caption right under the stage with room for a two-line headline, so the chip rows never move */
+.viz.p3cap .p3-tour { min-height: 380px; }
+/* Allow up to twelve electrical labels to stack when the wings line up. */
+.viz.p3cap .p3-systems, .viz.elec3d .stage { min-height: 352px; }
 .viz.p3cap > .caption { min-height: 104px; box-sizing: border-box; }
 @media (min-width: 701px) { .viz.p3cap > .caption { min-height: 96px; } }
 .sys-sub[hidden] { display: none; } .sys-sub { margin-top: 6px; }

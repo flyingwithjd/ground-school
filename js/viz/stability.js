@@ -2,9 +2,10 @@
 // seesaw on its pivot: weight at the CG (blue) sits ahead of it and tips the nose down; the tail pushes down to balance. Slide the
 // CG through the C172S range (FS 35.0 to 47.3, POH Sec 6) and past the aft limit; tap Gust to see the pitch response. Force sizes and
 // the center-of-lift station are illustrative. Static scene: frames only while something moves.
-import { frame, slider, readout } from "./base.js?v=x";
-import { planeStage } from "./planestage.js?v=x";
-import { h, reduced } from "../core/util.js?v=x";
+import { frame, slider, readout } from "./base.js?v=59fa17a879";
+import { placeProjected } from "./label-layout.js?v=59fa17a879";
+import { planeStage } from "./planestage.js?v=59fa17a879";
+import { h, reduced } from "../core/util.js?v=59fa17a879";
 import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
@@ -30,11 +31,9 @@ export function mount(host) {
   const tags = []; const tag = (text, cls = "", local = true) => { const e = document.createElement("div"); e.className = "st3-tag " + cls; e.style.cssText = TAG; e.textContent = text; e.setAttribute("aria-hidden", "true"); F.stage.append(e); const t = { e, at: [0, 0, 0], local }; tags.push(t); return t; };
   const tLift = tag("Lift"), tW = tag("Weight · CG", "acc"), tT = tag("Tail down-force"), tP = tag("Center of lift · pivot", "", false);
   tP.at = [XCOL, YB - 5.4, ZP];
-  function placeTags() { const W = F.stage.clientWidth, H = F.stage.clientHeight, top = W < 560 ? 44 : 32, done = [];
-    for (const t of tags) { const q = S.project(t.at, t.local); if (!t.w || t.e.dataset.txt !== t.e.textContent) { t.w = t.e.offsetWidth; t.h = t.e.offsetHeight; t.e.dataset.txt = t.e.textContent; } const w = t.w, hh = t.h;
-      const x = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, q.x)); let y = q.y;
-      for (const k of [0, -1, 1, -2, 2]) { const yy = Math.max(top + hh / 2, Math.min(H - hh / 2 - 4, q.y + k * (hh + 3))); if (!done.some((r) => Math.abs(r.x - x) < (r.w + w) / 2 + 3 && Math.abs(r.y - yy) < (r.h + hh) / 2 + 2)) { y = yy; break; } }
-      done.push({ x, y, w, h: hh }); t.e.style.left = Math.round(x) + "px"; t.e.style.top = Math.round(y) + "px"; } }
+  function placeTags() {
+    placeProjected(F.stage, tags, t => S.project(t.at, t.local), F.stage.clientWidth < 560 ? 44 : 32);
+  }
   // camera: frame the airplane, the pivot and the arrows on any stage
   const cam = new T.PerspectiveCamera(30, 1, 0.1, 800);
   function fit() { const r = F.stage.getBoundingClientRect(); if (!r.width) return; cam.aspect = r.width / Math.max(1, r.height); cam.updateProjectionMatrix(); const tg = [-4.4, 4.4, 0], az = -90, el = 6;

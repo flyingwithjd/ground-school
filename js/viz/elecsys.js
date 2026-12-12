@@ -7,16 +7,16 @@
 // G1000 172S POH Sec 3/7: normal bus about 28.0 V; HIGH VOLTS above 32.0; LOW VOLTS below 24.5; LOW VOLTS checklist with
 // M BUS 27.5 V minimum and M BATT charging; below 20 V on M BUS the standby battery powers the essential bus for at least 30 min.
 // Amps and the battery-time bar are illustrative, not published values.
-import { chips, row, frame } from "./base.js?v=d7f60b7aa6";
-import { planeStage } from "./planestage.js?v=d7f60b7aa6";
-import { tags3d } from "./tags3d.js?v=d7f60b7aa6";
-import { glowSprite, lightPulse, landingBeam } from "./lightglow.js?v=d7f60b7aa6";
-import { buildPitot } from "./pitot3d.js?v=d7f60b7aa6";
-import { rich } from "../core/rich.js?v=d7f60b7aa6";
-import { s as svgEl } from "../core/util.js?v=d7f60b7aa6";
-import { h } from "../core/util.js?v=d7f60b7aa6";
-import { pxScene, T, L, P, C, R, INK, GRAY, DIM, ACC, ACCF } from "./kit.js?v=d7f60b7aa6";
-import { dial, eisCell, anim, COL } from "./dial.js?v=d7f60b7aa6";
+import { chips, row, frame } from "./base.js?v=59fa17a879";
+import { planeStage } from "./planestage.js?v=59fa17a879";
+import { tags3d } from "./tags3d.js?v=59fa17a879";
+import { glowSprite, lightPulse, landingBeam } from "./lightglow.js?v=59fa17a879";
+import { buildPitot } from "./pitot3d.js?v=59fa17a879";
+import { rich } from "../core/rich.js?v=59fa17a879";
+import { s as svgEl } from "../core/util.js?v=59fa17a879";
+import { h } from "../core/util.js?v=59fa17a879";
+import { pxScene, T, L, P, C, R, INK, GRAY, DIM, ACC, ACCF } from "./kit.js?v=59fa17a879";
+import { dial, eisCell, anim, COL } from "./dial.js?v=59fa17a879";
 const CASES = { normal: "Normal", nuis: "Overvoltage trip", altfail: "Alternator failed", lowrpm: "Low-RPM taxi", sensor: "Too much charge" };
 const LIST = {
   round: { volts: ["Avionics master OFF", "ALT FLD breaker CHECK IN", "Master switch OFF (both sides)", "Master switch ON", "VOLTS CHECK OFF", "Avionics master ON"],
@@ -62,7 +62,7 @@ export function mount(host) {
     else if (t.startsWith("add rpm") || t.startsWith("throttle 1000")) st.rpm = true;
     for (const x in ld) ld[x].set(st[x]); }
   F.ctrl.prepend(gsv);
-  let lastT = performance.now(), lightRaf = 0;
+  let lastT = performance.now();
   const lightsOn = (c) => (st.nav || st.beacon || st.strobes || st.land) && c.v > 0;
   const flowNeeded = (c) => lightsOn(c) || (c.src === "bat" && st.charge > 0);
   function tickLights(now) { const t = (now ?? performance.now()) / 1000, c = calc();
@@ -70,10 +70,9 @@ export function mount(host) {
     X.hint(lastLoad); X.pulse(t, on); X.place();
     F.stage.dataset.strobe = String(Math.round((on.strobes ? lightPulse(t, "strobe") : 0) * 100));
     F.stage.dataset.beacon = String(Math.round((on.beacon ? lightPulse(t, "beacon") : 0) * 100)); }
-  // Own rAF plus setFlow: planeStage only redraws the WebGL canvas while its loop is alive, so kick it each light frame
-  // (the systems panel already uses a dedicated rAF; the Electrical page's idle loop was dropping the strobe/beacon flash).
-  function lightLoop(now) { lightRaf = 0; tickLights(now); S3.kick(80); const c = calc(); if (flowNeeded(c) && F.stage.isConnected) lightRaf = requestAnimationFrame(lightLoop); }
-  function syncFlow() { const c = calc(); const on = flowNeeded(c); S3.setFlow(on, tickLights); S3.kick(); if (on && !lightRaf) lightRaf = requestAnimationFrame(lightLoop); else if (!on && lightRaf) { cancelAnimationFrame(lightRaf); lightRaf = 0; } }
+  // The stage already ticks the lights and their labels on each drawing
+  // frame. Let it own scheduling and pause everything off screen.
+  function syncFlow() { S3.setFlow(flowNeeded(calc())); }
   S3.animate(() => { const now = performance.now(), dt = Math.min(0.1, (now - lastT) / 1000); lastT = now; const c = calc(); if (c.src === "bat" && st.charge > 0) { st.charge = Math.max(0, st.charge - dt * 0.004 * c.n); if (Math.random() < 0.1) render(); }
     tickLights(now); return flowNeeded(c); }, { idle: true });
   const A = { kick() { syncFlow(); }, stop() {} };
@@ -103,7 +102,7 @@ export function mount(host) {
   }
   F.explain(rich(`<p>Amber parts and wires are powered; grey ones are dead. [[Position lights|Nav lights]] are red on the left wingtip, green on the right and white on the tail (14 CFR 23.2530, 23.1385, 91.209). The [[Beacon|beacon]] on top of the fin flashes red; white [[Strobe lights|strobes]] flash at each wingtip. The landing light sits in the left wing leading edge. Locations follow the C172S POH Sec 7; wiring routes are schematic. The battery starts the engine; once running, the alternator carries every load and recharges the battery. The magnetos don't use the bus. Your airplane's POH has the exact checklist.</p>`));
   render(); syncFlow();
-  return { destroy: () => { if (lightRaf) cancelAnimationFrame(lightRaf); S3.destroy(); F.destroy(); } };
+  return { destroy: () => { S3.destroy(); F.destroy(); } };
 }
 
 // ---- 3D x-ray of the electrical system (positions as in systems3d.js, per C172S POH 7) ----

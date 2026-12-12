@@ -5,12 +5,12 @@
 // opts.limits: the POH Sec 2 fuel limitations (fuelState() from fuellim.js): 28 gal per tank, 1.5 unusable each;
 // BOTH for takeoff and landing; LEFT/RIGHT for level flight only; one tank dry: slips/skids 30 s max; engine-driven pump
 // failure stops the engine until the aux pump is ON (POH 3).
-import { frame, chips, slider, row } from "./base.js?v=d7f60b7aa6";
-import { h } from "../core/util.js?v=d7f60b7aa6";
-import { rich } from "../core/rich.js?v=d7f60b7aa6";
-import { planeStage } from "./planestage.js?v=d7f60b7aa6";
-import { tags3d } from "./tags3d.js?v=d7f60b7aa6";
-import { fuelState } from "./fuellim.js?v=d7f60b7aa6";
+import { frame, chips, slider, row } from "./base.js?v=59fa17a879";
+import { h } from "../core/util.js?v=59fa17a879";
+import { rich } from "../core/rich.js?v=59fa17a879";
+import { planeStage } from "./planestage.js?v=59fa17a879";
+import { tags3d } from "./tags3d.js?v=59fa17a879";
+import { fuelState } from "./fuellim.js?v=59fa17a879";
 const ACC = 0x3b82f6, OFF = 0x4b5160, RED = 0xef4444, CAP = 28, UNUSE = 1.5;
 const NODES = [
   ["tank", "Wing tanks", "Vented integral tanks in each wing: 28 gal each, 26.5 usable. Fuel flows to the selector by gravity.", { tg: [0.2, 5.6, 0], az: -32, el: 30, d: 30 }],
@@ -95,7 +95,7 @@ export function mount(host, opts = {}) {
     if (LIM && st && st.warn && st.warn[0] === "dry" && t < 30) { t = Math.min(30, t + dt); upd(); }
     lines.forEach((o) => o.dots.forEach((d, i) => { d.visible = o.on; if (o.on) d.position.copy(o.curve.getPointAt(((i + ph * 1.0) / o.dots.length) % 1)); }));
     const items = [];
-    if (step >= 0) { const k = NODES[step][0]; tPart.el.textContent = NODES[step][1]; tPart.on = true; const at = k === "tank" ? [TK(-1).x, TK(-1).y, TK(-1).z] : k === "noz" ? NOZ[0] : P[k]; items.push({ t: tPart, q: S.project(at) }); tPart.dx = -40; tPart.dy = 46; } else tPart.on = false;
+    if (step >= 0) { const k = NODES[step][0]; if (tPart.el.textContent !== NODES[step][1]) tPart.el.textContent = NODES[step][1]; tPart.on = true; const at = k === "tank" ? [TK(-1).x, TK(-1).y, TK(-1).z] : k === "noz" ? NOZ[0] : P[k]; items.push({ t: tPart, q: S.project(at) }); tPart.dx = -40; tPart.dy = 46; } else { tPart.on = false; items.push({t: tPart, q: null}); }
     const showT = step <= 0; tL.on = tR.on = showT && (LIM || step === 0);
     if (LIM) { tL.el.textContent = `Left: ${Math.max(0, qL - UNUSE).toFixed(1)} gal usable`; tR.el.textContent = `Right: ${Math.max(0, qR - UNUSE).toFixed(1)} gal usable`; tL.dx = 10; tL.dy = 50; tR.dx = -10; tR.dy = 50; }
     items.push({ t: tL, q: S.project([TK(-1).x, TK(-1).y, TK(-1).z - 1.5]) }, { t: tR, q: S.project([TK(1).x, TK(1).y, TK(1).z + 1.5]) });

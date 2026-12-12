@@ -2,9 +2,10 @@
 // streamlines flow continuously (faster and closer together over the top: lower pressure, Bernoulli), the lift arrow and the lift
 // curve respond, and past the critical angle the upper flow separates into a churning wake. Illustrative airfoil (NACA 2412-like)
 // and an illustrative lift curve, not data for any specific wing. PHAK Ch 4, 5.
-import { frame, slider, readout } from "./base.js?v=x";
-import { planeStage } from "./planestage.js?v=x";
-import { reduced, clamp } from "../core/util.js?v=x";
+import { frame, slider, readout } from "./base.js?v=59fa17a879";
+import { placeProjected } from "./label-layout.js?v=59fa17a879";
+import { planeStage } from "./planestage.js?v=59fa17a879";
+import { reduced, clamp } from "../core/util.js?v=59fa17a879";
 import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
@@ -66,11 +67,12 @@ export function mount(host) {
   const tags = []; const tag = (text, cls = "") => { const e = document.createElement("div"); e.className = "ao3-tag " + cls; e.style.cssText = TAG; e.textContent = text; e.setAttribute("aria-hidden", "true"); F.stage.append(e); const t = { e, at: [0, 0, 0], show: true }; tags.push(t); return t; };
   const tWind = tag("Relative wind"), tChord = tag("Chord line"), tLift = tag("Lift", "acc"), tA = tag("4°", "acc"), tLow = tag("Faster flow · lower pressure"), tHigh = tag("Slower flow · higher pressure"), tSep = tag("Separated, turbulent flow", "warn");
   tWind.at = [-5.1, -0.5, ZF];
-  function placeTags() { const W = F.stage.clientWidth, H = F.stage.clientHeight, top = W < 560 ? 44 : 32, done = [];
-    for (const t of tags) { t.e.style.visibility = t.show ? "" : "hidden"; if (!t.show) continue; const q = S.project(t.at, false); if (!t.w || t.e.dataset.txt !== t.e.textContent) { t.w = t.e.offsetWidth; t.h = t.e.offsetHeight; t.e.dataset.txt = t.e.textContent; } const w = t.w, h = t.h;
-      const x = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, q.x)); let y = q.y;
-      for (const k of [0, -1, 1, -2, 2]) { const yy = Math.max(top + h / 2, Math.min(H - h / 2 - 4, q.y + k * (h + 3))); if (!done.some((r) => Math.abs(r.x - x) < (r.w + w) / 2 + 3 && Math.abs(r.y - yy) < (r.h + h) / 2 + 2)) { y = yy; break; } }
-      done.push({ x, y, w, h }); t.e.style.left = Math.round(x) + "px"; t.e.style.top = Math.round(y) + "px"; } }
+  function placeTags() {
+    placeProjected(F.stage, tags, t => {
+      t.e.style.visibility = t.show ? "" : "hidden";
+      return t.show ? S.project(t.at, false) : null;
+    }, F.stage.clientWidth < 560 ? 44 : 32);
+  }
   const set = readout(F.ctrl, [["a", "angle of attack"], ["l", "lift (relative)"], ["f", "airflow"]]);
   // a small lift curve under the readout: the dot rides it as you move the slider
   const NSs = "http://www.w3.org/2000/svg", cv = document.createElementNS(NSs, "svg"); cv.setAttribute("viewBox", "0 0 340 104"); cv.setAttribute("class", "ao3-curve"); cv.setAttribute("aria-hidden", "true"); cv.style.cssText = "width:100%;max-width:420px;display:block;margin:6px 0 2px";

@@ -4,9 +4,9 @@ import * as THREE from "three";
 import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
-import { buildPlane } from "./c172-model.js?v=d7f60b7aa6";
-import { viewControl, sideName } from "./viewctl.js?v=d7f60b7aa6";
-import { reduced, clamp } from "../core/util.js?v=d7f60b7aa6";
+import { buildPlane } from "./c172-model.js?v=59fa17a879";
+import { viewControl, sideName } from "./viewctl.js?v=59fa17a879";
+import { reduced, clamp } from "../core/util.js?v=59fa17a879";
 const ACC = 0xffad42, INK = 0xf2f1ec, BG = 0x0a0a0b, D = Math.PI / 180;
 const s5 = (t) => { t = clamp(t, 0, 1); return t * t * t * (t * (t * 6 - 15) + 10); };
 export const VIEWS = {
@@ -78,13 +78,17 @@ export function planeStage(stage, { view = "iso", orbit = true, viewNames = null
     for (const p of pts) { fP.copy(p).sub(fT); const f = fP.dot(fF), x = Math.abs(fP.dot(fR)), y = Math.abs(fP.dot(fU)); d = Math.max(d, x / (mx * tX) - f, y / (my * tY) - f, 0.5 - f); } return d; }
   function holdD(to) { if (!fitPts) fitPts = samplePts(); if (!fitPts.length) return to.d; const fv = to.fov || fov, el = to.el * D, tg = to.tg;
     const sweep = (pts) => { let m = 0; for (let a = 0; a < 360; a += 10) m = Math.max(m, needD(pts, tg, a * D, el, fv, 0.9, 0.84)); return m; };
-    if (needD(fitPts, tg, to.az * D, el, fv, 1, 1) <= to.d * 1.02) return Math.max(to.d, sweep(fitPts));   // whole model fits in the preset: hold the all-sides fit
+    if (to.fitAll || needD(fitPts, tg, to.az * D, el, fv, 1, 1) <= to.d * 1.02) return Math.max(to.d, sweep(fitPts));   // whole model fits in the preset: hold the all-sides fit
     const c = Math.cos(el), cam = new THREE.Vector3(tg[0] + to.d * c * Math.cos(to.az * D), tg[1] + to.d * Math.sin(el), tg[2] + to.d * c * Math.sin(to.az * D));   // focused: the part is what sits in the middle of the preset frame
     const fc = camera.clone(); fc.fov = fv; fc.aspect = camera.aspect; fc.updateProjectionMatrix(); fc.position.copy(cam); fc.lookAt(...tg); fc.updateMatrixWorld(); const v = new THREE.Vector3();
     const subj = fitPts.filter((p) => { v.copy(p).project(fc); return Math.abs(v.x) < 0.8 && Math.abs(v.y) < 0.75 && v.z < 1 && Math.hypot(p.x - tg[0], p.y - tg[1], p.z - tg[2]) <= 0.3 * to.d; });   // only what the preset frames around its target, not the depth behind it
     return Math.max(to.d, subj.length > 4 ? sweep(subj) : 0); }
   function applyCam() { const az = (cs.az + azOff) * D, el = cs.el * D, dd = cs.d;
-    camera.position.set(cs.tg[0] + dd * Math.cos(el) * Math.cos(az), cs.tg[1] + dd * Math.sin(el), cs.tg[2] + dd * Math.cos(el) * Math.sin(az)); camera.lookAt(...cs.tg); stage.dataset.camd = dd.toFixed(2); if (controls) controls.target.set(...cs.tg); }
+    camera.position.set(cs.tg[0] + dd * Math.cos(el) * Math.cos(az), cs.tg[1] + dd * Math.sin(el), cs.tg[2] + dd * Math.cos(el) * Math.sin(az)); camera.lookAt(...cs.tg);
+    // Project callouts with the same inverse view matrix as this frame's
+    // aircraft, even before renderer.render() updates the scene.
+    camera.updateMatrixWorld();
+    stage.dataset.camd = dd.toFixed(2); if (controls) controls.target.set(...cs.tg); }
   function setView(v, dur = 1600) { const to = typeof v === "string" ? VIEWS[v] : v; if (!to) return; tgtView = to;
     // a new preset (a part, a step: dur > 1) folds the slider turn into the camera and re-centres the slider; an instant refit (resize) keeps the turn
     fitPts = null; if (azOff && dur > 1) { cs.d = camera.position.distanceTo(new THREE.Vector3(...cs.tg)); cs.az += azOff; azOff = 0; if (vctl) vctl.set(0); }
@@ -112,8 +116,17 @@ export function planeStage(stage, { view = "iso", orbit = true, viewNames = null
   // project a model-space point (feet) to stage pixels, for SVG overlays
   const tmp = new THREE.Vector3();
   const cueMats = [];
+  let projectionRect = null;
   function project(p, local = true) { tmp.set(p[0], p[1], p[2]); if (local) { tmp.sub(CG); tmp.applyEuler(pivot.rotation); tmp.add(pivot.position); }
-  tmp.project(camera); const r = canvas.getBoundingClientRect(), S = stage.getBoundingClientRect(); return { x: (r.left - S.left) + (tmp.x * 0.5 + 0.5) * r.width, y: (r.top - S.top) + (-tmp.y * 0.5 + 0.5) * r.height, z: tmp.z }; }
+    tmp.project(camera);
+    // Share one layout snapshot across all projections in this frame.
+    if (!inLoop || !projectionRect) {
+      const r = canvas.getBoundingClientRect(), bounds = stage.getBoundingClientRect();
+      projectionRect = { x: r.left - bounds.left, y: r.top - bounds.top, w: r.width, h: r.height };
+    }
+    const r = projectionRect;
+    return { x: r.x + (tmp.x * .5 + .5) * r.w, y: r.y + (.5 - tmp.y * .5) * r.h, z: tmp.z };
+  }
   // Optional title band: the canvas starts below it, so corner labels in the band never sit over the model at any camera angle.
   let topBand = 0; function setTopBand(px) { px = Math.max(0, Math.round(px)); if (px === topBand) return; topBand = px; stage.dataset.band = px; if (!zone) { canvas.style.top = px + "px"; canvas.style.height = px ? `calc(100% - ${px}px)` : ""; } resize(); }
   function resize() { if (zone) zone.layout(); const r = canvas.getBoundingClientRect(); if (!r.width || !r.height) return; renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); fitPts = null; if (!camTw) { cs.d = holdD(tgtView); applyCam(); } const pr = renderer.getPixelRatio(); res.set(r.width * pr, r.height * pr); cueMats.forEach((m) => m.resolution.copy(res)); coreMat.resolution.copy(res); glowMat.resolution.copy(res); kick(); }
@@ -123,6 +136,7 @@ export function planeStage(stage, { view = "iso", orbit = true, viewNames = null
   // once, at its end, whether to continue. (Bug fixed 2026-10-31: kick() inside loop() used to schedule a second
   // loop while the tail scheduled another, doubling the live loops every frame during any part switch or animation.)
   let raf = 0, alive = true, visible = true, pageVisible = !document.hidden, idleUntil = 0, extra = null, inLoop = false;
+  let overlay = null;
   let extraIdle = false, quiet = false;   // animate(fn, { idle: true }): fn returns true while it still needs frames; kicks from inside it don't by themselves keep the loop alive
   function kick(ms = 400) { if (!quiet) idleUntil = Math.max(idleUntil, performance.now() + ms); if (!raf && !inLoop && alive && visible && pageVisible) raf = requestAnimationFrame(loop); }
   // Frame cap: 120 Hz displays (ProMotion Mac / iPad) would otherwise draw every animation twice as often for no visible gain.
@@ -131,6 +145,7 @@ export function planeStage(stage, { view = "iso", orbit = true, viewNames = null
   // frame directly. A 50 ms idleUntil window used to die after one hitch or a slow 30 fps frame, which froze swerve, fuel flow, and similar animations.
   function loop(now) { raf = 0; if (!alive || !visible || !pageVisible) return; if (now - lastDraw < MIN_DT && visible) { raf = requestAnimationFrame(loop); return; } lastDraw = now; inLoop = true; let keepGoing = false;
     try {
+      projectionRect = null;
       if (camTw) camTw(now); if (camTw) keepGoing = true;
       if (extra) { quiet = extraIdle; let more = false; try { more = extra(now); } finally { quiet = false; }
         if (!extraIdle || more) keepGoing = true; }
@@ -139,6 +154,7 @@ export function planeStage(stage, { view = "iso", orbit = true, viewNames = null
       if (hl.length) { prog = clamp((now - progT0) / drawDur, 0, 1); const p = s5(prog); hl.forEach((n, i) => setAccent(n, p, lights[i % 4])); if (prog < 1) keepGoing = true; }
       if (flowOn && !reduced()) { keepGoing = true; flowPhase = (now / 900) % 1000; cueMats.forEach((m) => { if (m.dashed) m.dashOffset = -flowPhase * (m.dashSize + m.gapSize); }); canvas._flowPhase = flowPhase; }   // airflow dashes drift aft
       if (flowOn && flowUpdate) flowUpdate(now);
+      if (overlay) overlay(now);
       renderer.render(scene, camera);
     } finally { inLoop = false; }
     if (alive && visible && pageVisible && !raf && (keepGoing || now < idleUntil)) raf = requestAnimationFrame(loop); }
@@ -181,6 +197,7 @@ export function planeStage(stage, { view = "iso", orbit = true, viewNames = null
       set opacity(o) { op = o; ln.opacity = o; hm.opacity = o; cone.visible = vis && o > 0.004; }, set visible(v) { vis = v; ln.visible = v && op > 0.004; cone.visible = v && op > 0.004; kick(); } };
   }
   return { THREE, P, scene, camera, renderer, pivot, CG, viewCtl: vctl, viewTurn: () => azOff, highlight, focus, tint, setView, setAttitude, pose, project, kick, setTopBand, parts: Object.keys(P.parts), inkLines, cueLine, cueArrow, cueGroup: cueG, grid,
+    setOverlay(fn) { overlay = fn; kick(); },
     animate(fn, { idle = false } = {}) { extra = fn; extraIdle = idle; kick(); }, setFlow, flowPhase: () => flowPhase, setInkOpacity(o) { inkMat.opacity = o; kick(); },
     destroy() { alive = false; document.removeEventListener("visibilitychange", onVis); cancelAnimationFrame(raf); raf = 0; ro.disconnect(); io.disconnect(); vctl && vctl.el.remove();
       // Dispose GPU resources as well as the renderer; shared geometries/materials are released just once.

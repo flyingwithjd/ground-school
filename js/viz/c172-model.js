@@ -1,4 +1,4 @@
-import { buildPitot } from "./pitot3d.js?v=d7f60b7aa6";
+import { buildPitot } from "./pitot3d.js?v=59fa17a879";
 // Cessna 172S, minimal technical model (v4: separated control surfaces, trim tab, IO-360 engine, fuel tank outlines, nose steering).
 // Cessna 172S, minimal technical model. Units: feet. x forward (spinner tip x=+8.0), y up (ground y=0), z right.
 // Sourced: span 36 ft 1 in, length 27 ft 2 in, height 8 ft 11 in, horizontal tail span 11 ft 4 in, wheelbase 65 in,
@@ -158,5 +158,5 @@ export function buildPlane(THREE, opts = {}) {
   function pose(a) { pspin.rotation.x = a.prop || 0; (pivots.flaps || []).forEach((p) => rot(p.pv, a.flap || 0)); (pivots.ailerons || []).forEach((p) => rot(p.pv, (a.ail || 0) * (p.sd < 0 ? 1 : -1)));
     rot(epv, a.elev || 0); rot(tpv, a.trim || 0); rot(rpv, a.rud || 0); steer.rotation.y = a.steer || 0; WHEELS.forEach((h, i) => (h.rotation.z = -((i < 2 ? a.wheel : a.wheelN) || 0) / h.userData.r)); body.position.y = -(a.squat || 0); root.updateMatrixWorld(true); }
   pose({});
-  return { root, parts, meshes, pose, PROP_Y, surf, sec };
+  return { root, parts, meshes, pose, PROP_Y, noseWheel: [XN, 14 / 24, 0], surf, sec };
 }

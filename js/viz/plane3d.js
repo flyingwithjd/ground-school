@@ -1,11 +1,11 @@
 // 3D part explorer and feature tour for the C172S wireframe.
-import { frame, chips } from "./base.js?v=d7f60b7aa6";
-import { planeStage } from "./planestage.js?v=d7f60b7aa6";
-import { h, reduced } from "../core/util.js?v=d7f60b7aa6";
-import { mount as taxiWind } from "./taxiwind.js?v=d7f60b7aa6";
-import { mount as walkaround } from "./walkaround.js?v=d7f60b7aa6";
-import { systems } from "./systems3d.js?v=d7f60b7aa6";
-import { tags3d } from "./tags3d.js?v=d7f60b7aa6";
+import { frame, chips } from "./base.js?v=59fa17a879";
+import { planeStage } from "./planestage.js?v=59fa17a879";
+import { h, reduced } from "../core/util.js?v=59fa17a879";
+import { mount as taxiWind } from "./taxiwind.js?v=59fa17a879";
+import { mount as walkaround } from "./walkaround.js?v=59fa17a879";
+import { systems } from "./systems3d.js?v=59fa17a879";
+import { tags3d } from "./tags3d.js?v=59fa17a879";
 // Pose sign conventions (model): ail>0 rolls right, elev<0 = trailing edge up (nose up), rud>0 = right rudder, steer>0 = nose wheel left.
 const PARTS = {
   fuselage: { name: "Fuselage", group: "Major component", hl: ["fuselage", "fairing"], view: "iso", text: "The central body. Carries crew, passengers and cargo, and joins the wings and tail. Semimonocoque aluminum on the 172." },
@@ -46,6 +46,7 @@ export function mount(host, opts = {}) {
   const F = frame(host, { cls: "capin p3cap", corners: { tl: "Cessna 172S", tr: SPEC } });   // caption under the stage, so it never covers the model on a phone
   let cur = null, anim = null, ti = 0; const groups = [];
   // Tap a part on the model to select it; tap empty space to clear back to the default view.
+  if (mode === "tour" || mode === "systems") F.stage.classList.add("p3-" + mode);
   const S = planeStage(F.stage, { view: "iso", maxFps: mode === "systems" ? 30 : 64, onPick: mode === "explore" ? (p) => (p && MAP[p] ? select(MAP[p]) : !p && cur && reset()) : null });
   // Corner labels (type top-left, dimensions top-right) live in a band above the canvas, never over the model.
   let bandW = 0, bandB = 0;   // the band only grows at a given width (a shorter tour label must not resize the canvas)
@@ -80,15 +81,40 @@ export function mount(host, opts = {}) {
   } else {
     // "tour": the 172's key facts all at once, as labels on one view (gl1-fix13: replaces a 7-stop click-through tour that
     // repeated the spec table on the same page). Static scene: no frames while idle.
-    const TG = tags3d(F.stage), SPECS = [["High wing · struts", [-1.6, 7.25, -12.5], -24, -34], ["180 hp engine", [5.2, 5.0, -1.0], 14, -40], ["76 in prop", [7.25, 7.4, 0], 22, -22],
-      ["Electric flaps", [-3.75, 6.7, -5.8], -36, 30], ["56 gal in wings", [-0.4, 7.0, 7.5], 28, -28], ["Tricycle gear", [5.7, 0.45, 0], 22, 26]];
-    const L3 = SPECS.map(([t, at, dx, dy]) => ({ t: TG.add(t, { dx, dy }), at }));
-    S.highlight([]); S.setView({ tg: [-3.4, 4.4, 0], az: -38, el: 20, d: 46 }, 1);
-    // each label goes outward from the airplane's middle, so they fan out around it instead of stacking
-    const place = () => { const qs = L3.map((l) => S.project(l.at)), c = S.project([-3.4, 4.4, 0]);
-      L3.forEach((l, i) => { const vx = qs[i].x - c.x, vy = qs[i].y - c.y, n = Math.hypot(vx, vy) || 1; l.t.dx = (vx / n) * 26 + (vx < 0 ? -6 : 6); l.t.dy = (vy / n) * 30 + (vy < 0 ? -8 : 8); });
-      TG.place(L3.map((l, i) => ({ t: l.t, q: qs[i] })), 34); };
-    S.animate(() => { place(); return false; }, { idle: true });
+
+    const TG = tags3d(F.stage);
+    // Keep three labels above the model and three below. The horizontal
+    // spread follows the part through the center without flipping edges.
+    const labels = [
+      // Text, model anchor, side, horizontal spread, horizontal offset
+      ["High wing · struts", [-1.6, 7.25, -12.5], -1, .32, 0],
+      ["180 hp engine", [5.2, 5.0, -1.0], 1, .48, -72],
+      ["76 in prop", [7.25, 7.4, 0], -1, 1.22, 0],
+      ["Electric flaps", [-3.75, 6.7, -5.8], 1, .55, 20],
+      ["56 gal in wings", [-0.4, 7.0, 7.5], -1, .22, 24],
+      ["Tricycle gear", S.P.noseWheel, 1, .36, 78],
+    ].map(([text, at, side, spread, dx]) => ({ t: TG.add(text), at, side, spread, dx }));
+    const center = [-3.4, 3.1, 0];
+    S.highlight([]);
+    S.setView({ tg: center, az: -38, el: 20, d: 51, fitAll: true }, 1);
+    S.setOverlay(() => {
+      const c = S.project(center), top = bandB + 6, bottom = F.stage.clientHeight - 6;
+      const span = c.y - top;
+      const above = [], below = [];
+      let high = c.y, low = c.y;
+      for (const {t, at, side, spread, dx} of labels) {
+        const q = S.project(at);
+        high = Math.min(high, q.y);
+        low = Math.max(low, q.y);
+        const x = q.x + (q.x - c.x) * spread + dx;
+        const y = c.y + side * span * .58;
+        (side < 0 ? above : below).push({t, q, center: {x, y}});
+      }
+      // Reserve enough room to stack all three on a narrow or end-on view.
+      const room = 3 * labels[0].t.el.offsetHeight + 12;
+      TG.place(above, top, Math.max(top + room, high - 12));
+      TG.place(below, Math.min(bottom - room, low + 12), bottom);
+    });
     F.caption("Four seats · high wing", "Cessna 172S"); F.explain("The 172S's key facts on one view; the table below has the details. Turn it with the View slider.");
   }
   return { destroy() { S.destroy(); F.destroy(); } };

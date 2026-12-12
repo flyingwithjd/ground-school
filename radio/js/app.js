@@ -1,10 +1,10 @@
-import {buildChoices,assemble} from "./build-call.js?v=d7f60b7aa6";
-import {situations,drawSituation} from "../data/situations.js?v=d7f60b7aa6";
-import {spokenExample,spokenPilotCall} from "./phraseology.js?v=d7f60b7aa6";
-import {runwayPlan,runwayNumber} from "../data/runways.js?v=d7f60b7aa6";
-import {localClips} from "./voice.js?v=d7f60b7aa6";
-import {welcome,library,bindTraining} from "./training.js?v=d7f60b7aa6";
-import {createMapScene} from "./map-scene.js?v=d7f60b7aa6";
+import {buildChoices,assemble} from "./build-call.js?v=59fa17a879";
+import {situations,drawSituation} from "../data/situations.js?v=59fa17a879";
+import {spokenExample,spokenPilotCall} from "./phraseology.js?v=59fa17a879";
+import {runwayPlan,runwayNumber} from "../data/runways.js?v=59fa17a879";
+import {localClips} from "./voice.js?v=59fa17a879";
+import {welcome,library,bindTraining} from "./training.js?v=59fa17a879";
+import {createMapScene} from "./map-scene.js?v=59fa17a879";
 // Squawk School Radio Trainer — v3 Full-Screen Glass Cockpit Controller.
 // Hub: Callsign setup, natural multi-voice selector, Random Flight Generator, smooth in-place filtering,
 //      and research-backed Real-World Slang Decoder.
@@ -12,17 +12,17 @@ import {createMapScene} from "./map-scene.js?v=d7f60b7aa6";
 //      moving map (with magenta Direct-To line + Class D ring), floating ATC subtitle, and an ALWAYS-VISIBLE
 //      bottom thumb dock (Hold-to-Talk PTT, compact Tap-to-Build drawer, Type bar, Retry Call & Continue).
 
-import { whenUnlocked } from "../../js/gate.js?v=d7f60b7aa6";
-import { esc } from "../../js/core/util.js?v=d7f60b7aa6";
-import { createAirport, FEET_PER_UNIT, randomWeather } from "../data/airports.js?v=d7f60b7aa6";
-import { journey,secondLeg,MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=d7f60b7aa6";
-import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail, speakRunway } from "./callsign.js?v=d7f60b7aa6";
-import { createRadioAudio } from "./audio.js?v=d7f60b7aa6";
-import {speechHints} from "./radio-lexicon.js?v=d7f60b7aa6";
-import { interpretTransmission,evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=d7f60b7aa6";
-import { createAirportScene } from "./scene3d.js?v=d7f60b7aa6";
-import { createAirportDiagram } from "./diagram.js?v=d7f60b7aa6";
-import { termify, initTermPopovers } from "./terms.js?v=d7f60b7aa6";
+import { whenUnlocked } from "../../js/gate.js?v=59fa17a879";
+import { esc } from "../../js/core/util.js?v=59fa17a879";
+import { createAirport, FEET_PER_UNIT, randomWeather } from "../data/airports.js?v=59fa17a879";
+import { journey,secondLeg,MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=59fa17a879";
+import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail, speakRunway } from "./callsign.js?v=59fa17a879";
+import { createRadioAudio } from "./audio.js?v=59fa17a879";
+import {speechHints} from "./radio-lexicon.js?v=59fa17a879";
+import { interpretTransmission,evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=59fa17a879";
+import { createAirportScene } from "./scene3d.js?v=59fa17a879";
+import { createAirportDiagram } from "./diagram.js?v=59fa17a879";
+import { termify, initTermPopovers } from "./terms.js?v=59fa17a879";
 
 const STORE_KEY = "sqs.radio.v1";
 
@@ -307,7 +307,7 @@ function renderHub() {
     }
   }
   const preview=main.querySelector(".rd-airframe");
-  import("../../js/views/hero172.js?v=d7f60b7aa6").then(m=>{if(preview.isConnected)m.mountHero172(preview,true)});
+  import("../../js/views/hero172.js?v=59fa17a879").then(m=>{if(preview.isConnected)m.mountHero172(preview,true)});
   main.querySelector("#random-situation").onclick=startRandomSituation;
   main.querySelectorAll("[data-situation]").forEach(b=>b.onclick=()=>{
     audio.unlock();

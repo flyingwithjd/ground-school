@@ -1,9 +1,9 @@
 // Traffic pattern in ink 3D (AC 90-66C, AIM 4-3-3): the C172 model flies a rectangle with round turns around runway 9 on a loop,
 // climbing on upwind, level at pattern altitude on downwind, descending from abeam the approach end to a touch-and-go. The
 // leg it is on (or the leg you pick) is drawn in the accent, the rest of the track in dim ink; corner drop lines show height.
-import { frame, chips, row } from "./base.js?v=d7f60b7aa6";
-import { planeStage } from "./planestage.js?v=d7f60b7aa6";
-import { reduced } from "../core/util.js?v=d7f60b7aa6";
+import { frame, chips, row } from "./base.js?v=59fa17a879";
+import { planeStage } from "./planestage.js?v=59fa17a879";
+import { reduced } from "../core/util.js?v=59fa17a879";
 import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
@@ -106,9 +106,19 @@ export function mount(host, opts = {}) {
     if (mode !== "circuit") for (const k of ["dep", "xw", "dw", "base", "final"]) if (!has(k)) delete tagPos[k];
     if (mode === "out") tagPos.dep = [XX + 50, PA, z * 26];
     if (mode === "e45" || mode === "mid") tagPos.dw = [RWL * 0.2, PA, z * (OFF + 26)]; }   // keep the label off the entry line, which joins at midfield
-  function drawTags() { tagEls.forEach((e) => { const p3 = tagPos[e.dataset.k]; if (!p3) { e.style.display = "none"; return; } const q = S.project(p3, false); e.style.display = ""; e.style.left = Math.round(q.x) + "px"; e.style.top = Math.round(q.y) + "px";
-      // "in" tags sit just inside the rectangle beside their leg: the label grows toward the pattern's middle, never across the line
-      if (p3[3] === "in") { const c = S.project([(BX + XX) / 2, PA, side * OFF * 0.5], false); e.style.transform = q.x > c.x ? "translate(-100%,-50%)" : "translate(0,-50%)"; } }); }
+  function drawTags() {
+    const center = S.project([(BX + XX) / 2, PA, side * OFF * .5], false);
+    for (const e of tagEls) {
+      const p = tagPos[e.dataset.k];
+      e.style.display = p ? "" : "none";
+      if (!p) continue;
+      const q = S.project(p, false);
+      // Grow toward the inside of the pattern. Blend across the center
+      // during a camera change instead of flipping by the entire tag width.
+      const shift = p[3] === "in" ? 50 + 50 * Math.tanh((q.x - center.x) / 36) : 50;
+      e.style.transform = `translate3d(${q.x.toFixed(2)}px,${q.y.toFixed(2)}px,0) translate(-${shift}%,-50%)`;
+    }
+  }
   // camera: look straight across the runway from the side away from the pattern, then fit the whole scene in the stage
   const BOX = { circuit: [BX - 12, XX + 12, -66, OFF + 26], e45: [BX - 12, RWL / 2 + 130, -66, OFF + 130], mid: [BX - 12, XX + 12, -136, OFF + 26], out: [-10, XX + 120, -66, 130], si: [-205, RWL + 10, -66, 40] };
   const cam = new T.PerspectiveCamera(34, 1, 0.1, 4000), EL = 60;

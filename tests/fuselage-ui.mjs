@@ -1,12 +1,12 @@
 // Usage: node tests/fuselage-ui.mjs [SHOTDIR] — GL1 "Truss, shell, or both": the 3D fuselage renders, the three type chips switch
 // the structure, the chip row never moves between types, labels stay inside the stage and never overlap each other,
-// a drag turns the airplane, and there are no console errors. Sizes 1440x900 and 390x844.
-import { createRequire } from "module"; const require = createRequire("/workspace/pgs-build/");
+// the View slider turns the airplane, and there are no console errors. Sizes 1440x900, 390x844 and 320x844.
+import { createRequire } from "module"; const require = createRequire(import.meta.url);
 const { chromium } = require("playwright-core");
 const BASE = process.env.BASE || "http://localhost:8765/index.html", shotDir = process.argv[2];
-const b = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+const b = await chromium.launch({ executablePath: process.env.CHROME_PATH || (process.platform === "darwin" ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" : "/usr/bin/google-chrome"), args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log("   FAIL", m); } };
-for (const [w, hh] of [[1440, 900], [390, 844]]) {
+for (const [w, hh] of [[1440, 900], [390, 844], [320, 844]]) {
   const ctx = await b.newContext({ viewport: { width: w, height: hh }, deviceScaleFactor: w < 700 ? 2 : 1, isMobile: w < 700, hasTouch: w < 700 }); const pg = await ctx.newPage();
   await pg.addInitScript(() => { try { localStorage.setItem("sqs.access", "1"); } catch (e) {} });
   const errs = []; pg.on("pageerror", (e) => errs.push(e.message)); pg.on("console", (m) => m.type() === "error" && errs.push(m.text()));
@@ -65,12 +65,13 @@ for (const [w, hh] of [[1440, 900], [390, 844]]) {
   // dent toggle (monocoque only) keeps the type row in place
   await viz.locator(".chip", { hasText: /^Monocoque$/ }).click(); await pg.waitForTimeout(800); await viz.locator(".fus-dent", { hasText: /Show a dent/ }).click(); await pg.waitForTimeout(900);
   { const s2 = await state(); ok(s2.row.every((v, i) => Math.abs(v - row0[i]) <= 1) && !s2.ov.length && !s2.out.length && /DENT/.test(JSON.stringify(await pg.evaluate(() => [...document.querySelectorAll(".fus-lab")].map((e) => e.textContent)))), `${w} dent: row fixed, DENT label, no overlap`); }
-  await top(); await pg.waitForTimeout(400);
-  // drag turns the airplane (labels follow, still no overlap)
-  const st = await viz.locator(".stage").boundingBox(); const before = await pg.evaluate(() => [...document.querySelectorAll(".fus-lead line")].map((l) => l.getAttribute("x2")).join());
-  await pg.mouse.move(st.x + st.width * 0.5, st.y + st.height * 0.5); await pg.mouse.down(); for (let i = 1; i <= 12; i++) { await pg.mouse.move(st.x + st.width * 0.5 - i * 10, st.y + st.height * 0.5); await pg.waitForTimeout(16); } await pg.mouse.up(); await pg.waitForTimeout(1200);
+  // Only the View slider rotates the model. A drag on the stage scrolls the page.
+  await top(); await pg.waitForTimeout(300);
+  const before = await pg.evaluate(() => [...document.querySelectorAll(".fus-lead line")].map((l) => l.getAttribute("x2")).join());
+  await viz.locator(".viewctl input").fill("90");
+  await pg.waitForTimeout(300);
   const after = await pg.evaluate(() => [...document.querySelectorAll(".fus-lead line")].map((l) => l.getAttribute("x2")).join()); const s3 = await state();
-  ok(before !== after && !s3.ov.length && !s3.out.length, `${w} drag: view turned (${before !== after}), overlaps ${JSON.stringify(s3.ov)}`);
+  ok(before !== after && !s3.ov.length && !s3.out.length, `${w} slider: view turned (${before !== after}), overlaps ${JSON.stringify(s3.ov)}`);
   ok(!errs.length, `${w}: console errors ${errs.join("; ")}`);
   console.log(`${w}x${hh}`, res.map(([c, s]) => `${c}:${s.labs} labels`).join(" "), errs.length ? "errors" : "no errors");
   await ctx.close(); }

@@ -5,11 +5,11 @@
 // with leader lines to the part they name.
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { buildPlane } from "./c172-model.js?v=d7f60b7aa6";
-import { buildClassic } from "./classic-models.js?v=d7f60b7aa6";
-import { frame, chips } from "./base.js?v=d7f60b7aa6";
-import { viewControl, sideName } from "./viewctl.js?v=d7f60b7aa6";
-import { h, s, reduced, clamp } from "../core/util.js?v=d7f60b7aa6";
+import { buildPlane } from "./c172-model.js?v=59fa17a879";
+import { buildClassic } from "./classic-models.js?v=59fa17a879";
+import { frame, chips } from "./base.js?v=59fa17a879";
+import { viewControl, sideName } from "./viewctl.js?v=59fa17a879";
+import { h, s, reduced, clamp } from "../core/util.js?v=59fa17a879";
 
 const ACC = 0xffad42, INK = 0xf2f1ec, BG = 0x0a0a0b, D = Math.PI / 180;
 const TYPES = {
@@ -211,14 +211,14 @@ export function mount(host) {
   }
 
   // ---------- labels: a row along the top and a row along the bottom of the stage, each label sitting over (or under) its part ----------
-  // Along the row each label follows its part as you turn the airplane and neighbours push apart, so labels never overlap each other.
+  // Each pair has stable left/right slots. The button stays reachable when the anchors cross.
   // Leader lines are drawn in SVG under the labels. Labels that name a part are buttons: tap to isolate that part.
   const ov = s("svg", { class: "fus-lead", "aria-hidden": "true" }); stage.append(ov);
   let cur = [], SW = 1, SH = 1;   // stage size, cached at resize (no layout reads per frame)
   const tmp = new THREE.Vector3();
   let ox = 0, oy = 0;   // canvas origin in stage pixels (non-zero when the drag box is inset on a landscape phone)
   const proj = (p, out) => { tmp.copy(p).project(camera); out[0] = ox + (tmp.x * 0.5 + 0.5) * SW; out[1] = oy + (-tmp.y * 0.5 + 0.5) * SH; return out; };   // writes into out (no per-frame allocation)
-  let rowT = [], rowB = []; const LL = [], RR = [];
+  let rowT = [], rowB = [];
   function setLabels(list) {
     ov.textContent = ""; cur.forEach((c) => c.e.remove());
     cur = list.map((L) => { const an = L[3] && anchors[L[3]] ? anchors[L[3]] : null, key = L[3] && parts[L[3]] ? L[3] : null;
@@ -230,25 +230,27 @@ export function mount(host) {
     markLabels(); place();
   }
   function markLabels() { cur.forEach((c) => { if (!c.key) return; const on = sel === c.key; c.e.classList.toggle("on", on); c.e.setAttribute("aria-pressed", on ? "true" : "false"); c.e.classList.toggle("off", !!sel && !on); }); }
-  // keep a row inside [lo, hi]: push apart left -> right, then pull back inside right -> left
-  function pack(row, lo, hi, gap) { let edge = lo; row.forEach((c) => { c.x = Math.max(c.x, edge); edge = c.x + c.w + gap; });
-    edge = hi; for (let i = row.length - 1; i >= 0; i--) { const c = row[i]; c.x = Math.min(c.x, edge - c.w); edge = c.x - gap; } row.forEach((c) => { c.x = Math.max(lo, c.x); }); }
-  function place() { if (!cur.length) return; const pad = SW < 500 ? 8 : 16, gap = 10;
-    for (let ti = 0; ti < 2; ti++) { const top = ti === 0, row = top ? rowT : rowB;
-      for (const c of row) { if (c.ax) proj(c.an, c.ax); c.x = c.ax ? c.ax[0] - c.w / 2 : SW - pad - c.w; }
-      row.sort(byX);
-      if (!top && dentOn()) { // the dent button owns the bottom-centre slot: labels split to its left and right, never over it
-        const b0 = (SW - dentW) / 2 - gap, b1 = (SW + dentW) / 2 + gap, mid = SW / 2; LL.length = 0; RR.length = 0; for (const c of row) (c.x + c.w / 2 < mid ? LL : RR).push(c);
-        const fits = (g, lo, hi) => { let a = -gap; for (const c of g) a += c.w + gap; return a <= hi - lo; };
-        while (LL.length && !fits(LL, pad, b0)) RR.unshift(LL.pop()); while (RR.length && !fits(RR, b1, SW - pad)) LL.push(RR.shift());
-        pack(LL, pad, b0, gap); pack(RR, b1, SW - pad, gap); }
-      else pack(row, pad, SW - pad, gap);
-      row.forEach((c) => { const y = top ? pad : SH - pad - c.hgt; c.e.style.transform = `translate(${c.x.toFixed(1)}px,${y.toFixed(1)}px)`;
+  function place() {
+    if (!cur.length) return;
+    const pad = SW < 500 ? 8 : 16;
+    for (const row of [rowT, rowB]) {
+      const top = row === rowT, dent = !top && dentOn();
+      // Follow each anchor in its half, reserving the middle for Show dent.
+      // Never swap two interactive labels as their projections pass.
+      const space = (SW - (dent ? dentW : 0)) / 2;
+      row.forEach((c, i) => {
+        if (c.ax) proj(c.an, c.ax);
+        const slack = Math.max(0, space - c.w);
+        const outer = Math.min(pad, slack / 2), inner = Math.min(dent ? 10 : 5, slack / 2);
+        const target = c.ax ? c.ax[0] - c.w / 2 : SW - pad - c.w;
+        c.x = i ? clamp(target, SW - space + inner, SW - outer - c.w)
+                : clamp(target, outer, space - inner - c.w);
+        const y = top ? pad : SH - pad - c.hgt;
+        c.e.style.transform = `translate3d(${c.x.toFixed(2)}px,${y.toFixed(2)}px,0)`;
         if (c.ax) { const sx = clamp(c.ax[0], c.x + 6, c.x + c.w - 6), sy = top ? y + c.hgt + 2 : y - 2;
           c.line.setAttribute("x1", sx.toFixed(1)); c.line.setAttribute("y1", sy.toFixed(1)); c.line.setAttribute("x2", c.ax[0].toFixed(1)); c.line.setAttribute("y2", c.ax[1].toFixed(1));
           c.dot.setAttribute("cx", c.ax[0].toFixed(1)); c.dot.setAttribute("cy", c.ax[1].toFixed(1)); } }); }
   }
-  const byX = (a, b) => a.x - b.x;
   // test hook: on-screen bounds of the current airplane's extreme points [left, top, right, bottom] (never called per frame)
   // test hook: lowest point of the model's convex hull (stage px) over the x-range [x0,x1], so a control can be checked against the airplane's outline, not its bounding box
   stage.__under = (x0, x1) => { const P = (MB[type] || BOX).map((p) => { const o = [0, 0]; proj(p, o); return o; }).sort((a, b) => a[0] - b[0] || a[1] - b[1]); const H = [];

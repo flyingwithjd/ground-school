@@ -3,9 +3,10 @@
 // front's warm air slides up a shallow slope, so layered clouds run far ahead. Flows run continuously while on screen: air moving
 // along the surface, rain, and the ground sliding west under the front (the front advancing east). Stand ahead of it, under it or
 // behind it and both fronts are compared for that spot. Vertical scale is greatly exaggerated; distances are not to scale.
-import { frame, chips } from "./base.js?v=x";
-import { planeStage } from "./planestage.js?v=x";
-import { reduced } from "../core/util.js?v=x";
+import { frame, chips } from "./base.js?v=59fa17a879";
+import { placeProjected } from "./label-layout.js?v=59fa17a879";
+import { planeStage } from "./planestage.js?v=59fa17a879";
+import { reduced } from "../core/util.js?v=59fa17a879";
 import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
@@ -64,12 +65,10 @@ export function mount(host, opts = {}) {
   const sty = document.createElement("style"); sty.textContent = ".fr3-tag.big{font-size:12.5px!important;letter-spacing:.16em!important;border-color:transparent!important;background:none!important}.fr3-tag.acc{color:#bfdbfe!important;border-color:#3b82f6!important}.fr3-tag.you{color:#0a0a0b!important;background:#f2f1ec!important}"; F.stage.append(sty);
   let tags = [];
   const tag = (text, at, cls = "") => { const e = document.createElement("div"); e.className = "fr3-tag " + cls; e.style.cssText = TAG; e.textContent = text; e.setAttribute("aria-hidden", "true"); F.stage.append(e); tags.push({ e, at }); return e; };
-  // place each tag at its projected point, then nudge it up or down (in priority order) until it clears the ones already placed
-  function placeTags() { const W = F.stage.clientWidth, H = F.stage.clientHeight, top = W < 560 ? 50 : 34, done = [];
-    tags.forEach((t) => { const q = S.project([t.at[0], t.at[1] * ys, t.at[2]], false); if (!t.w) { t.w = t.e.offsetWidth; t.h = t.e.offsetHeight; } const w = t.w, h = t.h;
-      const x = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, q.x)); let y = q.y;
-      for (const k of [0, -1, 1, -2, 2, -3, 3]) { const yy = Math.max(top + h / 2, Math.min(H - h / 2 - 4, q.y + k * (h + 3))); if (!done.some((r) => Math.abs(r.x - x) < (r.w + w) / 2 + 4 && Math.abs(r.y - yy) < (r.h + h) / 2 + 2)) { y = yy; break; } }
-      done.push({ x, y, w, h }); t.e.style.left = Math.round(x) + "px"; t.e.style.top = Math.round(y) + "px"; }); }
+  function placeTags() {
+    placeProjected(F.stage, tags, t => S.project([t.at[0], t.at[1] * ys, t.at[2]], false),
+      F.stage.clientWidth < 560 ? 50 : 34);
+  }
   // flows: dashed lines that drift along their direction while the flow runs
   let ys = 1.5, rain = null, rainArr = null, rainN = 0, rainSeed = [], you = null;
   let kind = opts.kind || "cold", pos = "before";

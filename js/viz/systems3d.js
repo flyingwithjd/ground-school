@@ -11,12 +11,12 @@
 //    tops of the pedals.
 // Coordinates are the model's (x forward, y up, z right; firewall x 3.62 = FS 0, mains x -1.22, track 4.1 ft each side).
 // Exact routing of wires and lines is schematic; locations of the parts follow the POH.
-import { chips } from "./base.js?v=d7f60b7aa6";
-import { tags3d } from "./tags3d.js?v=d7f60b7aa6";
-import { glowSprite, lightPulse, landingBeam } from "./lightglow.js?v=d7f60b7aa6";
-import { buildPitot } from "./pitot3d.js?v=d7f60b7aa6";
-import { rich } from "../core/rich.js?v=d7f60b7aa6";
-import { h } from "../core/util.js?v=d7f60b7aa6";
+import { chips } from "./base.js?v=59fa17a879";
+import { tags3d } from "./tags3d.js?v=59fa17a879";
+import { glowSprite, lightPulse, landingBeam } from "./lightglow.js?v=59fa17a879";
+import { buildPitot } from "./pitot3d.js?v=59fa17a879";
+import { rich } from "../core/rich.js?v=59fa17a879";
+import { h } from "../core/util.js?v=59fa17a879";
 const ACC = 0xffad42, XM = -1.22, WZ = -4.1;
 export function systems(S, F, { cowl, animatePose, setPoseNow }) {
   const THREE = S.THREE, G = S.cueGroup, groups = { elec: new THREE.Group(), brk: new THREE.Group(), brkLine: new THREE.Group(), pedals: new THREE.Group() };
@@ -139,15 +139,26 @@ export function systems(S, F, { cowl, animatePose, setPoseNow }) {
     // flight controls: anchors on each surface's trailing edge (left side, nearest the rear-quarter camera)
     T("Aileron", CTL.ail, -20, -34, "ctl"), T("Flap", CTL.flap, -14, -40, "ctl"), T("Elevator", CTL.elev, -20, 30, "ctl"), T("Rudder", CTL.rud, 22, -30, "ctl"), T("Trim tab", CTL.trim, 26, 26, "ctl")];
   LBL.forEach((l) => (l.t.on = false));
-  // label/glow loop: 30 fps at most, and only while the stage is on screen (an IntersectionObserver restarts it)
-  let live = null, raf = 0, onScreen = true, lastT = 0; const io = new IntersectionObserver((es) => { onScreen = es[0].isIntersecting; if (onScreen && live && !raf) raf = requestAnimationFrame(loop); }); io.observe(F.stage);
-  const loop = (ts) => { raf = 0; if (live && !onScreen) return; if (live && ts && ts - lastT < 32) { raf = requestAnimationFrame(loop); return; } lastT = ts || 0;
-    const on = live && live.includes("elec"), t = performance.now() / 1000;
+  // Use the aircraft's render clock for controls, lights and labels. A
+  // separate 30 Hz callback can land on the wrong side of a camera update.
+  let live = null;
+  S.setOverlay(now => {
+    const on = live && live.includes("elec"), t = now / 1000;
     glows.land.set(LDG, on ? 1 : 0); beam.set(LDG, on ? 1 : 0); glows.navL.set(TIPL, on ? 0.95 : 0); glows.navR.set(TIPR, on ? 0.95 : 0); glows.navT.set(TAIL, on ? 0.8 : 0);
     glows.beacon.set(BCN, on ? lightPulse(t, "beacon") : 0); const fl = on ? lightPulse(t, "strobe") : 0; glows.strobesL.set(STBL, fl); glows.strobesR.set(STBR, fl);
-    TG.place(LBL.filter((l) => l.t.on).map((l) => ({ t: l.t, q: S.project(l.at), qs: (l.ats || []).map((p) => S.project(p)) })), live && live.includes("brk") ? 62 : 34);
-    LBL.filter((l) => !l.t.on).forEach((l) => TG.place([{ t: l.t, q: null }])); if (live) raf = requestAnimationFrame(loop); };
-  const show = (keys) => { hideModelWheel(keys.includes("brk")); Object.entries(groups).forEach(([k, g]) => (g.visible = keys.includes(k))); LBL.forEach((l) => (l.t.on = keys.includes(l.grp))); live = keys.length ? keys : null; const cs = !!(live && live.includes("ctl")); S.setFlow(!!(live && (live.includes("elec") || cs)), cs ? ctlFlow : null); if (live && !raf) raf = requestAnimationFrame(loop); if (!live) loop(); S.kick(); };
+    TG.place(LBL.map(({ t, at, ats }) => ({
+      t, q: t.on ? S.project(at) : null, qs: t.on && ats ? ats.map(p => S.project(p)) : []
+    })), live?.includes("brk") ? 62 : 34);
+  });
+  const show = (keys) => {
+    hideModelWheel(keys.includes("brk"));
+    Object.entries(groups).forEach(([k, g]) => (g.visible = keys.includes(k)));
+    LBL.forEach(l => l.t.on = keys.includes(l.grp));
+    live = keys;
+    const cs = keys.includes("ctl");
+    S.setFlow(keys.includes("elec") || cs, cs ? ctlFlow : null);
+    S.kick();
+  };
   // Flight controls: each surface in turn deflects and returns, smoothly, over and over while on screen (setFlow keeps the
   // loop alive; off-screen it stops). Ailerons move opposite each other; elevator up and down; rudder left and right;
   // flaps down and back up. The caption names the surface that is moving and the axis it works.
@@ -157,7 +168,7 @@ export function systems(S, F, { cowl, animatePose, setPoseNow }) {
     const v = key === "flap" ? amt * (1 - Math.cos(u * 2 * Math.PI)) / 2 : amt * Math.sin(u * 2 * Math.PI);
     ctlPose = { ail: 0, elev: 0, rud: 0, flap: 0, trim: 0, [key]: v }; setPoseNow(ctlPose);
     if (i !== ctlI) { ctlI = i; F.caption("Flight controls", cap); S.highlight([{ ail: "ailerons", elev: "elevator", rud: "rudder", flap: "flaps" }[key]].concat(key === "elev" ? ["trimtab"] : [])); LBL.forEach((l) => l.grp === "ctl" && l.t.el.classList.toggle("on", l.t.el.textContent.startsWith({ ail: "Aileron", elev: "Elevator", rud: "Rudder", flap: "Flap" }[key]))); } };
-  const VIEW = { ctl: { tg: [-5.6, 5.4, -2.6], az: -150, el: 22, d: 47 }, elec: { tg: [-3.5, 4.8, 0], az: -38, el: 24, d: 52 }, brk: { tg: [XM - 0.08, 0.72, WZ + 0.25], az: 145, el: -8, d: 2.75 }, pedals: { tg: [2.6, 3.55, -0.62], az: -58, el: 22, d: 6.5 } };
+  const VIEW = { ctl: { tg: [-5.6, 5.4, -2.6], az: -150, el: 22, d: 47, fitAll: true }, elec: { tg: [-3.5, 4.8, 0], az: -38, el: 24, d: 52, fitAll: true }, brk: { tg: [XM - 0.08, 0.72, WZ + 0.25], az: 145, el: -8, d: 2.75 }, pedals: { tg: [2.6, 3.55, -0.62], az: -58, el: 22, d: 6.5 } };
   const SYS = {
     air: ["Airframe", "The basic structure", ["fuselage", "fairing", "wing", "fin", "hstab", "struts"], "iso", {}, "Fuselage, wings, struts and tail: built to carry the air loads plus the weight of fuel, crew and payload.", "PHAK 3"],
     elec: ["Electrical system", "28-volt DC", [], VIEW.elec, {}, "The engine-driven alternator and the battery feed the buses through the MASTER switch (ALT and BAT halves); circuit breakers protect each circuit out to the starter, avionics and lights. [[Position lights|Nav lights]] are red on the left wingtip, green on the right and white on the tail. The [[Beacon|beacon]] on top of the fin flashes red; white [[Strobe lights|strobes]] flash at each wingtip. The landing and taxi lights sit in the left wing leading edge. A heated pitot tube hangs under the left wing, just outboard of the strut. Seen x-ray through the cowling and skin; wire routes are schematic.", "C172S POH 7 · PHAK 7 · 14 CFR 91.209"],
@@ -172,5 +183,5 @@ export function systems(S, F, { cowl, animatePose, setPoseNow }) {
     if (k === "brk") subChips.set("wheel"); F.caption(name, big); F.explain(`${rich(text)} <span class="src">${src}</span>`); };
   chips(F.ctrl, Object.keys(SYS).map((k) => [k, SYS[k][0]]), null, pick, { label: "System", toggle: true }); F.ctrl.append(sub); sub.hidden = true;
   pick(null);
-  return () => { live = null; cancelAnimationFrame(raf); io.disconnect(); };
+  return () => S.setOverlay(null);
 }

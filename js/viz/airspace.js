@@ -2,8 +2,9 @@
 // Class E surface area and a 700 ft AGL transition area, under the Class E blanket and Class A above. Horizontal distances are to
 // scale with each other (standard or typical values, marked as such); heights are exaggerated about 17x. Airports sit at sea level
 // so MSL and AGL match. Tap a shell or a chip to light a class up and see its altitudes. Static scene: draws only on change.
-import { frame, chips } from "./base.js?v=x";
-import { planeStage } from "./planestage.js?v=x";
+import { frame, chips } from "./base.js?v=59fa17a879";
+import { placeProjected } from "./label-layout.js?v=59fa17a879";
+import { planeStage } from "./planestage.js?v=59fa17a879";
 import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
@@ -72,10 +73,15 @@ export function mount(host) {
   const tag = (text, at, cls = "") => { const e = document.createElement("div"); e.className = "as3-tag " + cls; e.style.cssText = TAG; e.textContent = text; e.setAttribute("aria-hidden", "true"); F.stage.append(e); const t = { e, at }; tags.push(t); return t; };
   const letters = Object.entries(LETTER).map(([k, at]) => tag(k, at, "let"));
   let sTags = [];
-  function placeTags() { const W = F.stage.clientWidth, H = F.stage.clientHeight, top = W < 560 ? 44 : 32, done = [];
-    for (const t of [...sTags, ...letters]) { const q = S.project(t.at, false); const off = q.z > 1 || q.x < 0 || q.x > W || q.y < top || q.y > H; t.e.style.visibility = off && letters.includes(t) ? "hidden" : ""; if (off && letters.includes(t)) continue; if (!t.w) { t.w = t.e.offsetWidth; t.h = t.e.offsetHeight; } const w = t.w, h = t.h; const x = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, q.x)); let y = q.y;
-      for (const k of [0, -1, 1, -2, 2, -3, 3]) { const yy = Math.max(top + h / 2, Math.min(H - h / 2 - 4, q.y + k * (h + 3))); if (!done.some((r) => Math.abs(r.x - x) < (r.w + w) / 2 + 3 && Math.abs(r.y - yy) < (r.h + h) / 2 + 2)) { y = yy; break; } }
-      done.push({ x, y, w, h }); t.e.style.left = Math.round(x) + "px"; t.e.style.top = Math.round(y) + "px"; } }
+  function placeTags() {
+    const top = F.stage.clientWidth < 560 ? 44 : 32;
+    placeProjected(F.stage, [...sTags, ...letters], (t, w, h) => {
+      const q = S.project(t.at, false);
+      const off = letters.includes(t) && (q.z > 1 || q.x < 0 || q.x > w || q.y < top || q.y > h);
+      t.e.style.visibility = off ? "hidden" : "";
+      return off ? null : q;
+    }, top);
+  }
   function apply() {
     for (const k of "ABCDEG") { const on = k === sel; K[k].line.color.setHex(on ? ACC : INK); K[k].line.opacity = on ? 1 : k === "E" || k === "A" ? 0.18 : 0.55; K[k].line.linewidth = on ? 2.2 : 1.2;
       K[k].fill.color.setHex(on ? ACC : INK); K[k].fill.opacity = on ? (k === "E" || k === "A" || k === "G" ? 0.1 : 0.22) : k === "E" ? 0 : k === "A" ? 0.025 : 0.05; }
