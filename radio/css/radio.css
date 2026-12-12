@@ -1369,7 +1369,6 @@ body.in-sim .rd-top {
 .fs-console :is(.rd-mini-btn,.rd-opt){min-height:36px}
 .fs-console.has-feedback #fs-atc:not(.alert) .fs-atc-txt,.fs-console.has-feedback .fs-cue-txt,.fs-console.has-feedback .fs-cue:not(:has(button)),.fs-console.moving .fs-cue,
 .fs-console[data-phase=listen]:has(#fs-spk-pill.traffic:not([hidden])) .fs-cue{display:none}
-.fs-console.has-feedback .fs-cue:has(.fs-hint) .fs-cue-txt{display:block}
 .fs-console[data-phase=listen] #fs-atc .fs-atc-acts #fs-sayagain{display:none}
 .fs-console[data-phase=listen] #fs-dock .fs-controls{position:static}
 .fs-console .fs-sidebtn,.fs-console .fs-ptt{min-height:54px;border-radius:12px}
@@ -1430,7 +1429,6 @@ body.in-sim .rd-top {
 .fs-console .fs-fb .fs-interpret summary{color:#a9b7cb}
 .fs-console #fs-spk-pill.traffic .fs-spk-cue{line-height:1.35}
 .fs-console #fs-spk-pill.traffic .fs-spk-who:after{content:" ↗"}
-.fs-app .fs-console.has-feedback .fs-cue:has(.fs-hint) .fs-cue-txt{display:block}
 
 /* A separate share target keeps keyboard activation independent of starting. */
 .rd-flight-row{position:relative}
@@ -1470,6 +1468,12 @@ body.in-sim .rd-top {
 .fs-action-bar .fs-controls{gap:8px}
 .fs-action-bar.rd-left .fs-controls{flex-direction:row-reverse}
 .fs-console .fs-fb{max-height:none;overflow:visible;gap:10px;padding:14px;backdrop-filter:none}
+.fs-console .fs-retry-hint{display:inline-flex;align-items:center;gap:7px;min-height:40px;color:#b9d6ff;background:#142a49;border-color:#4778b9;font-size:12px}
+.fs-console .fs-retry-hint:is(:hover,[aria-expanded=true]){color:#fff;background:#204278;border-color:#73a7fc}
+.fs-console .fs-hint{padding:10px 13px;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.fs-console .fs-hint p{margin:0}
+.fs-console .fs-hint summary{cursor:pointer;color:#afceff;line-height:40px}
+.fs-console .fs-hint button{margin-top:10px;color:#c8ddfa}
 .fs-console .fs-fb .fs-heard{margin:0;display:grid;grid-template-columns:1fr auto;gap:6px;line-height:1.5;color:#e3eaf3}
 .fs-heard p{margin:0;grid-column:1/-1}
 .fs-heard .mono{color:#abbaca}

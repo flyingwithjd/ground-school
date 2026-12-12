@@ -1,10 +1,10 @@
-import {buildChoices,assemble} from "./build-call.js?v=a9d23feb0b";
-import {situations,drawSituation} from "../data/situations.js?v=a9d23feb0b";
-import {spokenExample,spokenPilotCall} from "./phraseology.js?v=a9d23feb0b";
-import {runwayPlan,runwayNumber} from "../data/runways.js?v=a9d23feb0b";
-import {localClips} from "./voice.js?v=a9d23feb0b";
-import {welcome,library,bindTraining} from "./training.js?v=a9d23feb0b";
-import {createMapScene} from "./map-scene.js?v=a9d23feb0b";
+import {buildChoices,assemble} from "./build-call.js?v=e464574498";
+import {situations,drawSituation} from "../data/situations.js?v=e464574498";
+import {spokenExample,spokenPilotCall} from "./phraseology.js?v=e464574498";
+import {runwayPlan,runwayNumber} from "../data/runways.js?v=e464574498";
+import {localClips} from "./voice.js?v=e464574498";
+import {welcome,library,bindTraining} from "./training.js?v=e464574498";
+import {createMapScene} from "./map-scene.js?v=e464574498";
 // Squawk School Radio Trainer — v3 Full-Screen Glass Cockpit Controller.
 // Hub: Callsign setup, natural multi-voice selector, Random Flight Generator, smooth in-place filtering,
 //      and research-backed Real-World Slang Decoder.
@@ -12,17 +12,17 @@ import {createMapScene} from "./map-scene.js?v=a9d23feb0b";
 //      moving map (with magenta Direct-To line + Class D ring), floating ATC subtitle, and an ALWAYS-VISIBLE
 //      bottom thumb dock (Hold-to-Talk PTT, compact Tap-to-Build drawer, Type bar, Retry Call & Continue).
 
-import { whenUnlocked } from "../../js/gate.js?v=a9d23feb0b";
-import { esc } from "../../js/core/util.js?v=a9d23feb0b";
-import { createAirport, FEET_PER_UNIT, randomWeather } from "../data/airports.js?v=a9d23feb0b";
-import { journey,secondLeg,MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=a9d23feb0b";
-import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail, speakRunway } from "./callsign.js?v=a9d23feb0b";
-import { createRadioAudio } from "./audio.js?v=a9d23feb0b";
-import {speechHints} from "./radio-lexicon.js?v=a9d23feb0b";
-import { interpretTransmission,evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=a9d23feb0b";
-import { createAirportScene } from "./scene3d.js?v=a9d23feb0b";
-import { createAirportDiagram } from "./diagram.js?v=a9d23feb0b";
-import { termify, initTermPopovers } from "./terms.js?v=a9d23feb0b";
+import { whenUnlocked } from "../../js/gate.js?v=e464574498";
+import { esc } from "../../js/core/util.js?v=e464574498";
+import { createAirport, FEET_PER_UNIT, randomWeather } from "../data/airports.js?v=e464574498";
+import { journey,secondLeg,MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=e464574498";
+import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail, speakRunway } from "./callsign.js?v=e464574498";
+import { createRadioAudio } from "./audio.js?v=e464574498";
+import {speechHints} from "./radio-lexicon.js?v=e464574498";
+import { interpretTransmission,evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=e464574498";
+import { createAirportScene } from "./scene3d.js?v=e464574498";
+import { createAirportDiagram } from "./diagram.js?v=e464574498";
+import { termify, initTermPopovers } from "./terms.js?v=e464574498";
 
 const STORE_KEY = "sqs.radio.v1";
 
@@ -357,7 +357,7 @@ function renderHub() {
   }
 
   function refreshRealismDesc() {
-    realismDesc.textContent = store.mode==="checkride"?"No examples or phrase builder. Review your calls after the flight." :
+    realismDesc.textContent = store.mode==="checkride"?"Hints unlock after a missed call. Full examples and Build are off." :
       store.realism === "real"
         ? `Faster ATC with real-world shorthand ("tower eighteen-one", "ground point seven"). The transcript stays hidden until you tap Show, and there's no blue route guide.`
         : `Calm ATC, full frequencies, the transcript on screen, and a blue route guide on the 3D view and map.`;
@@ -553,6 +553,7 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
     abbrevAllowed: false,
     showTranscript: store.realism !== "real",
     showHint: false,
+    retryHint: "",
     lastAtc: null,
     lastChannel:null,
     atcAlert: false,
@@ -1031,6 +1032,7 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
     state.buildIndex=0;
     state.voiceDraft = "";
     state.showHint = false;
+    state.retryHint = "";
     state.feedback = null;
     state.freqWarning = null;
     state.waitingForContinue = false;
@@ -1164,7 +1166,7 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
         state.buildIndex=checks.findIndex(x=>!x.ok);
         const first=built[state.buildIndex];
         Object.assign(res,{passed:false,perfect:false,needsReadback:true,checklist:checks,
-          score:Math.round(100*(1-missed.length/checks.length)),missingCritical:missed.map(x=>x.label),
+          retryHint:res.retryHint || first.tip,score:Math.round(100*(1-missed.length/checks.length)),missingCritical:missed.map(x=>x.label),
           summary:"Check "+missed.map(x=>x.label.toLowerCase()).join(", ")+".",
           polishTips:[first.tip||"Compare your selection with the situation or the last radio call. Change the highlighted part and try again."]});
       }
@@ -1219,6 +1221,11 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
     state.attempts.push({ voice,clip:editing?previous.clip:voice?state.clip:null,arrival:!!meta.arrival,step:step.id, text:rawText, example:currentStep().hint, original:editing ? previous.original : rawText,
       score:res.score, passed:res.passed, checks:res.checklist, notes:res.polishTips, critical:res.needsReadback });
 
+    // Keep the cue available while editing the transcript or changing input modes.
+    state.showHint = false;
+    state.retryHint = res.passed ? "" : res.retryHint || (step.kind==="readback"
+      ? `${step.prompt} Replay the instruction and listen for the items marked ✗.`
+      : `${step.prompt} Keep the parts marked ✓ and add the missing details in your next call.`);
     if (res.needsReadback) {
       audio.playAlert("warn");
       state.feedback = {
@@ -1562,15 +1569,25 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
       html += `<div class="fs-draft" id="fs-draft">"${esc(state.voiceDraft)}"</div>`;
     }
 
-    // 4. Compact 1-2 line Situational Cue
+    // After a miss, offer one hint first. Full examples stay optional outside Checkride.
+    const retry = isComms && state.retryHint;
+    const example = isComms && step.hint && store.mode!=="checkride"
+      ? `<p>“${esc(spokenExample(step.hint))}”</p><button type="button" class="rd-mini-btn" id="hear-example">Hear example</button>` : "";
+    const help = retry
+      ? `<p>${esc(retry)}</p>${example ? `<details><summary>Example call</summary>${example}</details>` : ""}`
+      : example;
+    const helpLabel = retry ? "Hint" : "Example";
     html += `
       <div class="fs-cue">
         <div class="fs-cue-top">
           <span class="fs-cue-tag">${esc(kindTags[step.kind] || "ACTION")}${freqNeeded ? ` · ${esc(freqNeeded.short)}` : ""}</span>
-          ${step.hint && isComms && store.mode!=="checkride" ? `<button type="button" class="rd-mini-btn" id="fs-hint-btn">${state.showHint ? "Hide example" : "Example"}</button>` : ""}
+          ${help ? `<button type="button" class="rd-mini-btn${retry?" fs-retry-hint":""}" id="fs-hint-btn" aria-expanded="${state.showHint}" aria-controls="fs-call-help">
+            ${retry ? `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9ZM9 20h6m-5 3h4"/></svg>` : ""}
+            <span>${state.showHint ? "Hide "+helpLabel.toLowerCase() : helpLabel}</span>
+          </button>` : ""}
         </div>
         <p class="fs-cue-txt">${termify(step.prompt)}</p>
-        ${state.showHint && step.hint ? `<div class="fs-hint">“${esc(spokenExample(step.hint))}”<button class="rd-mini-btn" id="hear-example">Hear example</button></div>` : ""}
+        ${help ? `<div id="fs-call-help" class="fs-hint" ${state.showHint?"":"hidden"}>${help}</div>` : ""}
       </div>
     `;
 
@@ -1674,7 +1691,23 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
 
     const hintBtn = dockEl.querySelector("#fs-hint-btn");
     if (hintBtn) {
-      hintBtn.addEventListener("click", () => { if(exampleButton?.dataset.playing) audio.stop(); state.showHint = !state.showHint; renderDock(); });
+      const helpPanel = dockEl.querySelector("#fs-call-help");
+      const details = helpPanel.querySelector("details");
+      const stopExample = () => { if(exampleButton?.dataset.playing) audio.stop(); };
+      details?.addEventListener("toggle", () => { if(!details.open) stopExample(); });
+      hintBtn.addEventListener("click", () => {
+        // Toggle in place so opening help never replaces a draft or a Build selection.
+        state.showHint = helpPanel.hidden;
+        helpPanel.hidden = !state.showHint;
+        hintBtn.setAttribute("aria-expanded", String(state.showHint));
+        hintBtn.querySelector("span").textContent = state.showHint ? "Hide "+helpLabel.toLowerCase() : helpLabel;
+        if (state.showHint) {
+          helpPanel.scrollIntoView({block:"nearest"});
+        } else {
+          stopExample();
+          if(details) details.open = false;
+        }
+      });
     }
 
     function bindPlayback(exampleButton,text){

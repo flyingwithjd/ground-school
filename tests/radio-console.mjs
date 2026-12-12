@@ -54,6 +54,11 @@ try {
    await p.click('[data-val="Runway 3"]');
    await p.click("#fs-tx-b");
    assert.match(await p.innerText(".fs-fb"),/Check runway/);
+   const selections=await p.innerText(".fs-builder-prev");
+   await p.click(".fs-retry-hint");
+   assert.match(await p.innerText("#fs-call-help"),/runway two one/i);
+   await p.click(".fs-retry-hint");
+   assert.equal(await p.innerText(".fs-builder-prev"),selections);
    await p.click('[data-val="Runway 21"]');
    await p.waitForTimeout(250);
    await save("builder");

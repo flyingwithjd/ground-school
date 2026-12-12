@@ -1,7 +1,7 @@
-import {buildEncounter} from "./encounters.js?v=a9d23feb0b";
+import {buildEncounter} from "./encounters.js?v=e464574498";
 // Short radio exchanges, in teaching order. All distances, positions and runway
 // references use the same airport frame as the full flights (runwayPlan).
-import {AIRPORTS} from "./airports.js?v=a9d23feb0b";
+import {AIRPORTS} from "./airports.js?v=e464574498";
 const traffic=[
   ["Bonanza eight eight Bravo","Bonanza 88B","bonanza","traffic2"],
   ["Skyhawk five zero niner Kilo","Skyhawk 509K","c172","traffic3"],
@@ -12,6 +12,10 @@ const kw=(...items)=>items.map(item=>{
   const any=item.split("|");
   return {label:any[0],any,critical:true};
 });
+const rampPosition={
+  label:"Starting position (FBO ramp)",any:["ramp","fbo","f b o","parking"],critical:true,
+  hint:"Say where you’re parked after your callsign. In this exercise, you’re at the FBO ramp."
+};
 const rwy={runway:"28R",runwayCritical:true};
 const takeoff="cleared for takeoff|cleared takeoff";
 const go="going around|go around";
@@ -71,7 +75,7 @@ const ground=(id,title,node,fn)=>situation(id,title,"KSQR",node,"ground",fn);
 field("ramp","Around a blind hangar","ramp",({hear,say})=>{
   hear("dw_30","right downwind Runway 30","You’re at the FBO. Listen before taxiing.");
   say("The taxiway is clear. Announce where you’re starting and which runway you’ll taxi to.",
-    "FBO ramp, taxiing to Runway 30","ready for departure",{keywords:kw("ramp|fbo|parking","taxiing|taxi")});
+    "FBO ramp, taxiing to Runway 30","ready for departure",{keywords:[rampPosition,...kw("taxiing|taxi")]});
 });
 field("wait","Traffic on short final","hs_30",({hear,say})=>{
   hear("short_fin","short final Runway 30","You’re ready to depart. Listen before the hold line.");
@@ -122,9 +126,12 @@ field("clear","Tail past the line","clear_mid",({hear,say})=>{
 
 // AIM 4-3-18. Give the actual instruction after a request, including amendments.
 ground("taxi","Taxi from the FBO","ramp",({say,info})=>{
-  say(`At the FBO with information ${info}, ask Ground for taxi.`,
+  say(`You’re on the FBO ramp with information ${info}. Tell Ground where you are and request taxi.`,
     `FBO ramp, with information ${info}, request taxi`,"ready for departure",
-    {atis:true,keywords:kw("ramp|fbo|parking","taxi")},"Runway 28R, taxi via Bravo, Mike");
+    {atis:true,keywords:[
+      {...rampPosition,hint:"Tell Ground where you’re parked. Add “at the FBO ramp” after your callsign."},
+      {label:"Taxi request",any:["taxi"],critical:true,hint:"Tell Ground what you want to do. Ask to taxi from your parking spot."}
+    ]},"Runway 28R, taxi via Bravo, Mike");
   say("Read back the assigned runway and taxi route in order.","Runway 28R, taxi via Bravo Mike","Runway 28L, taxi via Mike Bravo",
     {...rwy,taxiways:["B","M"],taxiCritical:true});
 });
