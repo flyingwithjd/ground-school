@@ -1,4 +1,4 @@
-import { buildPitot } from "./pitot3d.js?v=e464574498";
+import { buildPitot } from "./pitot3d.js?v=f120f2b0ec";
 // Cessna 172S, minimal technical model (v4: separated control surfaces, trim tab, IO-360 engine, fuel tank outlines, nose steering).
 // Cessna 172S, minimal technical model. Units: feet. x forward (spinner tip x=+8.0), y up (ground y=0), z right.
 // Sourced: span 36 ft 1 in, length 27 ft 2 in, height 8 ft 11 in, horizontal tail span 11 ft 4 in, wheelbase 65 in,
@@ -6,7 +6,7 @@ import { buildPitot } from "./pitot3d.js?v=e464574498";
 export const FT_SPAN = 36 + 1 / 12, FT_LEN = 27 + 2 / 12, FT_H = 8 + 11 / 12;
 export function buildPlane(THREE, opts = {}) {
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, w) => a + (b - a) * w;
-  const faceMat = new THREE.MeshBasicMaterial({ color: 0x0d0d10, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  const faceMat = new THREE.MeshBasicMaterial({ color: 0x111a25, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const parts = {}, meshes = [];
   const part = (name) => (parts[name] ||= { name, subs: [] });

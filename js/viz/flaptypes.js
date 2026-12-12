@@ -2,7 +2,7 @@
 // Wing: plain, split, slotted and Fowler flaps, a fixed slot, a movable slat and a spoiler, with an angle-of-attack slider
 // that shows where the wing stalls. Tail: trim, balance, servo and antiservo tabs, showing which way the tab moves against
 // its surface. Airflow: dashed 3D streamlines drift aft; where the flow separates they leave the surface and slow eddies
-// roll along in the wake. Lift (blue) and drag (ink) are 3D arrows.
+// roll along in the wake. Lift (amber) and drag (ink) are 3D arrows.
 // Facts, PHAK 6 (Flaps, Leading Edge Devices, Spoilers, Trim Systems): plain flap = simplest, more lift and drag, center of
 // pressure moves aft (nose-down pitch); split flap = hinged from the lower surface, slightly more lift than plain but more
 // drag; slotted flap = a slot lets high-energy air from below flow over the flap, delaying separation, more lift than plain
@@ -13,10 +13,10 @@
 // Servo tab: the cockpit control moves only the tab, and the tab's force moves the surface. Antiservo tab: moves in the
 // same direction as the stabilator's trailing edge, making it less sensitive (more feel); it also trims.
 // Lift/drag values, deflection angles and stall angles are illustrative, not published values.
-import { frame, chips, slider, row } from "./base.js?v=e464574498";
-import { planeStage } from "./planestage.js?v=e464574498";
-import { sectionModel, airfoil, rotP } from "./section-models.js?v=e464574498";
-import { h, clamp, reduced } from "../core/util.js?v=e464574498";
+import { frame, chips, slider, row } from "./base.js?v=f120f2b0ec";
+import { planeStage } from "./planestage.js?v=f120f2b0ec";
+import { sectionModel, airfoil, rotP } from "./section-models.js?v=f120f2b0ec";
+import { h, clamp, reduced } from "../core/util.js?v=f120f2b0ec";
 const D = Math.PI / 180;
 export const WING = {
   plain: { name: "Plain flap", dl: 0.5, dd: 0.6, crit: 16, say: ["Plain flap", "The simplest flap: more camber, more lift and a lot more drag. The nose tends to pitch down."] },
@@ -109,7 +109,7 @@ export function mount(host) {
     return { d, z, el: { set(p) { base.set(p); dl.set(p); } } }; };
   const ups = [0.2, 0.7, 1.45].map((d, i) => mk(d, ZF, [0.75, 0.6, 0.42][i])), los = [-0.24, -0.9].map((d, i) => mk(d, ZF, [0.6, 0.42][i]));
   const back = [0.55].map((d) => mk(d, ZB, 0.22));
-  const jetB = S.cueLine(30, { width: 4, opacity: 0.2, color: 0x3b82f6 }), jetD = S.cueLine(30, { dash: [0.4, 0.26], width: 2, opacity: 1, color: 0x3b82f6 });
+  const jetB = S.cueLine(30, { width: 4, opacity: 0.2, color: 0xffad42 }), jetD = S.cueLine(30, { dash: [0.4, 0.26], width: 2, opacity: 1, color: 0xffad42 });
   // slot: a wide glow, a solid core so the path reads as one line, and long bright streaks racing along it (driven in the flow loop)
   const jetS = S.cueLine(30, { dash: [0.6, 0.5], width: 3.6, opacity: 0, color: 0xdbeafe });
   let jetW = 0, jetO = 0; const jet = { set(p) { jetB.set(p); jetD.set(p); jetS.set(p); }, set opacity(o) { jetO = o; jetB.opacity = o * (jetW ? 0.6 : 0.25); jetD.opacity = o; jetS.opacity = jetW ? o : 0; },
@@ -117,10 +117,10 @@ export function mount(host) {
   // the slot itself: its two walls (the back of the leading-edge piece and the nose of the wing) traced in the accent
   const gapA = S.cueLine(4, { width: 3, opacity: 0, color: 0x60a5fa }), gapB = S.cueLine(3, { width: 3, opacity: 0, color: 0x60a5fa });
   const outS = S.cueLine(byName.slat.pts.length + 1, { width: 2.2, opacity: 0, color: 0xf2f1ec }), outW = S.cueLine(byName.wingLE.pts.length + 1, { width: 1.6, opacity: 0, color: 0xf2f1ec });   // slot: crisp outlines so the slat and the wing read as two pieces with a channel between
-  const gapF = Array.from({ length: 9 }, () => S.cueLine(2, { width: 2.4, opacity: 0, color: 0x3b82f6 }));   // the channel between the walls, filled with accent rungs
+  const gapF = Array.from({ length: 9 }, () => S.cueLine(2, { width: 2.4, opacity: 0, color: 0xffad42 }));   // the channel between the walls, filled with accent rungs
   const eddies = Array.from({ length: 5 }, () => S.cueLine(22, { width: 1.2, opacity: 0.3 }));
-  const liftA = S.cueArrow({ color: 0x3b82f6, width: 3.4, head: 0.5 }), dragA = S.cueArrow({ color: 0xf2f1ec, width: 2.8, head: 0.42 });
-  const tabA = S.cueArrow({ color: 0xf2f1ec, width: 3.2, head: 0.36 }), tailA = S.cueArrow({ color: 0x3b82f6, width: 3.8, head: 0.5 });
+  const liftA = S.cueArrow({ color: 0xffad42, width: 3.4, head: 0.5 }), dragA = S.cueArrow({ color: 0xf2f1ec, width: 2.8, head: 0.42 });
+  const tabA = S.cueArrow({ color: 0xf2f1ec, width: 3.2, head: 0.36 }), tailA = S.cueArrow({ color: 0xffad42, width: 3.8, head: 0.5 });
   // world outline of a piece under the current pose (mirrors the three.js groups exactly)
   let pose = {}, A = 0;
   const xf = (name, q) => { const pc = byName[name], pv = pc.pivot || [0, 0]; let p = q;
@@ -139,7 +139,7 @@ export function mount(host) {
   // deflection: drawn faint, never a full wake); spoiled (spoiler panel up); stalled (past the critical angle: full wake).
   function physics() { st = flowState(tail ? null : dev, aoa, k); }
   // the slot close-up: a 2D cut of the leading edge in the corner of the stage, the gap walls in the accent, the air from
-  // under the wing curving up through the slot (blue) and the airflow over the top (white), all from the same section and
+  // under the wing curving up through the slot (amber) and the airflow over the top (white), all from the same section and
   // streamline geometry as the 3D view, so it pitches with the angle of attack and shows separation the same way
   function cues(now = performance.now()) {
     const cur = tail || dev, vis = SHOW[cur];

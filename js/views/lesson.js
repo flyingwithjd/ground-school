@@ -1,24 +1,25 @@
-import { h, esc, pct } from "../core/util.js?v=e464574498";
-import { S, save, lessonState } from "../core/store.js?v=e464574498";
-import { LESSONS, lessonItems } from "../../data/index.js?v=e464574498";
-import { lessonStats, onlyReached, nextLesson, isKnown } from "../core/progress.js?v=e464574498";
-import { plan, pick, pickDrill, KC_SET, wrapPool, pageIds, pageStats, pageBlind, cpState, cpMark, finish } from "../core/flow.js?v=e464574498";
-import { get } from "../core/srs.js?v=e464574498";
-import { rich, autoTerms } from "../core/rich.js?v=e464574498";
-import { mountViz, destroyAll } from "../viz/index.js?v=e464574498";
-import { practiceSet, allLabel, session } from "./quiz.js?v=e464574498";
-import { mergeSections } from "./merge-sections.js?v=e464574498";
-import { PAGE_ORDER } from "../../data/order.js?v=e464574498";
-import { progressMenu, readingHtml } from "./progmenu.js?v=e464574498";
-import { lessonReading } from "../core/reading.js?v=e464574498";
-import { figLinks } from "./figview.js?v=e464574498";
-import { accLinks } from "./accidents.js?v=e464574498";
+import { lessons as labLessons, phases } from "../core/circuit.js?v=f120f2b0ec";
+import { h, esc, pct } from "../core/util.js?v=f120f2b0ec";
+import { S, save, lessonState } from "../core/store.js?v=f120f2b0ec";
+import { LESSONS, lessonItems } from "../../data/index.js?v=f120f2b0ec";
+import { lessonStats, onlyReached, nextLesson, isKnown } from "../core/progress.js?v=f120f2b0ec";
+import { plan, pick, pickDrill, KC_SET, wrapPool, pageIds, pageStats, pageBlind, cpState, cpMark, finish } from "../core/flow.js?v=f120f2b0ec";
+import { get } from "../core/srs.js?v=f120f2b0ec";
+import { rich, autoTerms } from "../core/rich.js?v=f120f2b0ec";
+import { mountViz, destroyAll } from "../viz/index.js?v=f120f2b0ec";
+import { practiceSet, allLabel, session } from "./quiz.js?v=f120f2b0ec";
+import { mergeSections } from "./merge-sections.js?v=f120f2b0ec";
+import { PAGE_ORDER } from "../../data/order.js?v=f120f2b0ec";
+import { progressMenu, readingHtml } from "./progmenu.js?v=f120f2b0ec";
+import { lessonReading } from "../core/reading.js?v=f120f2b0ec";
+import { figLinks } from "./figview.js?v=f120f2b0ec";
+import { accLinks } from "./accidents.js?v=f120f2b0ec";
 export { mergeSections };
 const KIND = { ground: "Ground lesson", flight: "Flight lesson briefing", module: "Module unit" };
 // Lesson text is code-split: question banks load up front (the review engine needs them); prose loads when the lesson opens.
 // Supplement sections (data/text/x/<id>.js) slot in after the section named by `at` ("^" = first), else at the end.
 export function loadLesson(id) { const L0 = LESSONS[id]; if (!L0) return Promise.reject(new Error("Lesson not found."));
-  return Promise.all([import(`../../data/text/${id}.js?v=e464574498`), L0.textx ? import(`../../data/text/x/${id}.js?v=e464574498`) : null])
+  return Promise.all([import(`../../data/text/${id}.js?v=f120f2b0ec`), L0.textx ? import(`../../data/text/x/${id}.js?v=f120f2b0ec`) : null])
     .then(([m, x]) => ({ ...L0, ...m.default, sections: mergeSections(m.default.sections || [], x ? x.default.sections || [] : [], PAGE_ORDER[id]) })); }
 // One page of lesson prose with its visuals, Know/Do/Risk card and ACS codes (also used by the Review blind spots lesson).
 export function renderPage(sec, S0, terms = autoTerms, lesson = null) {
@@ -33,7 +34,10 @@ export function renderPage(sec, S0, terms = autoTerms, lesson = null) {
     anchor = vh; mountViz(vh, v); });
   if (S0.body2) { const p2 = h("div", { class: "prose mt" }); p2.innerHTML = rich(S0.body2); sec.append(p2); }
   if (S0.kdr) { const k = h("div", { class: "kdr" }); k.innerHTML = [["Know it", S0.kdr.k], ["Do it", S0.kdr.d], ["Manage the risk", S0.kdr.r]].map(([t, x]) => `<div><span class="label">${t}</span><p>${rich(x || "")}</p></div>`).join(""); sec.append(k); if (S0.kdr.codes) sec.append(h("p", { class: "src", style: "margin-top:10px;white-space:normal" }, "ACS " + [].concat(S0.kdr.codes).join(", "))); }
-  terms(sec); const fl = lesson && figLinks(lesson, S0.id); if (fl) sec.append(fl); const al = lesson && accLinks(lesson, S0.id); if (al) sec.append(al); }
+  terms(sec);
+  const phase = labLessons.indexOf(lesson + "/" + S0.id);
+  if (phase >= 0) sec.append(h("a", { class: "flight-link", href: "#/flight/" + phase }, "Flight Lab · " + phases[phase] + " decision →"));
+  const fl = lesson && figLinks(lesson, S0.id); if (fl) sec.append(fl); const al = lesson && accLinks(lesson, S0.id); if (al) sec.append(al); }
 export function lessonView(host, id, secIdx) {
   const L0 = LESSONS[id]; const p = h("div", { class: "page" }); host.append(p);
   if (!L0) { p.innerHTML = `<h2>Lesson not found.</h2>`; return; }

@@ -8,11 +8,11 @@
 // (takeoff, climb, cruise, descent, preland, landing, goaround, afterland).
 // Only the controls a flow uses are labeled and tappable; the rest of the panel is drawn faint for context.
 // Static: draws only on a tap (no animation loop). Sources: C172S POH 4 (round-gauge and NAV III), AFH 1 and 2, PHAK 2.
-import { frame, chips, row } from "./base.js?v=e464574498";
-import { zoomer } from "./zoom.js?v=e464574498";
-import { h, s, esc } from "../core/util.js?v=e464574498";
-import { rich } from "../core/rich.js?v=e464574498";
-import { DRILLS } from "./chairfly.js?v=e464574498";
+import { frame, chips, row } from "./base.js?v=f120f2b0ec";
+import { zoomer } from "./zoom.js?v=f120f2b0ec";
+import { h, s, esc } from "../core/util.js?v=f120f2b0ec";
+import { rich } from "../core/rich.js?v=f120f2b0ec";
+import { DRILLS } from "./chairfly.js?v=f120f2b0ec";
 const T = (attrs, str) => { const e = s("text", attrs); e.textContent = str; return e; };
 const LIGHTS = ["bcn", "land", "taxi", "nav", "strb"];
 const MASTER = ["malt", "mbat"];
@@ -564,7 +564,7 @@ export function mount(host, opts = {}) {
       const back = nb("← Back", () => { if (i > 0) { i--; render(); } }, "btn ghost"); back.disabled = i === 0; btns.append(back, nb(i === L.length - 1 ? "Finish →" : "Next →", () => { i++; if (i >= L.length) { i = L.length; done = true; } render(); }, "btn pri")); return; }
     const prompt = FL.walk ? "Tap that station on the airplane." : "Tap where you'd do this.";
     const last = justDone ? `<p class="sf-ok">✓ ${rich(justDone.t)}</p><p class="sf-why">${rich(justDone.w)}</p>` : "";
-    const hint = tries2 >= 1 ? `<p class="sf-why">Not that one. It's ${esc(nameOf(it))}, lit in blue.</p>` : "";
+    const hint = tries2 >= 1 ? `<p class="sf-why">Not that one. It's ${esc(nameOf(it))}, lit in amber.</p>` : "";
     card.innerHTML = `${head}<p class="sf-item">${rich(it.t)}</p><p class="sf-why">${prompt}</p>${hint || last}`;
     btns.append(nb("Start over", reset, "btn ghost"), nb("Show me", () => render(null, 1), "btn ghost")); }
   // The card keeps the height of its tallest possible content (both panels, every step, the finish), so the buttons never move.

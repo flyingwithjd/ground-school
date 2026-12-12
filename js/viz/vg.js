@@ -4,9 +4,9 @@
 // KCAS: VNE 160, VNO 126, VA 102 at 2,550, 95 at 2,200, 88 at 1,900; stall flaps up, 2,550 lb, aft CG, wings level 53 KCAS.
 // Positive stall line n = (V/Vs)^2 with Vs scaled by sqrt(weight/2,550) (PHAK 5: stall speed rises with the square root
 // of load factor). The negative stall line is not published for the 172S, so it is drawn as a shape with no number.
-import { slider, chips, row } from "./base.js?v=e464574498";
-import { pxScene, T, L, P, C, R, hit, INK, GRAY, DIM, ACC, ACCF, r1 } from "./kit.js?v=e464574498";
-import { COL } from "./dial.js?v=e464574498";
+import { slider, chips, row } from "./base.js?v=f120f2b0ec";
+import { pxScene, T, L, P, C, R, hit, INK, GRAY, DIM, ACC, ACCF, r1 } from "./kit.js?v=f120f2b0ec";
+import { COL } from "./dial.js?v=f120f2b0ec";
 const VNE = 160, VNO = 126, VA = { 2550: 102, 2200: 95, 1900: 88 }, VAI = { 2550: 105, 2200: 98, 1900: 90 }, VS = 53;
 const CAT = { normal: { up: 3.8, dn: -1.52, w: ["2550", "2200", "1900"] }, utility: { up: 4.4, dn: -1.76, w: ["2200", "1900"] } };
 const VMAX = 175, NMIN = -2.5, NMAX = 5.6;
@@ -66,7 +66,7 @@ export function mount(host) {
     lines.forEach(([k, s, c], i) => { const ly = y0 - 8 - (ph && i === 1 ? 14 : 0); L(g, X(s), ly + 4, X(s), y1, { stroke: c, w: 1, dash: "3 4", op: 0.8 }); T(g, X(s) + (i === 2 ? 2 : 0), ly, k + " " + s, { size: 11, anchor: i === 2 ? "end" : "middle", fill: c }); });
     // the dot
     const dx = X(Math.min(VMAX, Math.max(0, v))), dy = Y(Math.min(NMAX, Math.max(NMIN, n)));
-    C(g, dx, dy, 13, { fill: "rgba(59,130,246,.25)" }); const dot = C(g, dx, dy, 7, { fill: ACC, stroke: INK, sw: 2 });
+    C(g, dx, dy, 13, { fill: "rgba(255,173,66,.25)" }); const dot = C(g, dx, dy, 7, { fill: ACC, stroke: INK, sw: 2 });
     const grab = C(g, dx, dy, 24, { fill: "transparent" }); grab.style.touchAction = "none"; grab.style.cursor = "grab"; grab.setAttribute("class", "pad");
     hit(g, grab, "Drag the point", () => {});
     const toVN = (e) => { const b = S.el.getBoundingClientRect(), px = ((e.clientX - b.left) / b.width) * W, py = ((e.clientY - b.top) / b.height) * H;

@@ -1,6 +1,6 @@
-import { buildCallsign, spellString } from "./callsign.js?v=e464574498";
-import { lessons } from "../data/decisions.js?v=e464574498";
-import { esc } from "../../js/core/util.js?v=e464574498";
+import { buildCallsign, spellString } from "./callsign.js?v=f120f2b0ec";
+import { lessons } from "../data/decisions.js?v=f120f2b0ec";
+import { esc } from "../../js/core/util.js?v=f120f2b0ec";
 
 export const questions = lessons.flatMap(([topic,section,items],group)=>items.map(([text,prompt,answer,other,why],i)=>({
   topic,section,text,prompt,answer,other,why,group,id:group+"-"+i

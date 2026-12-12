@@ -1,9 +1,9 @@
 // Pitot-static blockage trainer. Pick a failure, then fly a steady climb or descent and watch which gauges go wrong.
-// Each gauge shows what it SHOULD read under it, and turns blue (with an ✗) when it disagrees with the truth.
+// Each gauge shows what it SHOULD read under it, and turns amber (with an ✗) when it disagrees with the truth.
 // Pressures use ~1 in. Hg per 1,000 ft (PHAK 8) and q = ½ρV²; magnitudes are illustrative of direction and size.
-import { chips, row, loop } from "./base.js?v=e464574498";
-import { clamp, h as el } from "../core/util.js?v=e464574498";
-import { pxScene, T, L, P, R, C, ACC, INK, GRAY, tw } from "./kit.js?v=e464574498";
+import { chips, row, loop } from "./base.js?v=f120f2b0ec";
+import { clamp, h as el } from "../core/util.js?v=f120f2b0ec";
+import { pxScene, T, L, P, R, C, ACC, INK, GRAY, tw } from "./kit.js?v=f120f2b0ec";
 const CASES = {
   ok: ["Normal", "All three instruments read correctly. Pick a failure to see what changes."],
   pitot: ["Pitot blocked, drain open", "Ram air can't enter and the air in the line leaks out the drain, so the airspeed indicator drops to zero. The altimeter and VSI still work because they use only static pressure."],
@@ -84,7 +84,7 @@ export function mount(host) {
     if (html !== nowHtml) { nowHtml = html; const p = S.F.explainEl.querySelector(".ps-now"); if (p) p.outerHTML = html; }
     altOut.textContent = `${fmtFt(hh)} ft`;
   }
-  function explain() { nowHtml = ""; S.F.explain(`<p class="ps-now"></p><p>${CASES[mode][1]} <span class="src">PHAK 8</span></p><p class="ps-how"><b>How to use:</b> pick a failure, then tap Climb or Descend. A gauge that turns blue with an ✗ is reading wrong; the small NORMAL line above it shows what it should say.</p>`); }
+  function explain() { nowHtml = ""; S.F.explain(`<p class="ps-now"></p><p>${CASES[mode][1]} <span class="src">PHAK 8</span></p><p class="ps-how"><b>How to use:</b> pick a failure, then tap Climb or Descend. A gauge that turns amber with an ✗ is reading wrong; the small NORMAL line above it shows what it should say.</p>`); }
   function setMode(m) { mode = m || "ok"; hBlock = hh; S.F.caption("Selected", CASES[mode][0]); explain(); S.redraw(); }
   const r1 = row(S.F.ctrl, "Failure"); chips(r1, Object.entries(CASES).map(([k, v]) => [k, v[0]]), "ok", setMode, { label: "Failure" });
   const r2 = row(S.F.ctrl, "Fly"); const fly = chips(r2, FLY.map(([v, t]) => [String(v), t]), "0", (v) => { cmd = +(v ?? 0); if (!cmd) fly.set("0"); lp.start(); }, { label: "Fly" });

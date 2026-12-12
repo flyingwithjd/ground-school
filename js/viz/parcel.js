@@ -1,8 +1,8 @@
 // Stability (PHAK 12): give a parcel of air a push up to 3,000 ft, then let go. It cools at its adiabatic rate (3 °C per
 // 1,000 ft dry, about 1.5 °C saturated); the air around it cools at the environmental lapse rate you set. Warmer than its
 // surroundings, it keeps rising (unstable); colder, it sinks back (stable). Continuous loop, on screen only, 30 fps cap.
-import { slider, chips, row, loop } from "./base.js?v=e464574498";
-import { pxScene, T, L, C, P, R, ACC, INK, GRAY } from "./kit.js?v=e464574498";
+import { slider, chips, row, loop } from "./base.js?v=f120f2b0ec";
+import { pxScene, T, L, C, P, R, ACC, INK, GRAY } from "./kit.js?v=f120f2b0ec";
 const T0 = 20, HMAX = 10000, HPUSH = 3000, CYC = 7;
 const halo = (e) => { e.setAttribute("stroke", "#0a0a0a"); e.setAttribute("stroke-width", 4); e.setAttribute("paint-order", "stroke"); return e; };
 export function mount(host) {
@@ -25,7 +25,7 @@ export function mount(host) {
     L(g, x0, y0, x1, y0, { stroke: "rgba(242,241,236,.5)", w: 1 }); L(g, x0, y0, x0, y1, { stroke: "rgba(242,241,236,.5)", w: 1 });
     for (let hh = 0; hh <= HMAX; hh += 2000) { if (hh) T(g, x0 - 6, Y(hh) + 4, ph ? hh / 1000 + "k" : hh.toLocaleString(), { size: 11, fill: GRAY, anchor: "end" }); if (hh) L(g, x0, Y(hh), x1, Y(hh), { stroke: "rgba(242,241,236,.07)", w: 1 }); }
     for (const tt of [-20, -10, 0, 10, 20, 30]) T(g, X(tt), y0 + 15, tt + " °C", { size: 11, fill: GRAY, anchor: "middle" });
-    // environment (white) and parcel path (blue dashed)
+    // environment (white) and parcel path (amber dashed)
     const te = (hh) => T0 - (env * hh) / 1000, tp = (hh) => T0 - (gp * hh) / 1000;
     L(g, X(te(0)), Y(0), X(te(HMAX)), Y(HMAX), { stroke: INK, w: 2 });
     L(g, X(tp(0)), Y(0), X(tp(HMAX)), Y(HMAX), { stroke: ACC, w: 1.6, dash: "6 4" });
@@ -36,7 +36,7 @@ export function mount(host) {
     // the parcel itself, with its temperature difference
     const px = X(tp(h)), py = Y(h), diff = te(h) - tp(h);
     L(g, X(te(h)), py, px, py, { stroke: "rgba(242,241,236,.5)", w: 1, dash: "2 3" });
-    C(g, px, py, ph ? 11 : 14, { fill: "rgba(59,130,246,.25)", stroke: ACC, sw: 2 });
+    C(g, px, py, ph ? 11 : 14, { fill: "rgba(255,173,66,.25)", stroke: ACC, sw: 2 });
     if (h > 300) { const dd = Math.abs(diff) < 0.05 ? "same temp" : (diff < 0 ? Math.abs(diff).toFixed(1) + "° warmer" : diff.toFixed(1) + "° colder"); T(g, px + (diff < 0 ? 18 : -18), py - 14, dd, { size: 11, fill: ACC, anchor: diff < 0 ? "start" : "end", weight: 600 }); }
     halo(T(g, x1 - 4, y0 - 8, tc < 2 ? "pushed up…" : tc < 6 ? "let go" : "", { size: 11, fill: GRAY, anchor: "end" }));
     const big = st === "unstable" ? "Unstable: it keeps rising" : st === "stable" ? "Stable: it sinks back" : "Neutral: it stays put";

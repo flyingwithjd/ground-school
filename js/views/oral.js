@@ -1,9 +1,10 @@
+import { findInGroups } from "./find.js?v=f120f2b0ec";
 // Checkride oral practice by ACS task (#/oral, #/oral/<task code>, #/oral/mix). Read the examiner-style question, answer out
 // loud, reveal the points a good answer covers, grade yourself. Grades are saved only on this device under sqs.oral.v1
 // (never in ppg.v1). The buttons sit above the revealed points, so revealing never moves them.
-import { h, esc } from "../core/util.js?v=e464574498";
-import { rich, autoTerms } from "../core/rich.js?v=e464574498";
-import { AREAS, TASKS, ORAL } from "../../data/oral.js?v=e464574498";
+import { h, esc } from "../core/util.js?v=f120f2b0ec";
+import { rich, autoTerms } from "../core/rich.js?v=f120f2b0ec";
+import { AREAS, TASKS, ORAL } from "../../data/oral.js?v=f120f2b0ec";
 const KEY = "sqs.oral.v1";
 export const oralGrades = () => { try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { return {}; } };
 const save = (g) => { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch (e) {} };
@@ -15,7 +16,7 @@ export function oral(host, arg) {
   if (arg === "mix") return session(host, mix(), "Mixed set", "#/oral");
   if (arg && TASKS[arg]) return session(host, ORAL.filter((o) => o.task === arg), "Checkride oral", "#/oral");
   const p = page(host), g = oralGrades(), seen = ORAL.filter((o) => g[o.id]).length, good = ORAL.filter((o) => g[o.id] && g[o.id].g === 2).length;
-  p.innerHTML = `<section class="hero"><span class="label">Checkride oral · FAA-S-ACS-6C</span><h1>Practice the oral, task by task</h1><p>On the practical test, the examiner asks about each ACS task before and during the flight, often as a scenario. Pick a task, answer each question out loud as if the examiner asked it, then show the points a good answer covers and grade yourself honestly. Your grades stay on this device.</p></section>
+  p.innerHTML = `<section class="hero"><span class="label">Checkride oral · FAA-S-ACS-6C</span><h1>Practice the oral exam</h1><p>Pick a task and answer out loud. Reveal the key points, then grade your response. Your scores stay on this device.</p></section>
   <div class="oral-sum"><div><span class="label">Answered</span><b>${seen} / ${ORAL.length}</b></div><div><span class="label">Nailed</span><b>${good}</b></div><div><span class="label">Tasks</span><b>${Object.keys(TASKS).length}</b></div></div>`;
   const go = h("a", { class: "btn pri arrow", href: "#/oral/mix" }, "Mixed set of 10"), map = h("a", { class: "btn ghost arrow", href: "#/acs" }, "ACS readiness map");
   p.append(h("div", { class: "btns mt" }, go, map));
@@ -24,6 +25,7 @@ export function oral(host, arg) {
     for (const c of codes) { const s = taskStats(c, g); const r = h("a", { class: "row grow oral-row", href: `#/oral/${c}` });
       r.innerHTML = `<span class="code">${esc(c.replace(/^PA\./, ""))}</span><div><div class="t">${esc(TASKS[c])}</div><div class="s">${s.n} questions · ${s.done ? `${s.done} answered, ${s.good} nailed` : "not started"}</div></div><span class="go">→</span>`; sec.append(r); }
     p.append(sec); }
+  findInGroups(p, ".oral-row", "Search oral exam topics");
   p.append(h("p", { class: "src mt2", style: "white-space:normal" }, "Questions are original, written to the knowledge and risk management elements of FAA-S-ACS-6C (Private Pilot, Airplane). The examiner's questions will differ; know the why, not the words. Review answers with your CFI."));
   autoTerms(p);
 }

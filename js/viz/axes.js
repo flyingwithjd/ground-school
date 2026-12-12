@@ -1,9 +1,9 @@
 // Three axes through the CG: rotate the airplane about each, with the axis drawn in the accent.
 // Cause, then effect: the control surface deflects first (exaggerated, tinted blue), then the airplane rotates.
 // Model signs: ail>0 = right aileron TE up / left down (roll right); elev<0 = elevator TE up (nose up); rud>0 = rudder TE right (nose right).
-import { frame, chips } from "./base.js?v=e464574498";
-import { planeStage } from "./planestage.js?v=e464574498";
-import { reduced } from "../core/util.js?v=e464574498";
+import { frame, chips } from "./base.js?v=f120f2b0ec";
+import { planeStage } from "./planestage.js?v=f120f2b0ec";
+import { reduced } from "../core/util.js?v=f120f2b0ec";
 const DEF = 28;   // visual surface deflection, deg. Exaggerated for clarity; real travel is smaller (see the POH).
 const AX = {
   roll: { label: "Longitudinal axis · ailerons", dir: ["right", "left"], verb: "Rolling", held: "Banked", line: [[14, 0, 0], [-24, 0, 0]], att: "bank", amp: 30, hl: ["ailerons"], pose: (s) => ({ ail: s * DEF }),
@@ -36,7 +36,7 @@ export function mount(host) {
   // axis in accent, through the CG: a thin solid rod with arrowheads at both ends (WebGL ignores lineWidth, so it is a mesh) plus a soft glow sleeve.
   // One merged geometry each, rebuilt only when the axis changes: two draw calls, as before.
   const mat = new T.MeshBasicMaterial({ color: 0x5b9bff });
-  const gmat = new T.MeshBasicMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.2, depthWrite: false, depthTest: false });   // the glow shows through the airplane, so the axis reads as one line through the CG
+  const gmat = new T.MeshBasicMaterial({ color: 0xffad42, transparent: true, opacity: 0.2, depthWrite: false, depthTest: false });   // the glow shows through the airplane, so the axis reads as one line through the CG
   const line = new T.Mesh(new T.BufferGeometry(), mat), glow = new T.Mesh(new T.BufferGeometry(), gmat); line.renderOrder = 2; glow.renderOrder = 3; S.scene.add(line, glow);
   const Y = new T.Vector3(0, 1, 0);
   const rodGeo = (a, b, r, head) => { const L = a.distanceTo(b), parts = [new T.CylinderGeometry(r, r, L - (head ? 2 * head[1] : 0), 12, 1, !head)];
@@ -48,10 +48,10 @@ export function mount(host) {
   const setAxis = (a, b) => { line.geometry.dispose(); glow.geometry.dispose(); line.geometry = rodGeo(a, b, 0.17, [0.62, 1.7]); glow.geometry = rodGeo(a, b, 0.48, null); };
   let first = true, key = "roll", t0 = performance.now(), lastCap = "", tinted = null; const still = reduced();
   const caption = (label, big) => { const k = label + "|" + big; if (k !== lastCap) { lastCap = k; F.caption(label, big); } };
-  // tint the surface only while it is deflected, so the blue fill tracks the cause
+  // tint the surface only while it is deflected, so the amber fill tracks the cause
   const tintOn = (on) => { if (on !== tinted) { tinted = on; S.tint(on ? AX[key].hl : []); } };
   // Small labels pinned to each deflected trailing edge (positioned in the same frame as the render, no extra loop).
-  const TAG = "position:absolute;left:0;top:0;z-index:3;pointer-events:none;white-space:nowrap;font:600 11px/1 var(--mono);letter-spacing:.12em;color:#bfdbfe;background:rgba(10,10,11,.78);border:1px solid #3b82f6;border-radius:4px;padding:4px 6px;opacity:0;will-change:transform";
+  const TAG = "position:absolute;left:0;top:0;z-index:3;pointer-events:none;white-space:nowrap;font:600 11px/1 var(--mono);letter-spacing:.12em;color:#ffe2a9;background:rgba(10,10,11,.78);border:1px solid #ffad42;border-radius:4px;padding:4px 6px;opacity:0;will-change:transform";
   const tagEls = [0, 1].map(() => { const e = document.createElement("div"); e.className = "axtag"; e.setAttribute("aria-hidden", "true"); e.style.cssText = TAG; F.stage.append(e); return e; });
   function tags(st) { const A = AX[key], sg = st.s1 || Math.sign(st.s), on = Math.abs(st.s) > 0.05, list = on ? A.tags(sg) : [];
     tagEls.forEach((e, i) => { const t = list[i]; if (!t) { e.style.opacity = "0"; return; } const p = S.project(t[0]); if (e.textContent !== t[1]) e.textContent = t[1];

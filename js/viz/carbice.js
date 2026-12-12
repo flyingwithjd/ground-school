@@ -8,12 +8,12 @@
 // with ice, power drops then rises as it melts; without ice it drops and stays; full heat, not partial; especially dangerous
 // at reduced power in a descent. C172S POH 7: a fuel-injected engine's spring-loaded alternate air door opens if the filter
 // is blocked, costing about 10% power at full throttle. RPM and MP values shown are examples, not published numbers.
-import { frame, chips, slider, row } from "./base.js?v=e464574498";
-import { planeStage } from "./planestage.js?v=e464574498";
-import { modelKit } from "./section-models.js?v=e464574498";
-import { T, L, P, C, R, INK, GRAY, DIM, ACC } from "./kit.js?v=e464574498";
-import { dial, anim, toward, COL } from "./dial.js?v=e464574498";
-import { s, h, reduced } from "../core/util.js?v=e464574498";
+import { frame, chips, slider, row } from "./base.js?v=f120f2b0ec";
+import { planeStage } from "./planestage.js?v=f120f2b0ec";
+import { modelKit } from "./section-models.js?v=f120f2b0ec";
+import { T, L, P, C, R, INK, GRAY, DIM, ACC } from "./kit.js?v=f120f2b0ec";
+import { dial, anim, toward, COL } from "./dial.js?v=f120f2b0ec";
+import { s, h, reduced } from "../core/util.js?v=f120f2b0ec";
 const ICE = "#CFE6FF", WARM = "#E0894A", D = Math.PI / 180;
 export function risk(oat, rh) { if (oat < 70 && rh > 80) return 2; if (oat <= 100 && rh >= 50) return 1; return 0; }
 // ---------- 3D model (arbitrary units, about inches/2): flow along +x, the cut plane is z = 0 and the back half (z < 0) is kept ----------
@@ -148,7 +148,7 @@ export function mount(host) {
       const yl = T(g, 0, 0, wide ? "Relative humidity %" : "Humidity %", { size: 12.2, anchor: "middle", fill: GRAY }); yl.setAttribute("transform", `translate(${pad + 4} ${gy0 + gh / 2}) rotate(-90)`); yl.setAttribute("dominant-baseline", "middle");
       const px = X(Math.min(110, Math.max(20, oat))), py = Y(Math.max(30, Math.min(100, rh)));
       L(g, px, py, px, gy0 + gh, { stroke: ACC, w: 1, dash: "3 3", op: 0.7 }); L(g, gx0, py, px, py, { stroke: ACC, w: 1, dash: "3 3", op: 0.7 });
-      C(g, px, py, 11, { fill: "rgba(59,130,246,.28)" }); C(g, px, py, 6, { fill: ACC, stroke: INK, sw: 1.6 });
+      C(g, px, py, 11, { fill: "rgba(255,173,66,.28)" }); C(g, px, py, 6, { fill: ACC, stroke: INK, sw: 1.6 });
     } else {
       // wide: key left, value right on one line; phone: key over value so the narrow column never collides
       if (wide) { T(g, pad, 18, "Fuel-injected induction", { size: 12.2, fill: INK, weight: 600 }); T(g, cw, 18, "POH 7", { size: 12.2, anchor: "end", fill: DIM }); }

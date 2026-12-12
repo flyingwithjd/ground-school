@@ -7,13 +7,13 @@
 // into a ground loop. The airplane yaws about its main wheels; the yellow CG mark and its drop line ride with it.
 // Sources: PHAK Ch 3 and Ch 7 (landing gear: tricycle, conventional/tailwheel, retractable; floats and skis); AFH Ch 14 (tailwheel airplanes:
 // CG behind the main wheels, ground loops). Geometry lives in gearparts.js and is checked by tests/gear-geom.mjs.
-import { frame, chips } from "./base.js?v=e464574498";
-import { planeStage } from "./planestage.js?v=e464574498";
-import { buildGearModel } from "./gearparts.js?v=e464574498";
-import { rich } from "../core/rich.js?v=e464574498";
-import { h, reduced } from "../core/util.js?v=e464574498";
-import { tags3d } from "./tags3d.js?v=e464574498";
-import { buildRunway } from "./runwayscene.js?v=e464574498";
+import { frame, chips } from "./base.js?v=f120f2b0ec";
+import { planeStage } from "./planestage.js?v=f120f2b0ec";
+import { buildGearModel } from "./gearparts.js?v=f120f2b0ec";
+import { rich } from "../core/rich.js?v=f120f2b0ec";
+import { h, reduced } from "../core/util.js?v=f120f2b0ec";
+import { tags3d } from "./tags3d.js?v=f120f2b0ec";
+import { buildRunway } from "./runwayscene.js?v=f120f2b0ec";
 const XM = -1.22, XN = 4.2, YEL = 0xffd23f, D = Math.PI / 180;
 const XMC = 2.06;   // tailwheel main-wheel ground contact, stage frame (the tailwheel fuselage is no longer slid back onto XM, JD t102u)
 const CASE = {
@@ -84,7 +84,7 @@ export function mount(host, opts = {}) {
     [tag, atag, ntag, ttag, ftag, stag].filter((t) => !items.some((i) => i.t === t)).forEach((t) => TG.place([{ t, q: null }])); }
   // ---- swerve scene: runway + heading arrow + physics of the yaw ----
   const THREE = S.THREE, RW = buildRunway(THREE); S.scene.add(RW.group);
-  const head = S.cueArrow({ color: 0x3b82f6, width: 3, head: 2.2 });   // heading arrow, drawn on the ground ahead of the nose (model space, so it yaws with the airplane) head.opacity = 0;
+  const head = S.cueArrow({ color: 0xffad42, width: 3, head: 2.2 });   // heading arrow, drawn on the ground ahead of the nose (model space, so it yaws with the airplane) head.opacity = 0;
   const P0 = S.pivot.position.clone();
   // yaw dynamics (deg, deg/s): a short gust starts a small swerve. Tricycle (CG ahead of the mains): the CG pulls the nose back in line.
   // Tailwheel (CG behind the mains): the CG keeps pushing the swerve wider until the airplane swaps ends and stops.

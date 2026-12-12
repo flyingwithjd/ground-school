@@ -15,7 +15,7 @@ const INFO = {
   E: ["Class E", "Controlled airspace that isn't A, B, C or D. Often begins at 700 ft AGL (magenta vignette) or 1,200 ft AGL (blue vignette), or at the surface around some airports; runs up to, not including, 18,000 ft MSL", "No ATC contact required for VFR. Weather minimums apply.", "AIM 3-2-6"],
   G: ["Class G", "Uncontrolled: whatever is left below Class E", "No ATC contact required. Lowest weather minimums.", "AIM 3-3"],
 };
-const INK = 0xf2f1ec, ACC = 0x3b82f6;
+const INK = 0xf2f1ec, ACC = 0xffad42;
 const NM = 0.5, Y = (ft) => (ft <= 10000 ? ft / 700 : 10000 / 700 + (ft - 10000) / 1600);   // 1 unit = 2 NM across; 700 ft up to 10,000 ft, compressed above
 const GX = [-38, 25], GZ = [-17, 17];   // ground extent
 // airports: [x, z]
@@ -66,7 +66,7 @@ export function mount(host) {
     for (const a of [AZ + 90, AZ - 90]) { const rad = (a * Math.PI) / 180; ls.push([[cx + r1 * Math.cos(rad), y0, cz + r1 * Math.sin(rad)], [cx + r1 * Math.cos(rad), y1, cz + r1 * Math.sin(rad)]]); }
     segs(ls, K[k].line); });
   // labels: a letter per class always; the selected class adds its altitudes and sizes
-  const TAG = "position:absolute;left:0;top:0;z-index:3;pointer-events:none;white-space:nowrap;font:600 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#bfdbfe;background:rgba(10,10,11,.78);border:1px solid #3b82f6;border-radius:4px;padding:4px 6px;transform:translate(-50%,-50%)";
+  const TAG = "position:absolute;left:0;top:0;z-index:3;pointer-events:none;white-space:nowrap;font:600 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#ffe2a9;background:rgba(10,10,11,.78);border:1px solid #ffad42;border-radius:4px;padding:4px 6px;transform:translate(-50%,-50%)";
   const sty = document.createElement("style"); sty.textContent = ".as3-tag.let{font:600 15px/1 var(--sans,system-ui)!important;letter-spacing:0!important;text-transform:none!important;color:rgba(242,241,236,.8)!important;border:0!important;background:none!important;padding:2px!important;text-shadow:0 0 3px #000,0 0 6px #000,0 0 10px #000}.as3-tag.let.on{color:#fff!important;font-size:18px!important}@media (max-width:560px){.as3-tag{font-size:10px!important;padding:3px 5px!important;letter-spacing:.05em!important}}"; F.stage.append(sty);
   let tags = [];
   const tag = (text, at, cls = "") => { const e = document.createElement("div"); e.className = "as3-tag " + cls; e.style.cssText = TAG; e.textContent = text; e.setAttribute("aria-hidden", "true"); F.stage.append(e); const t = { e, at }; tags.push(t); return t; };

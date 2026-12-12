@@ -7,16 +7,16 @@
 // G1000 172S POH Sec 3/7: normal bus about 28.0 V; HIGH VOLTS above 32.0; LOW VOLTS below 24.5; LOW VOLTS checklist with
 // M BUS 27.5 V minimum and M BATT charging; below 20 V on M BUS the standby battery powers the essential bus for at least 30 min.
 // Amps and the battery-time bar are illustrative, not published values.
-import { chips, row, frame } from "./base.js?v=e464574498";
-import { planeStage } from "./planestage.js?v=e464574498";
-import { tags3d } from "./tags3d.js?v=e464574498";
-import { glowSprite, lightPulse, landingBeam } from "./lightglow.js?v=e464574498";
-import { buildPitot } from "./pitot3d.js?v=e464574498";
-import { rich } from "../core/rich.js?v=e464574498";
-import { s as svgEl } from "../core/util.js?v=e464574498";
-import { h } from "../core/util.js?v=e464574498";
-import { pxScene, T, L, P, C, R, INK, GRAY, DIM, ACC, ACCF } from "./kit.js?v=e464574498";
-import { dial, eisCell, anim, COL } from "./dial.js?v=e464574498";
+import { chips, row, frame } from "./base.js?v=f120f2b0ec";
+import { planeStage } from "./planestage.js?v=f120f2b0ec";
+import { tags3d } from "./tags3d.js?v=f120f2b0ec";
+import { glowSprite, lightPulse, landingBeam } from "./lightglow.js?v=f120f2b0ec";
+import { buildPitot } from "./pitot3d.js?v=f120f2b0ec";
+import { rich } from "../core/rich.js?v=f120f2b0ec";
+import { s as svgEl } from "../core/util.js?v=f120f2b0ec";
+import { h } from "../core/util.js?v=f120f2b0ec";
+import { pxScene, T, L, P, C, R, INK, GRAY, DIM, ACC, ACCF } from "./kit.js?v=f120f2b0ec";
+import { dial, eisCell, anim, COL } from "./dial.js?v=f120f2b0ec";
 const CASES = { normal: "Normal", nuis: "Overvoltage trip", altfail: "Alternator failed", lowrpm: "Low-RPM taxi", sensor: "Too much charge" };
 const LIST = {
   round: { volts: ["Avionics master OFF", "ALT FLD breaker CHECK IN", "Master switch OFF (both sides)", "Master switch ON", "VOLTS CHECK OFF", "Avionics master ON"],
@@ -101,17 +101,17 @@ export function mount(host) {
     else cap = [`Step ${st.step + 1} of ${Lst.length}: ${Lst[st.step]}`, st.list === "again" ? "VOLTS came back: the alternator has failed. Shed load." : fc === "lowrpm" ? (panel === "round" ? "VOLTS at low RPM with a load is normal. More RPM and it goes out; no master recycle." : "LOW VOLTS below 1000 RPM: bring it up to 1000 and check.") : fc === "sensor" ? (panel === "round" ? "Ammeter at full charge: the overvoltage sensor didn't trip. Alternator OFF can add up to 25° of compass deviation." : "HIGH VOLTS: the alternator is supplying too much voltage.") : (panel === "round" ? "VOLTS on, ammeter showing discharge. Tap Next step." : "LOW VOLTS on, M BATT showing discharge. Tap Next step.")];
     F.caption(cap[0], cap[1]); nb.disabled = !k || st.done;
   }
-  F.explain(rich(`<p>Blue parts and wires are powered; grey ones are dead. [[Position lights|Nav lights]] are red on the left wingtip, green on the right and white on the tail (14 CFR 23.2530, 23.1385, 91.209). The [[Beacon|beacon]] on top of the fin flashes red; white [[Strobe lights|strobes]] flash at each wingtip. The landing light sits in the left wing leading edge. Locations follow the C172S POH Sec 7; wiring routes are schematic. The battery starts the engine; once running, the alternator carries every load and recharges the battery. The magnetos don't use the bus. Your airplane's POH has the exact checklist.</p>`));
+  F.explain(rich(`<p>Amber parts and wires are powered; grey ones are dead. [[Position lights|Nav lights]] are red on the left wingtip, green on the right and white on the tail (14 CFR 23.2530, 23.1385, 91.209). The [[Beacon|beacon]] on top of the fin flashes red; white [[Strobe lights|strobes]] flash at each wingtip. The landing light sits in the left wing leading edge. Locations follow the C172S POH Sec 7; wiring routes are schematic. The battery starts the engine; once running, the alternator carries every load and recharges the battery. The magnetos don't use the bus. Your airplane's POH has the exact checklist.</p>`));
   render(); syncFlow();
   return { destroy: () => { if (lightRaf) cancelAnimationFrame(lightRaf); S3.destroy(); F.destroy(); } };
 }
 
 // ---- 3D x-ray of the electrical system (positions as in systems3d.js, per C172S POH 7) ----
 function buildX(S) {
-  const THREE = S.THREE, G = S.cueGroup, ACCH = 0x3b82f6, OFFH = 0x4b5160, REDH = 0xef4444;
+  const THREE = S.THREE, G = S.cueGroup, ACCH = 0xffad42, OFFH = 0x4b5160, REDH = 0xef4444;
   S.highlight([]); S.setInkOpacity(0.5);
   const parts = {}, wires = {};
-  const mk = (k, geo, at, rot) => { const fill = new THREE.MeshBasicMaterial({ color: 0x0c2c6e, transparent: true, opacity: 0.85, depthTest: false, depthWrite: false }), edge = new THREE.LineBasicMaterial({ color: ACCH, transparent: true, depthTest: false });
+  const mk = (k, geo, at, rot) => { const fill = new THREE.MeshBasicMaterial({ color: 0x663000, transparent: true, opacity: 0.85, depthTest: false, depthWrite: false }), edge = new THREE.LineBasicMaterial({ color: ACCH, transparent: true, depthTest: false });
     const m = new THREE.Mesh(geo, fill), e = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 25), edge); [m, e].forEach((o) => { o.position.set(...at); if (rot) o.rotation.set(...rot); o.renderOrder = 9; G.add(o); }); (parts[k] ||= []).push({ fill, edge, mesh: m }); };
   const wire = (k, pts, w = 2.2) => { const l = S.cueLine(pts.length, { color: ACCH, width: w, opacity: 0.95 }); l.set(pts); l.obj.material.depthTest = false; l.obj.renderOrder = 8; (wires[k] ||= []).push(l); };
   const BAT = [3.95, 4.2, -0.95], ALT = [6.7, 4.35, -0.65], BUS = [2.15, 4.55, -1.05], AV = [2.15, 5.35, 0];
@@ -122,7 +122,7 @@ function buildX(S) {
   mk("navL", new THREE.SphereGeometry(0.22, 12, 8), TIPL); mk("navR", new THREE.SphereGeometry(0.22, 12, 8), TIPR); mk("navT", new THREE.SphereGeometry(0.2, 12, 8), TAIL);
   mk("beacon", new THREE.SphereGeometry(0.24, 12, 8), BCN);
   mk("strobes", new THREE.SphereGeometry(0.16, 10, 8), STL); mk("strobes", new THREE.SphereGeometry(0.16, 10, 8), STR);
-  const pitot = buildPitot(THREE, { parent: G, depthTest: false, renderOrder: 9, fillColor: 0x0c2c6e, inkColor: ACCH, opacity: 0.85 });
+  const pitot = buildPitot(THREE, { parent: G, depthTest: false, renderOrder: 9, fillColor: 0x663000, inkColor: ACCH, opacity: 0.85 });
   const PIT = pitot.tip; (parts.pitot ||= []).push(...pitot.parts);
   mk("mag", new THREE.CylinderGeometry(0.16, 0.16, 0.3, 12), MAG, [0, 0, Math.PI / 2]); mk("mag", new THREE.CylinderGeometry(0.16, 0.16, 0.3, 12), [MAG[0], MAG[1], -MAG[2]], [0, 0, Math.PI / 2]);
   const FW = (z, y = 4.6) => [3.55, y, z];
@@ -154,11 +154,11 @@ function buildX(S) {
     strobeL: [tight("Strobe", "strobe", 14, 22), STL], strobeR: [tight("Strobe", "strobe", -16, 16), STR],
     pitot: [TG.add("Pitot heat", { dx: 36, dy: 52 }), PIT], mag: [TG.add("Magnetos (own circuit)", { dx: -36, dy: 58 }), MAG] };
   let hint = null;
-  const paint = (k, on, lit, hex) => { (parts[k] || []).forEach((p) => { p.edge.color.setHex(on ? (hex || lit || ACCH) : OFFH); p.fill.color.setHex(on ? (hex || (lit ? 0x0c2c6e : 0x1a1d24)) : 0x1a1d24); p.fill.opacity = on && hex ? 0.95 : 0.85; }); (wires[k] || []).forEach((l) => { l.obj.material.color.setHex(on ? ACCH : OFFH); l.opacity = on ? 0.95 : 0.55; }); };
+  const paint = (k, on, lit, hex) => { (parts[k] || []).forEach((p) => { p.edge.color.setHex(on ? (hex || lit || ACCH) : OFFH); p.fill.color.setHex(on ? (hex || (lit ? 0x663000 : 0x1a1d24)) : 0x1a1d24); p.fill.opacity = on && hex ? 0.95 : 0.85; }); (wires[k] || []).forEach((l) => { l.obj.material.color.setHex(on ? ACCH : OFFH); l.opacity = on ? 0.95 : 0.55; }); };
   paint("mag", true, ACCH, 0xffffff);
   let st = { land: false, nav: false, beacon: false, strobes: false };
   return {
-    set(o) { paint("bat", o.bat, ACCH); paint("alt", o.alt || o.altBad, o.altBad ? REDH : ACCH, o.altBad ? 0x4a0d0d : 0x0c2c6e); paint("bus", o.bus, ACCH); paint("avion", o.avion, ACCH); paint("pitot", o.pitot, ACCH); paint("land", o.land, ACCH, o.land ? 0xfff4d4 : 0);
+    set(o) { paint("bat", o.bat, ACCH); paint("alt", o.alt || o.altBad, o.altBad ? REDH : ACCH, o.altBad ? 0x4a0d0d : 0x663000); paint("bus", o.bus, ACCH); paint("avion", o.avion, ACCH); paint("pitot", o.pitot, ACCH); paint("land", o.land, ACCH, o.land ? 0xfff4d4 : 0);
       paint("nav", o.nav, ACCH); paint("navL", o.nav, ACCH, o.nav ? NAVCOL.navL : 0); paint("navR", o.nav, ACCH, o.nav ? NAVCOL.navR : 0); paint("navT", o.nav, ACCH, o.nav ? NAVCOL.navT : 0);
       paint("beacon", o.beacon, ACCH, o.beacon ? 0xff2a2a : 0); paint("strobes", o.strobes, ACCH, o.strobes ? 0xf2f1ec : 0);
       st = { land: !!o.land, nav: !!o.nav, beacon: !!o.beacon, strobes: !!o.strobes };

@@ -1,9 +1,9 @@
 // Traffic pattern in ink 3D (AC 90-66C, AIM 4-3-3): the C172 model flies a rectangle with round turns around runway 9 on a loop,
 // climbing on upwind, level at pattern altitude on downwind, descending from abeam the approach end to a touch-and-go. The
 // leg it is on (or the leg you pick) is drawn in the accent, the rest of the track in dim ink; corner drop lines show height.
-import { frame, chips, row } from "./base.js?v=e464574498";
-import { planeStage } from "./planestage.js?v=e464574498";
-import { reduced } from "../core/util.js?v=e464574498";
+import { frame, chips, row } from "./base.js?v=f120f2b0ec";
+import { planeStage } from "./planestage.js?v=f120f2b0ec";
+import { reduced } from "../core/util.js?v=f120f2b0ec";
 import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
@@ -54,7 +54,7 @@ function build(def, side) { const pts = def.pts.map((p) => [p[0], p[1], p[2] * s
   return { S, len: acc, loop }; }
 // 7-segment digits painted on the runway (unit cell 1 wide, 2 tall)
 const SEG = { a: [[0, 2], [1, 2]], b: [[1, 2], [1, 1]], c: [[1, 1], [1, 0]], d: [[0, 0], [1, 0]], e: [[0, 1], [0, 0]], f: [[0, 2], [0, 1]], g: [[0, 1], [1, 1]] };
-const DIG = { 9: "abcdfg", 2: "abged", 7: "abc" };
+const DIG = ["abcdef","bc","abdeg","abcdg","bcfg","acdfg","acdefg","abc","abcdefg","abcdfg"];
 export function mount(host, opts = {}) {
   const F = frame(host, { cls: "capin pt3", corners: { tl: "Schematic" } });
   const still = reduced();
@@ -64,7 +64,7 @@ export function mount(host, opts = {}) {
   const res = new T.Vector2(1, 1), mats = [];
   const lm = (color, width, opacity) => { const m = new LineMaterial({ color, linewidth: width, transparent: true, opacity, depthWrite: false }); mats.push(m); return m; };
   const segs = (pairs, mat) => { const g = new LineSegmentsGeometry(); g.setPositions(new Float32Array(pairs.flat(2))); const l = new LineSegments2(g, mat); l.frustumCulled = false; world.add(l); return l; };
-  const INK = 0xf2f1ec, ACC = 0x3b82f6;
+  const INK = 0xf2f1ec, ACC = 0xffad42;
   // ground: faint grid; runway outline, threshold bars, numbers, centerline, aiming-point blocks
   const grid = new T.GridHelper(700, 28, INK, INK); grid.material.transparent = true; grid.material.opacity = 0.05; grid.position.set(RWL / 2, 0, 0); world.add(grid);
   const w = RWW / 2, rw = [[[0, 0, -w], [RWL, 0, -w]], [[0, 0, w], [RWL, 0, w]], [[0, 0, -w], [0, 0, w]], [[RWL, 0, -w], [RWL, 0, w]]];
@@ -72,14 +72,14 @@ export function mount(host, opts = {}) {
   for (const [x0, dir] of [[2, 1], [RWL - 2, -1]]) { for (let z = -w + 3; z <= w - 3 + 1e-6; z += 3) rw.push([[x0, 0, z], [x0 + dir * 7, 0, z]]);
     // aiming point: two blocks either side of the centerline
     for (const zz of [-6, 6]) { const xa = x0 + dir * 48, xb = xa + dir * 10; rw.push([[xa, 0, zz - 1.5], [xb, 0, zz - 1.5]], [[xa, 0, zz + 1.5], [xb, 0, zz + 1.5]], [[xa, 0, zz - 1.5], [xa, 0, zz + 1.5]], [[xb, 0, zz - 1.5], [xb, 0, zz + 1.5]]); } }
-  // numbers read by the pilot on approach: "9" at the west end (landing east), "27" at the east end (landing west)
+  const runway = opts.runway || 9;
   const paint = (str, x0, dir) => { const hgt = 5, wid = 3.2, gap = 1.6, tot = str.length * wid + (str.length - 1) * gap; [...str].forEach((ch, i) => { const u0 = -tot / 2 + i * (wid + gap);
       for (const k of DIG[ch]) { const [p, q] = SEG[k]; const map = ([u, v]) => [x0 + dir * v * hgt / 2 * 1.6, 0, dir * (u0 + u * wid)]; rw.push([map(p), map(q)]); } }); };
-  paint("9", 12, 1); paint("27", RWL - 12, -1);
+  paint(String(runway), 12, 1); paint(String((runway + 17) % 36 + 1), RWL - 12, -1);
   segs(rw, lm(INK, 1.3, 0.8));
   let windL = null; const mWind = lm(INK, 1.6, 0.7);
   const windArrow = () => { kill(windL); const z = -side * 46, x0 = RWL * 0.62, x1 = RWL * 0.38; windL = segs([[[x0, 0, z], [x1, 0, z]], [[x1, 0, z], [x1 + 9, 0, z - 5]], [[x1, 0, z], [x1 + 9, 0, z + 5]]], mWind); };
-  // the path: solid, dim white; the current (or picked) leg in the accent; corner drop lines show height; a blue line under the airplane
+  // the path: solid, dim white; the current (or picked) leg in the accent; corner drop lines show height; an amber line under the airplane
   let side = opts.right ? 1 : -1, mode = opts.entries ? "e45" : "circuit", pick = "live", P = null, curTag = null, t0 = performance.now();
   let ghost = null, faint = null, drops = null, accent = null, entryL = null;
   const pairsOf = (S0, f = () => true) => { const out = []; for (let i = 0; i + 1 < S0.length; i++) if (f(S0[i])) out.push([S0[i].p, S0[i + 1].p]); return out; };
@@ -97,7 +97,7 @@ export function mount(host, opts = {}) {
   function setAccent() { const tag = pick === "live" ? curTag : pick; kill(accent); accent = null; if (!tag) return; const pr = pairsOf(P.S, (o) => o.tag === tag); if (pr.length) accent = segs(pr, mAcc); tagEls.forEach((e) => e.classList.toggle("on", e.dataset.k === tag)); }
   // labels sit OUTSIDE the track: each leg's tag is pushed away from the pattern's middle
   const TAG = "position:absolute;left:0;top:0;z-index:3;pointer-events:none;white-space:nowrap;font:600 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:rgba(242,241,236,.8);background:rgba(10,10,11,.72);border:1px solid rgba(242,241,236,.25);border-radius:4px;padding:4px 6px;transform:translate(-50%,-50%)";
-  const sty = document.createElement("style"); sty.textContent = ".pt3-tag.on{color:#bfdbfe!important;border-color:#3b82f6!important}.pt3-tag.wind{border-color:transparent!important;background:none!important;color:rgba(242,241,236,.6)!important}"; F.stage.append(sty);
+  const sty = document.createElement("style"); sty.textContent = ".pt3-tag.on{color:#ffe2a9!important;border-color:#ffad42!important}.pt3-tag.wind{border-color:transparent!important;background:none!important;color:rgba(242,241,236,.6)!important}"; F.stage.append(sty);
   const tagEls = []; const mkTag = (k, text) => { const e = document.createElement("div"); e.className = "pt3-tag"; e.dataset.k = k; e.style.cssText = TAG; e.textContent = text; e.setAttribute("aria-hidden", "true"); F.stage.append(e); tagEls.push(e); return e; };
   ["dep", "xw", "dw", "base", "final"].forEach((k) => mkTag(k, NAME[k])); mkTag("wind", "Wind 090°").classList.add("wind");
   let tagPos = {};
@@ -137,7 +137,7 @@ export function mount(host, opts = {}) {
   const r1 = row(F.ctrl, "Pattern"); chips(r1, [["-1", "Left traffic"], ["1", "Right traffic"]], String(side), (v) => { side = +v; rebuild(); fit(900); intro(); }, { label: "Pattern direction" });
   if (opts.entries) { const r2 = row(F.ctrl, "Fly"); chips(r2, [["e45", "45° entry"], ["mid", "Midfield"], ["out", "Departure"], ["si", "Straight-in"], ["circuit", "Full circuit"]], mode, (v) => { mode = v; t0 = performance.now(); rebuild(); fit(900); if (ENTRY[v]) say(v); else intro(); }, { label: "Entries and exits" }); }
   else { const r2 = row(F.ctrl, "Leg"); chips(r2, [["live", "Follow"], ["dep", "Upwind"], ["xw", "Crosswind"], ["dw", "Downwind"], ["base", "Base"], ["final", "Final"]], "live", (v) => { pick = v; setAccent(); if (v === "live") { if (curTag) say(curTag); } else say(v); }, { label: "Pattern leg" }); }
-  function intro() { if (mode !== "circuit" && ENTRY[mode]) return say(mode); F.caption(side < 0 ? "Left traffic · runway 9" : "Right traffic · runway 9", "Pick a leg, or follow the airplane"); F.explain((side < 0 ? "Left traffic is the default: at a non-towered airport in Class G, fixed-wing airplanes make all turns to the left unless approved lights or markings show right traffic. <span class=\"src\">14 CFR 91.126(b)</span>" : "Right traffic is used only where the airport shows it with approved lights or markings (or the Chart Supplement lists it). Look for traffic pattern indicators at the segmented circle. <span class=\"src\">14 CFR 91.126(b)</span>") + " <span class=\"src\">Schematic: the pattern is drawn to scale for a 5,000 ft runway and 1,000 ft pattern altitude; the runway width and the airplane are enlarged.</span>"); }
+  function intro() { if (mode !== "circuit" && ENTRY[mode]) return say(mode); F.caption((side < 0 ? "Left" : "Right") + " traffic · runway " + runway, "Pick a leg, or follow the airplane"); F.explain((side < 0 ? "Left traffic is the default: at a non-towered airport in Class G, fixed-wing airplanes make all turns to the left unless approved lights or markings show right traffic. <span class=\"src\">14 CFR 91.126(b)</span>" : "Right traffic is used only where the airport shows it with approved lights or markings (or the Chart Supplement lists it). Look for traffic pattern indicators at the segmented circle. <span class=\"src\">14 CFR 91.126(b)</span>") + " <span class=\"src\">Schematic: the pattern is drawn to scale for a 5,000 ft runway and 1,000 ft pattern altitude; the runway width and the airplane are enlarged.</span>"); }
   rebuild(); intro();
   S.animate((now) => frameAt(now), { idle: still });
   if (still) frameAt(performance.now());

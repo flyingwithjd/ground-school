@@ -1,18 +1,20 @@
-import { h, esc, pct, fmtDue, toast, download, shuffle } from "../core/util.js?v=e464574498";
-import { S, save, exportJSON, importJSON, reset } from "../core/store.js?v=e464574498";
-import { get } from "../core/srs.js?v=e464574498";
-import { STAGES, MODULES, STAGE_CHECK, SUBJECTS } from "../../data/course.js?v=e464574498";
-import { LESSONS, QUESTIONS, TOPICS, ORDER, lessonItems } from "../../data/index.js?v=e464574498";
-import { stageProgress, stats, lessonStats, classify, topicList, dueIds, nextDue, nextLesson, weakest, buildQueue, lessonDone, blindList, onlyReached } from "../core/progress.js?v=e464574498";
-import { session, practiceSet } from "./quiz.js?v=e464574498";
-import { nextStep, pagesOf, pageIndex, pageIds, pageStats, wrapPool } from "../core/flow.js?v=e464574498";
-import { blindPages, blindLesson } from "./blindlesson.js?v=e464574498";
-import { G, rich } from "../core/rich.js?v=e464574498";
-import { T5, dayKey } from "../core/today.js?v=e464574498";
-import { ktHistory, ktDay } from "../core/kthist.js?v=e464574498";
-import { reachedSet } from "../core/progress.js?v=e464574498";
-import { recommendedReading, stageReading, BOOKS } from "../core/reading.js?v=e464574498";
-import { mountViz } from "../viz/index.js?v=e464574498";
+import { validCircuit, phases } from "../core/circuit.js?v=f120f2b0ec";
+import { drawing, horizon, rose } from "./illustrations.js?v=f120f2b0ec";
+import { h, esc, pct, fmtDue, toast, download, shuffle } from "../core/util.js?v=f120f2b0ec";
+import { S, save, exportJSON, importJSON, reset } from "../core/store.js?v=f120f2b0ec";
+import { get } from "../core/srs.js?v=f120f2b0ec";
+import { STAGES, MODULES, STAGE_CHECK, SUBJECTS } from "../../data/course.js?v=f120f2b0ec";
+import { LESSONS, QUESTIONS, TOPICS, ORDER, lessonItems } from "../../data/index.js?v=f120f2b0ec";
+import { stageProgress, stats, lessonStats, classify, topicList, dueIds, nextDue, nextLesson, weakest, buildQueue, lessonDone, blindList, onlyReached } from "../core/progress.js?v=f120f2b0ec";
+import { session, practiceSet } from "./quiz.js?v=f120f2b0ec";
+import { nextStep, pagesOf, pageIndex, pageIds, pageStats, wrapPool } from "../core/flow.js?v=f120f2b0ec";
+import { blindPages, blindLesson } from "./blindlesson.js?v=f120f2b0ec";
+import { G, rich } from "../core/rich.js?v=f120f2b0ec";
+import { T5, dayKey } from "../core/today.js?v=f120f2b0ec";
+import { ktHistory, ktDay } from "../core/kthist.js?v=f120f2b0ec";
+import { reachedSet } from "../core/progress.js?v=f120f2b0ec";
+import { recommendedReading, stageReading, BOOKS } from "../core/reading.js?v=f120f2b0ec";
+import { mountViz } from "../viz/index.js?v=f120f2b0ec";
 const page = (host) => { const p = h("div", { class: "page" }); host.append(p); return p; };
 const meter = (x, big) => `<div class="meter${big ? " big" : ""}"><i style="width:${Math.round(x * 100)}%"></i></div>`;
 const stageLessons = (s) => [...s.ground, ...s.flight].flatMap((id) => [id, ...((LESSONS[id] && LESSONS[id].includes) || [])]);
@@ -23,16 +25,19 @@ const foot = () => `<div class="footer">Squawk School is a study aid for ground 
 
 export function home(host) {
   const p = page(host);
+  p.classList.add("home-page");
   // No progress = no question answered yet. Until then the page is just a clear way in: Begin, and the airplane.
   const answered = Object.values(S().items).some((it) => it && it.n > 0);
   if (!answered) {
     const ns0 = nextStep(); const started = Object.values(S().lessons).some((x) => x && (x.read || []).length) && ns0.lid; const SL = started && LESSONS[ns0.lid];
     const go = started ? ns0.href : `#/lesson/${ORDER.find((id) => LESSONS[id])}/0`;
-    p.innerHTML = `<section class="hero hero-start"><span class="label">Private pilot ground school</span><h1>Learn it. Squawk it.</h1>
-  <p>Short lessons, visuals you can play with, and questions that come back right before you would forget them.</p>
-  <div class="btns start-btns"><a class="btn pri arrow" id="begin" href="${go}">${started ? (ns0.kind === "cp" ? `Quick Check · ${esc(SL.code)}` : `Continue ${esc(SL.code)}`) : "Begin"}</a><a class="btn ghost" href="#/course">Browse the course</a></div>${started ? "" : `<p class="start-first">First up: the airplane itself. Tap a control and watch it move.</p>`}<p class="kt-nudge"><a href="#/ktest">Already studying? Take a practice test</a></p></section>`;
-    const hs = p.querySelector(".hero-start"); hs.insertAdjacentHTML("afterend", `<div class="hero172-slot"></div>`); import("./hero172.js?v=e464574498").then((m) => m.mountHero172(p.querySelector(".hero172-slot"))).catch(() => {});
-    p.insertAdjacentHTML("beforeend", foot()); return;
+    p.innerHTML = `<section class="home-flight"><div class="hero hero-start">
+      <span class="label">Private pilot ground school</span><h1>Learn it. <span>Squawk it.</span></h1>
+      <p>Get to know the Cessna 172S, practice radio calls and test your decisions from preflight to landing.</p>
+      <div class="btns start-btns"><a class="btn pri arrow" id="begin" href="${go}">${started ? (ns0.kind === "cp" ? `Quick Check · ${esc(SL.code)}` : `Continue ${esc(SL.code)}`) : "Begin"}</a><a class="btn" href="#/course">Browse the course</a></div>
+    </div></section>`;
+    finishHome(p);
+    return;
   }
   // With progress, three things and nothing else: where to continue, how ready you are, and what to revisit.
   const CS = curStage(); const sp = stageProgress(CS.n);
@@ -59,7 +64,25 @@ export function home(host) {
       : `<div class="cell" id="blind-none"><span class="label">Blind spots</span><div class="num">0</div><p>Nothing to revisit. A question you miss will show up here.</p></div>`);
   g.querySelectorAll(".go-sg").forEach((e) => { const go = (ev) => { ev.preventDefault(); ev.stopPropagation(); location.hash = e.dataset.href; }; e.onclick = go; e.onkeydown = (ev) => { if (ev.key === "Enter" || ev.key === " ") go(ev); }; });
   p.append(g);
-  p.insertAdjacentHTML("beforeend", foot());
+  nx.classList.add("home-flight","return-flight");
+  const brief = h("div",{class:"home-next"});
+  brief.append(...nx.childNodes); nx.append(brief);
+  finishHome(p);
+}
+function finishHome(p){
+  const display=p.querySelector(".home-flight");
+  display.insertAdjacentHTML("beforeend",`<div class="hero172-slot">${horizon()}${rose()}</div>`);
+  const slot=display.querySelector(".hero172-slot");
+  import("./hero172.js?v=f120f2b0ec").then(m=>{if(slot.isConnected)m.mountHero172(slot)});
+  const lab=S().lab;
+  const count=validCircuit(lab) ? lab.answers.filter(Number.isInteger).length : 0;
+  const card=(href,key,title,copy)=>`<a href="${href}" class="home-card">${drawing(key)}<div><h3>${title}</h3><p>${copy}</p></div><span aria-hidden="true">↗</span></a>`;
+  p.insertAdjacentHTML("beforeend",`<section class="home-practice"><div class="list-head"><h2>Practice</h2><a href="#/tools">All tools →</a></div>
+    <div class="home-options">
+      ${card("#/flight","route","Flight Lab",count ? `${count} of ${phases.length} decisions · ${count===phases.length?"Review your flight":"Pick up where you left off"}`:"Work through six decisions on one circuit.")}
+      ${card("./radio/","tower","Radio trainer","Talk to Ground, Tower or local traffic.")}
+      ${card("#/ktest","test","Practice test","60 FAA-style questions in two hours.")}
+    </div></section>${foot()}`);
 }
 // ---- Today's 5 and the scenario of the day (reachable from Tools) ----
 // Up to 5 questions for today: blind spots that are ready, then due reviews, then new questions from pages you've read.
@@ -67,7 +90,7 @@ function todayQueue() { const ready = blindList({ ready: true }), due = dueIds()
   const fresh = pool.filter((id) => !get(id) || !get(id).n);
   return [...new Set([...ready, ...due, ...shuffle(fresh)])].slice(0, T5.GOAL); }
 // Scenario of the day: one scenario card per day, picked from lessons you've opened (any lesson if none yet). Same pick all day.
-async function scenOfDay() { const { SCEN } = await import("../../data/scenarios.js?v=e464574498");
+async function scenOfDay() { const { SCEN } = await import("../../data/scenarios.js?v=f120f2b0ec");
   const R = reachedSet(), seen = new Set([...R].map((k) => k.split("/")[0]));
   let pool = Object.entries(SCEN).filter(([l]) => seen.has(l)); if (!pool.length) pool = Object.entries(SCEN);
   const all = pool.flatMap(([l, a]) => a.map((s) => ({ l, s }))); if (!all.length) return null;
@@ -98,15 +121,15 @@ export function course(host) {
   // Units taught inside a lesson: its own includes, plus module units (V-Speeds, Wind, Radio, Flows...) whose parent it is.
   const inc = (L) => [...(L.includes || []), ...MODULES.filter((m) => m.partOf === L.id).flatMap((m) => m.units)].map((u) => LESSONS[u]).filter(Boolean);
   const loose = (S0) => MODULES.filter((m) => !m.partOf).flatMap((m) => m.units).map((u) => LESSONS[u]).filter((L) => L && (L.stage || 1) === S0.n);
-  const stageBlock = (S0) => `<section class="section-gap"><div class="list-head"><span class="label">${esc(S0.title)} · ground</span><span class="label">Readiness</span></div>
+  const stageBlock = (S0) => `<section class="section-gap course-stage" id="stage-${S0.n}"><div class="list-head"><span class="label">${esc(S0.title)} · ground</span><span class="label">Readiness</span></div>
     <p class="dim" style="font-size:15.5px;margin:10px 6px 6px">${esc(S0.sub)}</p>
     ${S0.ground.map((id) => { const L = LESSONS[id]; const kids = inc(L); return row(L) + (kids.length ? `<div class="subrows">${kids.map((U) => row(U)).join("")}</div>` : ""); }).join("")}
     ${loose(S0).map((U) => row(U)).join("")}
     ${S0.flight.length ? `<div class="list-head section-gap"><span class="label">${esc(S0.title)} · flight lesson briefings</span><span class="label">Readiness</span></div>${S0.flight.map((id) => row(LESSONS[id])).join("")}` : ""}</section>`;
-  const full = () => `${STAGES.map(stageBlock).join("")}
+  const full = () => `<nav class="course-jump" aria-label="Jump to stage">${STAGES.map(s=>`<button type="button" data-stage="${s.n}"><span>Stage ${s.n}</span><small>${stageProgress(s.n).lessonsDone} / ${stageProgress(s.n).lessonsTotal} ${stageProgress(s.n).lessonsTotal===1?"unit":"units"}</small></button>`).join("")}</nav>${STAGES.map(stageBlock).join("")}
   <div class="list-head section-gap"><span class="label">Modules · the same units grouped by subject</span><span class="label">Readiness</span></div>
   ${MODULES.map((m) => { const st = stats(m.units.flatMap((u) => lessonItems(u))); return `<a class="row" href="#/module/${m.id}"><span class="code">${esc(m.id.toUpperCase().slice(0, 6))}</span><span><div class="t">${esc(m.title)}</div><div class="s">${esc(m.sub)}</div></span><span class="rd"><div class="meter"><i style="width:${Math.round(st.readiness * 100)}%"></i></div><span class="pr">${st.seen ? pct(st.readiness) : "–"}</span></span></a>`; }).join("")}`;
-  p.innerHTML = `<section class="hero course-hero"><span class="label">Course</span><h1>Find a lesson</h1><p>Search, or tap a subject. Results are in course order, Stage 1 first. The bar on each row is readiness: what you would recall today.</p></section>
+  p.innerHTML = `<section class="hero course-hero"><span class="label">Course</span><h1>Find a lesson</h1><p>Search by topic or jump to a stage. Each bar estimates how much you’d recall today.</p></section>
   <div class="finder"><div class="field search"><input type="search" id="cq" placeholder="Search lessons, pages and terms" aria-label="Search lessons, pages and terms" autocomplete="off" enterkeyhint="go"></div>
   <div class="chips frow" id="cf-subj" role="group" aria-label="Subject"></div></div>
   <div id="clist"></div>
@@ -130,7 +153,14 @@ export function course(host) {
   function draw() { const q = f.q.trim();
     if (q) { const r = search(q); list.innerHTML = `<div class="list-head section-gap"><span class="label">Results for “${esc(q)}”</span><span class="pct">${r.length}</span></div>` + (r.length ? r.map((x) => `<a class="row srow" href="${x.href}"><span class="code">${x.k}</span><span><div class="t">${esc(x.t)}</div><div class="s">${esc(x.s)}</div></span></a>`).join("") : `<p class="dim mt">No match. Try a shorter word, or clear the subject.</p>`); return; }
     if (f.subj) { const ids = filtered(); list.innerHTML = ids.length ? byStage(ids) : `<p class="dim mt">Nothing matches.</p>`; return; }
-    list.innerHTML = full(); }
+    list.innerHTML = full();
+    for(const b of list.querySelectorAll("[data-stage]")) b.onclick=()=>{
+      const block=p.querySelector("#stage-"+b.dataset.stage);
+      block.tabIndex=-1;
+      block.focus({preventScroll:true});
+      block.scrollIntoView({block:"start"});
+    };
+  }
   function upd() { keep(); chipsDraw(); draw(); }
   inp.oninput = () => { f.q = inp.value; keep(); draw(); };
   inp.onkeydown = (e) => { if (e.key === "Enter") { const a = list.querySelector("a.row"); if (a) { e.preventDefault(); location.hash = a.getAttribute("href"); } } };
@@ -143,6 +173,12 @@ export function moduleView(host, id) { const m = MODULES.find((x) => x.id === id
 function runSession(host, opts) { const p = page(host); const s = session(p, { ...opts, onExit: opts.onExit || (() => history.length > 1 ? history.back() : (location.hash = "#/")) }); return s; }
 export function review(host) { const due = dueIds(); const pool = onlyReached(allCourseIds());
   const seen = pool.filter((id) => get(id) && get(id).n).sort((a, b) => (get(a).ivl - get(b).ivl));
+  if(!seen.length && !due.length){
+    const p=page(host);
+    p.innerHTML=`<section class="hero review-new">${drawing("radar")}<span class="label">Review</span><h1>Build your review list</h1><p>Answer a few questions in a lesson. They’ll return here for practice as your recall fades.</p>
+      <div class="btns mt"><a class="btn pri arrow" href="${nextStep().href || "#/course"}">Go to your lesson</a><a class="btn" href="#/flight">Try Flight Lab</a></div></section>`;
+    return;
+  }
   const b = new Set(blindList({ ready: true })); const queue = [...due.filter((id) => b.has(id)).slice(0, 10), ...due.filter((id) => !b.has(id))].slice(0, 25);
   return runSession(host, { queue, more: (ex) => [...due, ...seen].filter((id) => !ex.has(id)).slice(0, 10), mode: "review", title: "Review", label: due.length ? `Review · ${due.length} ready` : "Review", intro: due.length ? "" : (seen.length ? `Nothing is waiting. Your next review is ${fmtDue(nextDue())}. You can still practice now — answering early is just extra practice.` : "Nothing to review yet. Read a lesson and answer its questions, and they'll come back here when it's time to look again."), onExit: () => (location.hash = "#/") }); }
 // Every open blind spot whose 12-hour wait is over, Certain misses first.
@@ -168,7 +204,7 @@ export function map(host) {
   const need = by("over", "weak", "fading").sort((a, b) => ["over", "weak", "fading"].indexOf(a.c) - ["over", "weak", "fading"].indexOf(b.c)), good = by("building", "strong");
   const open = blindList(); const ns = nextStep(); const NL = ns.lid && LESSONS[ns.lid];
   const up = NL ? `<section class="card up-next" id="up-next"><span class="label">Up next</span><h3>${esc(NL.code)} · ${esc(NL.title)}</h3><div class="btns mt"><a class="btn ${rows.length ? "" : "pri "}arrow" href="${ns.href}">${ns.nRead ? "Continue" : "Begin"}</a></div></section>` : "";
-  p.innerHTML = `<section class="hero"><span class="label">Blind spots</span><h1>${need.length || open.length ? "A few things to revisit" : "How it's going"}</h1><p>${rows.length ? "This page shows the topics you've studied. Anything you missed shows up here, so you can go back to it before it fades." : "As you answer questions, this page shows what's solid and what's worth another look."}</p></section>
+  p.innerHTML = `<section class="hero review-new">${drawing("radar")}<span class="label">Blind spots</span><h1>${need.length || open.length ? "A few things to revisit" : "How it's going"}</h1><p>${rows.length ? "This page shows the topics you've studied. Anything you missed shows up here, so you can go back to it before it fades." : "As you answer questions, this page shows what's solid and what's worth another look."}</p></section>
   ${open.length ? `<div class="card" id="blind-open"><div class="list-head" style="margin:0"><span class="label">Missed questions</span><span class="pct">${open.length}</span></div><p class="dim mt" style="font-size:16px">Each comes back about 12 hours after the miss. Reread the page, then try it again.</p><div class="btns mt"><a class="btn pri arrow" href="#/blindspots">Review blind spots</a><a class="btn ghost arrow" id="bs-guide" href="#/guide">Study guide</a></div></div>` : ""}
   ${need.length ? `<section class="section-gap"><div class="list-head"><span class="label">Worth another look</span><span class="pct">${need.length}</span></div><div class="heat mt">${need.slice(0, 6).map(tile).join("")}</div>${need.length > 6 ? `<details class="more mt"><summary>${need.length - 6} more</summary><div class="heat mt">${need.slice(6).map(tile).join("")}</div></details>` : ""}</section>` : (rows.length ? `<div class="card"><h3>Nothing needs a second look.</h3><p class="dim mt">Everything you've studied is holding up. Keep going.</p></div>` : "")}
   ${good.length ? `<section class="section-gap"><details class="more"><summary>Going well · ${good.length} topic${good.length === 1 ? "" : "s"}</summary><div class="heat mt">${good.map(tile).join("")}</div></details></section>` : ""}
@@ -193,10 +229,11 @@ export function tools(host) {
   const lastKt = last ? `Last: ${Math.round(last.score * 100)}% on ${ktDay(last.t)}.` : "No hints. FAA figures. 70% to pass.";
   const lastSim = sims.length ? ` Last score ${Math.round(sims[sims.length - 1].score * 100)}%.` : "";
   const row = (href, title, sub) => `<a class="tool-row" href="${href}"><span><div class="t">${title}</div><div class="s">${sub}</div></span><span class="chev" aria-hidden="true">→</span></a>`;
-  p.innerHTML = `<section class="hero tools-hero"><div><span class="label">Tools</span><h1>Practice and look things&nbsp;up</h1></div><a class="tools-set" href="#/settings">Settings</a></section>
+  p.innerHTML = `<section class="hero tools-hero"><div><span class="label">Tools</span><h1>Practice &amp; reference</h1></div><a class="tools-set" href="#/settings">Settings</a></section>
+  <a class="tool-feat lab-feature" href="#/flight">${drawing("route")}<span class="label">Flight Lab</span><h3>Fly a practice circuit</h3><p>Make six decisions at Squawk Field and revisit the skills you missed.</p><span class="go btn arrow">Open Flight Lab</span></a>
   <div class="tools-group" id="tools-practice">
     <span class="label tools-head">Test yourself</span>
-    <a class="tool-feat" id="ktest-tile" href="#/ktest"><span class="label">FAA-style knowledge test</span><h3>60 questions, 2 hours</h3><p>${lastKt}</p><span class="go btn pri arrow">Start</span></a>
+    <a class="tool-feat" id="ktest-tile" href="#/ktest">${drawing("test")}<span class="label">FAA-style knowledge test</span><h3>60 questions, 2 hours</h3><p>${lastKt}</p><span class="go btn pri arrow">Start</span></a>
     <div class="tool-list">
       ${row("#/sim", "Stage Checks", `Timed written, 80% to pass.${lastSim}`)}
       ${row("#/today", "Quick practice", "Five questions, about 3 minutes")}
@@ -208,11 +245,11 @@ export function tools(host) {
   </div>
   <div class="tools-group" id="tools-radio">
     <span class="label tools-head">Radio</span>
-    <a class="tool-feat" id="radio-tile" href="./radio/"><span class="label">3D Radio Trainer</span><h3>Radio practice</h3><p>Practice one call, try a listening drill or fly from a non-towered field into Class C.</p><span class="go btn pri arrow">Open Radio</span></a>
+    <a class="tool-feat" id="radio-tile" href="./radio/">${drawing("tower")}<span class="label">3D Radio Trainer</span><h3>Radio practice</h3><p>Practice one call, try a listening drill or fly from a non-towered field into Class C.</p><span class="go btn pri arrow">Open Radio</span></a>
   </div>
   <div class="tools-group" id="tools-proc">
     <span class="label tools-head">Procedures</span>
-    <a class="tool-feat" id="proc-tile" href="#/procedures"><span class="label">Checklists</span><h3>From walk-around to shutdown</h3><p>Every normal-procedure flow, plus emergencies, in one place.</p><span class="go btn pri arrow">Open</span></a>
+    <a class="tool-feat" id="proc-tile" href="#/procedures">${drawing("radar")}<span class="label">Checklists</span><h3>From walk-around to shutdown</h3><p>Every normal-procedure flow, plus emergencies, in one place.</p><span class="go btn pri arrow">Open</span></a>
     <div class="tool-list">
       ${row("#/procedures/walk", "Preflight walk-around", "Eight stations, cabin to left wing")}
       ${row("#/procedures/start", "Engine start", "The start flow, from setup to after start")}
@@ -231,29 +268,29 @@ export function tools(host) {
     </div>
   </div>${foot()}`;
 }
-export { sim, check } from "./checks.js?v=e464574498";
+export { sim, check } from "./checks.js?v=f120f2b0ec";
 export function glossary(host, focus) { const p = page(host); const keys = Object.keys(G).sort(); const slug = (k) => k.replace(/\s+/g, "-");
   p.innerHTML = `<section class="hero"><span class="label">Glossary</span><h1>Terms, plainly</h1><p>Every underlined term in a lesson opens its definition. Airspeed symbols like V<sub>FE</sub> are explained with the dial in <a href="#/lesson/vs1">V-speeds</a>.</p></section>`;
-  const inp = h("input", { type: "search", placeholder: "Search terms", "aria-label": "Search terms" }); p.append(h("div", { class: "field", style: "max-width:28rem" }, inp)); const list = h("div", { class: "mt" }); p.append(list);
+  const inp = h("input", { type: "search", placeholder: "Search terms and definitions", "aria-label": "Search terms and definitions" }); p.append(h("div", { class: "field", style: "max-width:28rem" }, inp)); const list = h("div", { class: "mt" }); p.append(list);
   const draw = () => { const q = inp.value.trim().toLowerCase(); list.innerHTML = keys.filter((k) => !q || k.includes(q) || G[k].def.toLowerCase().includes(q)).map((k) => `<div class="row grow" id="g-${esc(slug(k))}" style="grid-template-columns:1fr;gap:6px"><div class="t">${esc(G[k].term)}</div><div class="s" style="font-size:16px">${G[k].def}${G[k].src ? ` <span class="src">${esc(G[k].src)}</span>` : ""}${G[k].more ? ` <a class="src" href="${esc(G[k].more[0])}">${esc(G[k].more[1])}</a>` : ""}</div></div>`).join("") || `<p class="dim">No match.</p>`; };
   inp.oninput = draw; draw();
   if (focus) { const row = list.querySelector(`#g-${CSS.escape(slug(focus.toLowerCase()))}`); if (row) { row.classList.add("hit"); setTimeout(() => row.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }), 60); } } }
 export function settings(host) { const p = page(host); const st = S();
-  p.innerHTML = `<section class="hero"><span class="label">Progress and settings</span><h1>Your data, your device</h1><p>Nothing leaves this browser. No account, no server. Clearing site data erases progress, so export a backup now and then.</p></section>`;
+  p.innerHTML = `<section class="hero"><span class="label">Progress and settings</span><h1>Your study progress</h1><p>Course and Flight Lab progress save in this browser. Export a backup before clearing site data or changing devices. Radio keeps a separate history.</p></section>`;
   const c2 = h("div", { class: "card" }); c2.innerHTML = `<span class="label">New questions per session</span><p class="dim mt" style="font-size:16px">How many new questions each practice session adds, after the ones that are ready to review.</p>`;
   const ch2 = h("div", { class: "chips mt" }); [6, 12, 20].forEach((n) => { const b = h("button", { class: "chip" + (st.settings.newPerSession === n ? " on" : ""), type: "button" }, String(n)); b.onclick = () => { st.settings.newPerSession = n; save(); ch2.querySelectorAll(".chip").forEach((x) => x.classList.toggle("on", x === b)); }; ch2.append(b); }); c2.append(ch2);
   const c3 = h("div", { class: "card" }); c3.innerHTML = `<span class="label">Backup</span><p class="dim mt" style="font-size:16px">${Object.keys(st.items).length} items with history. Started ${new Date(st.created).toLocaleDateString()}.</p>`;
   const ex = h("button", { class: "btn", type: "button" }, "Export progress"); ex.onclick = () => download(`squawk-school-progress-${new Date().toISOString().slice(0, 10)}.json`, exportJSON());
   const file = h("input", { type: "file", accept: "application/json,.json", hidden: true }); const im = h("button", { class: "btn", type: "button" }, "Import progress"); im.onclick = () => file.click();
-  file.onchange = async () => { const f = file.files[0]; if (!f) return; try { const t = await f.text(); if (!confirm("Replace the progress in this browser with the file's progress?")) return; importJSON(t); toast("Progress imported."); location.hash = "#/"; } catch (e) { toast(e.message || "Import failed."); } };
-  const rs = h("button", { class: "btn ghost", type: "button" }, "Reset everything"); rs.onclick = () => { if (confirm("Erase all progress in this browser? Export first if you want a backup.")) { reset(); toast("Progress erased."); location.hash = "#/"; } };
+  file.onchange = async () => { const f = file.files[0]; if (!f) return; try { const t = await f.text(); if (!confirm("Replace course and Flight Lab progress with the saved backup?")) return; importJSON(t); toast("Progress imported."); location.hash = "#/"; } catch (e) { toast(e.message || "Import failed."); } };
+  const rs = h("button", { class: "btn ghost", type: "button" }, "Reset course and Flight Lab"); rs.onclick = () => { if (confirm("Clear course and Flight Lab progress in this browser? Export first to keep a backup.")) { reset(); toast("Progress erased."); location.hash = "#/"; } };
   c3.append(h("div", { class: "btns mt" }, ex, im, rs, file));
   p.append(c2, c3); p.insertAdjacentHTML("beforeend", `<div class="card"><span class="label">How reviews work</span><div class="prose mt" style="font-size:16px"><p>Every question comes back after a while, so you remember it for good. Answer it right and it waits longer before the next time: a day, then a few days, then weeks. Miss it and it comes back sooner, after about 12 hours, as a blind spot. A blind spot clears after you get it right on two different days (three if you were certain and wrong).</p><p>After each answer you tap how sure you were: Guessed, Fairly sure or Certain. Readiness only counts answers you got right and were sure about, so a lucky guess doesn't count as knowing it. Answering early is fine: it's extra practice and never changes when a question comes back.</p><p>Inside a lesson, a short Quick Check follows every few pages, and a Knowledge Check ends it. They only ask about pages you've opened, and you can skip any of them. A lesson counts as finished once you've been through it, whatever your score.</p></div></div>`);
   p.insertAdjacentHTML("beforeend", foot()); }
 export function about(host) { const p = page(host);
-  p.innerHTML = `<section class="hero"><span class="label">About Squawk School</span><h1>Sources and licenses</h1><p>Squawk School is private pilot ground school you can study anywhere: every lesson, visual and check below is built from the FAA sources listed here.</p></section><div class="prose">
+  p.innerHTML = `<section class="hero"><span class="label">About Squawk School</span><h1>Sources and licenses</h1><p>Squawk School combines ground lessons, cockpit exercises and radio practice. Use these references to check what you’ve learned.</p></section><div class="prose">
   <h4>Teaching sources</h4><ul><li>Pilot's Handbook of Aeronautical Knowledge, FAA-H-8083-25C (PHAK), with its MOSAIC addendum (October 20, 2025)</li><li>Airplane Flying Handbook, FAA-H-8083-3C (AFH)</li><li>Aviation Weather Handbook, FAA-H-8083-28B (AWH, April 2026)</li><li>Private Pilot for Airplane Category Airman Certification Standards, FAA-S-ACS-6C (ACS)</li><li>Aeronautical Information Manual (AIM), chapters 2, 4 and 7</li><li>14 CFR Parts 61 and 91, current text from the eCFR</li><li>AC 150/5340-1M Standards for Airport Markings; AC 150/5340-18H Standards for Airport Sign Systems; AC 90-66C Non-Towered Airport Flight Operations; AC 00-46F Aviation Safety Reporting Program</li><li>Cessna 172S limitations and performance figures as published by the manufacturer, stated as facts for study. No manufacturer text or figures are reproduced. Use the POH for your airplane.</li></ul>
   <p>Citations name the chapter, section or regulation. Procedures are marked to confirm with your instructor and your aircraft's POH, because flight schools and airplanes differ.</p>
   <h4>Software and fonts</h4><ul><li>three.js r181, MIT License</li><li>GSAP 3.14, GreenSock Standard "No Charge" License (vendored, not loaded in this build)</li><li>Inter and IBM Plex Mono, SIL Open Font License 1.1</li></ul><p>License texts are in the LICENSES folder.</p>
   <h4>Not affiliated</h4><p>Squawk School is an independent study aid. Not affiliated with or endorsed by the FAA or Textron Aviation. Cessna and Skyhawk are trademarks of their owner.</p></div>`; }
-export { coverage, presolo } from "./checks.js?v=e464574498";
+export { coverage, presolo } from "./checks.js?v=f120f2b0ec";

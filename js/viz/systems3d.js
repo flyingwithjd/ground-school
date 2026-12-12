@@ -11,17 +11,17 @@
 //    tops of the pedals.
 // Coordinates are the model's (x forward, y up, z right; firewall x 3.62 = FS 0, mains x -1.22, track 4.1 ft each side).
 // Exact routing of wires and lines is schematic; locations of the parts follow the POH.
-import { chips } from "./base.js?v=e464574498";
-import { tags3d } from "./tags3d.js?v=e464574498";
-import { glowSprite, lightPulse, landingBeam } from "./lightglow.js?v=e464574498";
-import { buildPitot } from "./pitot3d.js?v=e464574498";
-import { rich } from "../core/rich.js?v=e464574498";
-import { h } from "../core/util.js?v=e464574498";
-const ACC = 0x3b82f6, XM = -1.22, WZ = -4.1;
+import { chips } from "./base.js?v=f120f2b0ec";
+import { tags3d } from "./tags3d.js?v=f120f2b0ec";
+import { glowSprite, lightPulse, landingBeam } from "./lightglow.js?v=f120f2b0ec";
+import { buildPitot } from "./pitot3d.js?v=f120f2b0ec";
+import { rich } from "../core/rich.js?v=f120f2b0ec";
+import { h } from "../core/util.js?v=f120f2b0ec";
+const ACC = 0xffad42, XM = -1.22, WZ = -4.1;
 export function systems(S, F, { cowl, animatePose, setPoseNow }) {
   const THREE = S.THREE, G = S.cueGroup, groups = { elec: new THREE.Group(), brk: new THREE.Group(), brkLine: new THREE.Group(), pedals: new THREE.Group() };
   Object.values(groups).forEach((g) => { g.visible = false; G.add(g); });
-  const fill = new THREE.MeshBasicMaterial({ color: 0x0c2c6e, transparent: true, opacity: 0.85, depthTest: false, depthWrite: false });
+  const fill = new THREE.MeshBasicMaterial({ color: 0x663000, transparent: true, opacity: 0.85, depthTest: false, depthWrite: false });
   const edge = new THREE.LineBasicMaterial({ color: ACC, transparent: true, depthTest: false });
   const solid = (geo, at, grp, rot) => { const m = new THREE.Mesh(geo, fill); const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 25), edge); [m, e].forEach((o) => { o.position.set(...at); if (rot) o.rotation.set(...rot); o.renderOrder = 8; grp.add(o); }); };
   const lines = []; const wire = (pts, grp, w = 2.2) => { const l = S.cueLine(pts.length, { color: ACC, width: w, opacity: 0.95 }); l.set(pts); l.obj.material.depthTest = false; l.obj.renderOrder = 9; G.remove(l.obj); grp.add(l.obj); lines.push(l); };
@@ -87,7 +87,7 @@ export function systems(S, F, { cowl, animatePose, setPoseNow }) {
   const matcap = (c0, c1, c2) => { const cv = document.createElement("canvas"); cv.width = cv.height = 128; const x = cv.getContext("2d");
     const g = x.createRadialGradient(48, 40, 4, 64, 64, 66); g.addColorStop(0, c0); g.addColorStop(0.55, c1); g.addColorStop(1, c2); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshMatcapMaterial({ matcap: t, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }); };
-  const calFill = matcap("#bfdbfe", "#2f6fe8", "#0b1f55");
+  const calFill = matcap("#ffe2a9", "#2f6fe8", "#0b1f55");
   const calEdge = new THREE.LineBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.85 });
   const padFill = matcap("#e5e7eb", "#8b93a1", "#2b2f36");
   const padEdge = new THREE.LineBasicMaterial({ color: 0xf2f1ec, transparent: true, opacity: 0.9 });

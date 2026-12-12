@@ -1,15 +1,16 @@
+import { findInGroups } from "./find.js?v=f120f2b0ec";
 // ACS readiness map (#/acs): for every single-engine land task in FAA-S-ACS-6C, how much the course teaches (elements cited
 // on pages), how well you know the questions on those pages (readiness from your answers, as on Now), and your checkride oral
 // self-grades. Read-only: it reads ppg.v1 and sqs.oral.v1 and writes nothing. Static page, no animation.
-import { h, esc } from "../core/util.js?v=e464574498";
-import { autoTerms } from "../core/rich.js?v=e464574498";
-import { ACS_AREAS, ACS_TASKS, ACS_EL } from "../../data/acs.js?v=e464574498";
-import { EP, TP } from "../../data/acspages.js?v=e464574498";
-import { pageIds, pagesOf } from "../core/flow.js?v=e464574498";
-import { stats } from "../core/progress.js?v=e464574498";
-import { LESSONS } from "../../data/index.js?v=e464574498";
-import { TASKS as ORAL_TASKS } from "../../data/oral.js?v=e464574498";
-import { taskStats, oralGrades } from "./oral.js?v=e464574498";
+import { h, esc } from "../core/util.js?v=f120f2b0ec";
+import { autoTerms } from "../core/rich.js?v=f120f2b0ec";
+import { ACS_AREAS, ACS_TASKS, ACS_EL } from "../../data/acs.js?v=f120f2b0ec";
+import { EP, TP } from "../../data/acspages.js?v=f120f2b0ec";
+import { pageIds, pagesOf } from "../core/flow.js?v=f120f2b0ec";
+import { stats } from "../core/progress.js?v=f120f2b0ec";
+import { LESSONS } from "../../data/index.js?v=f120f2b0ec";
+import { TASKS as ORAL_TASKS } from "../../data/oral.js?v=f120f2b0ec";
+import { taskStats, oralGrades } from "./oral.js?v=f120f2b0ec";
 const pct = (v) => Math.round(v * 100) + "%";
 const bar = (v, cls = "") => `<span class="acs-bar ${cls}" role="img" aria-label="${pct(v)}"><i style="width:${Math.max(0, Math.min(1, v)) * 100}%"></i></span>`;
 const short = (c) => c.replace(/^PA\./, "");
@@ -19,7 +20,7 @@ export function acs(host) {
   const g = oralGrades(), allEl = Object.keys(ACS_EL), taught = allEl.filter((k) => EP[k]).length;
   const idsOf = (task) => [...new Set((TP[task] || []).flatMap((pg) => { const [l, s] = pg.split("/"); return pageIds(l, s); }))];
   const all = stats([...new Set(Object.keys(ACS_TASKS).flatMap(idsOf))]);
-  p.innerHTML = `<section class="hero"><span class="label">ACS readiness map · FAA-S-ACS-6C</span><h1>Where you stand, task by task</h1><p>Every task in the Private Pilot ACS for single-engine land airplanes, with three numbers: how many of its knowledge and risk management elements this course teaches, your readiness on the questions from those pages, and your checkride oral self-grades. It's an estimate to guide your study, not an endorsement; your CFI decides when you're ready.</p></section>
+  p.innerHTML = `<section class="hero"><span class="label">ACS readiness map · FAA-S-ACS-6C</span><h1>Checkride readiness</h1><p>Choose a task to see which knowledge and risk management elements the course covers. Compare your quiz results with your oral self-grades. Your instructor decides when you’re ready.</p></section>
   <div class="acs-sum"><div><span class="label">Elements taught</span><b>${taught} / ${allEl.length}</b>${bar(taught / allEl.length)}</div><div><span class="label">Your readiness</span><b>${pct(all.readiness)}</b>${bar(all.readiness, "you")}<small>${all.seen} of ${all.total} questions answered</small></div><div><span class="label">Oral answered</span><b>${Object.keys(g).length}</b><small><a href="#/oral">Checkride oral →</a></small></div></div>
   <p class="dim mt" style="font-size:15px">Readiness counts each question by your latest answer: Certain and correct counts fully, Fairly sure counts half, and a guess, a miss or an unseen question counts zero. Skills (S) elements are flown with your CFI, so they're not counted here. Tap a task for its elements.</p>`;
   for (const [a, name] of Object.entries(ACS_AREAS)) { const codes = Object.keys(ACS_TASKS).filter((c) => c.split(".")[1] === a);
@@ -32,6 +33,7 @@ export function acs(host) {
         <p class="acs-foot">${st.total ? `${st.seen} of ${st.total} questions answered on these pages. ` : "No questions on these pages yet. "}${os ? `<a href="#/oral/${c}">Oral practice for this task →</a>` : ""}</p>`;
       d.append(body); sec.append(d); }
     p.append(sec); }
+  findInGroups(p, ".acs-task", "Search ACS tasks and elements");
   p.append(h("p", { class: "src mt2", style: "white-space:normal" }, "Tasks and elements: FAA-S-ACS-6C, Private Pilot for Airplane Category Airman Certification Standards (November 2023), single-engine land; seaplane- and multiengine-only tasks are left out. Each course page lists the ACS codes it teaches."));
   autoTerms(p);
 }

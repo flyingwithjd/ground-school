@@ -1,16 +1,47 @@
-// First-visit screen: the same C172S wireframe used in the lessons, turning slowly.
-// Render on demand through planeStage: capped at 30 fps, no frames off screen or in a hidden tab, still for reduced motion.
-import { reduced } from "../core/util.js?v=e464574498";
-export async function mountHero172(host) {
-  const fig = document.createElement("figure"); fig.className = "hero172"; fig.setAttribute("aria-label", "Cessna 172S wireframe model, turning slowly");
-  const stage = document.createElement("div"); stage.className = "hero172-stage"; fig.append(stage);
-  const cap = document.createElement("figcaption"); cap.textContent = "Cessna 172S · the airplane you meet first"; fig.append(cap);
+// Share the lesson model and its off-screen render budget across both entry points.
+import { reduced } from "../core/util.js?v=f120f2b0ec";
+export async function mountHero172(host,compact=false) {
+  const fig=document.createElement("figure");
+  fig.className="hero172";
+  fig.innerHTML='<div class="hero172-stage"></div>';
+  const stage=fig.firstChild;
   host.append(fig);
-  let S; try { const { planeStage } = await import("../viz/planestage.js?v=e464574498"); if (!fig.isConnected) return; S = planeStage(stage, { view: { tg: [-2.5, 4.4, 0], az: -32, el: 16, d: 44 }, orbit: false, maxFps: 30 }); }
-  catch (e) { fig.remove(); return; }
-  if (reduced()) { S.kick(); return S; }
-  fig.dataset.live = "1"; let last = 0;
-  S.animate((now) => { if (!fig.isConnected) { S.destroy(); return false; } const dt = last ? Math.min(100, now - last) : 0; last = now; S.pivot.rotation.y += dt * 0.00035; return true; }, { idle: true });
-  const mo = new MutationObserver(() => { if (!fig.isConnected) { mo.disconnect(); S.destroy(); } }); mo.observe(document.body, { childList: true, subtree: true });
+  let S;
+  try {
+    const {planeStage}=await import("../viz/planestage.js?v=f120f2b0ec");
+    if(!fig.isConnected)return;
+    S=planeStage(stage,{view:{tg:[-3,4,0],az:-52,el:18,d:50},orbit:false,maxFps:compact?18:30,transparent:true});
+  } catch {
+    stage.replaceChildren();
+    stage.classList.add("static-airframe");
+    return;
+  }
+  // Thin gold edges pick out the control surfaces while keeping the whole silhouette legible.
+  for(const key of ["rudder","ailerons","propeller"])for(const line of S.inkLines[key]||[]){
+    line.material=line.material.clone();
+    line.material.color.setHex(0xffb346);
+    line.material.opacity=1;
+  }
+  let last=0,time=0,moving=!reduced()&&!compact;
+  if(!compact){
+    const cap=document.createElement("figcaption");
+    cap.innerHTML='<span>Cessna 172S</span><button type="button"></button>';
+    fig.append(cap);
+    const btn=cap.querySelector("button");
+    const update=()=>{
+      btn.setAttribute("aria-label",(moving?"Pause":"Play")+" airplane rotation");
+      btn.textContent=moving?"Ⅱ":"▶";
+    };
+    update();
+    btn.onclick=()=>{moving=!moving;last=0;update();S.kick()};
+  }
+  S.animate(now=>{
+    if(!moving)return false;
+    time+=last?Math.min(80,now-last):0;last=now;
+    S.pivot.rotation.y=.46*Math.sin(time*.00025);
+    return true;
+  },{idle:true});
+  const mo=new MutationObserver(()=>{if(!fig.isConnected){mo.disconnect();S.destroy()}});
+  mo.observe(document.body,{childList:true,subtree:true});
   return S;
 }

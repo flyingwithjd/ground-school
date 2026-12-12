@@ -11,7 +11,7 @@ import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 const XF = 3.62, X = (fs) => XF - fs / 12;          // model x (ft, +x nose) from a fuselage station in inches (firewall = FS 0)
 const FS_FWD = 35.0, FS_AFT = 47.3, FS_COL = 50.5;   // CG limits (C172S, normal category); center of lift: illustrative, aft of the CG range
 const XCOL = X(FS_COL), XV = (fs) => XCOL + (X(fs) - XCOL) * 3,   // CG travel drawn 3x for legibility
-  YB = 4.6, XT = -16.0, YT = 4.62, ACC = 0x3b82f6;
+  YB = 4.6, XT = -16.0, YT = 4.62, ACC = 0xffad42;
 export function mount(host) {
   const F = frame(host, { cls: "capin stab3d", corners: { tl: "CG and stability", tr: "PHAK 5 · POH 6" } });
   const S = planeStage(F.stage, { view: { tg: [-4.6, 4.2, 0], az: -90, el: 6, d: 46 }, orbit: false,   // a side-on seesaw: other angles add nothing
@@ -26,7 +26,7 @@ export function mount(host) {
   const cgBall = new T.Mesh(new T.SphereGeometry(0.42, 20, 14), new T.MeshBasicMaterial({ color: ACC, depthTest: false })); cgBall.renderOrder = 8; S.cueGroup.add(cgBall);
   // tags
   const TAG = "position:absolute;left:0;top:0;z-index:3;pointer-events:none;white-space:nowrap;font:600 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:rgba(242,241,236,.85);background:rgba(10,10,11,.75);border:1px solid rgba(242,241,236,.22);border-radius:4px;padding:4px 6px;transform:translate(-50%,-50%)";
-  const sty = document.createElement("style"); sty.textContent = ".st3-tag.acc{color:#bfdbfe!important;border-color:#3b82f6!important}@media (max-width:560px){.st3-tag{font-size:11px!important;padding:3px 5px!important;letter-spacing:.05em!important}}"; F.stage.append(sty);
+  const sty = document.createElement("style"); sty.textContent = ".st3-tag.acc{color:#ffe2a9!important;border-color:#ffad42!important}@media (max-width:560px){.st3-tag{font-size:11px!important;padding:3px 5px!important;letter-spacing:.05em!important}}"; F.stage.append(sty);
   const tags = []; const tag = (text, cls = "", local = true) => { const e = document.createElement("div"); e.className = "st3-tag " + cls; e.style.cssText = TAG; e.textContent = text; e.setAttribute("aria-hidden", "true"); F.stage.append(e); const t = { e, at: [0, 0, 0], local }; tags.push(t); return t; };
   const tLift = tag("Lift"), tW = tag("Weight · CG", "acc"), tT = tag("Tail down-force"), tP = tag("Center of lift · pivot", "", false);
   tP.at = [XCOL, YB - 5.4, ZP];

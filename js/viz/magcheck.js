@@ -8,13 +8,13 @@
 // PHAK 7: no drop is not normal; if the engine quits on one magneto or the drop exceeds limits, don't fly; a broken
 // magneto ground wire can let the engine fire with the switch OFF, and only idle cutoff stops it.
 // The RPM drops shown for each case are examples, not published values.
-import { frame, chips, row } from "./base.js?v=e464574498";
-import { planeStage } from "./planestage.js?v=e464574498";
-import { modelKit, fitView } from "./section-models.js?v=e464574498";
-import { h, s, reduced } from "../core/util.js?v=e464574498";
+import { frame, chips, row } from "./base.js?v=f120f2b0ec";
+import { planeStage } from "./planestage.js?v=f120f2b0ec";
+import { modelKit, fitView } from "./section-models.js?v=f120f2b0ec";
+import { h, s, reduced } from "../core/util.js?v=f120f2b0ec";
 import * as THREE from "three";
-import { T, L, C, R, hit, INK, GRAY, DIM, ACC } from "./kit.js?v=e464574498";
-import { dial, anim, toward, COL } from "./dial.js?v=e464574498";
+import { T, L, C, R, hit, INK, GRAY, DIM, ACC } from "./kit.js?v=f120f2b0ec";
+import { dial, anim, toward, COL } from "./dial.js?v=f120f2b0ec";
 const POS = ["OFF", "R", "L", "BOTH", "START"], ANG = { OFF: -84, R: -42, L: 0, BOTH: 42, START: 84 };
 const FAULT = {
   normal: { name: "Normal", dR: 75, dL: 100 },
@@ -85,7 +85,7 @@ export function mount(host) {
     const Hh = Math.max(1, sr.height - (+F.stage.dataset.band || 0)); S.setView(fitView(THREE, FIT, VZ, sr.width / Hh, 0.9, 0.84), typeof dur === "number" ? dur : 1); labDirty = performance.now() + (typeof dur === "number" && dur > 1 ? dur + 200 : 400); S.kick(); };
   let labDirty = 0; const bro = new ResizeObserver(() => band()); bro.observe(F.stage); F.on(() => bro.disconnect());
   // harness leads and P-leads as real 3D wires (depth-tested): gray insulation, glowing in the magneto's color while it fires
-  const COLM = { r: 0x3b82f6, l: 0xf2f1ec }, wireG = (pts, r = 0.17) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((q) => new THREE.Vector3(...q)), false, "catmullrom", 0.2), 64, r, 8);
+  const COLM = { r: 0xffad42, l: 0xf2f1ec }, wireG = (pts, r = 0.17) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((q) => new THREE.Vector3(...q)), false, "catmullrom", 0.2), 64, r, 8);
   const slots = { r: { up: 0, lo: 0 }, l: { up: 0, lo: 0 } };
   const leads = M3.plugs.map((pl) => { const k = pl.mag, sl = slots[k][pl.up ? "up" : "lo"]++, mat = new THREE.MeshBasicMaterial({ color: 0x6b6e75 });
     const m = new THREE.Mesh(wireG(leadPts(k, pl, sl)), mat); M3.root.add(m); return { pl, mat }; });

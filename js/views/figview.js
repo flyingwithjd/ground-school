@@ -1,12 +1,13 @@
+import { findInGroups } from "./find.js?v=f120f2b0ec";
 // FAA figure viewer and the Figure practice pages (#/figures, #/figures/<n>).
 // The viewer is a native scroll box: at Fit the figure fills the box exactly, so a one-finger swipe scrolls the page; zoomed
 // in, the box scrolls in both directions and hands the swipe back to the page at its edges (no scroll trap). Two-finger pinch,
 // Ctrl+wheel, double-click/double-tap and the − / + / Fit buttons zoom about a point. Nothing animates: 0 frames when idle.
-import { h, esc } from "../core/util.js?v=e464574498";
-import { FIGS, GROUPS, SUPP, credit, figLink } from "../../data/figures.js?v=e464574498";
-import { QUESTIONS, LESSONS } from "../../data/index.js?v=e464574498";
-import { session } from "./quiz.js?v=e464574498";
-import { autoTerms } from "../core/rich.js?v=e464574498";
+import { h, esc } from "../core/util.js?v=f120f2b0ec";
+import { FIGS, GROUPS, SUPP, credit, figLink } from "../../data/figures.js?v=f120f2b0ec";
+import { QUESTIONS, LESSONS } from "../../data/index.js?v=f120f2b0ec";
+import { session } from "./quiz.js?v=f120f2b0ec";
+import { autoTerms } from "../core/rich.js?v=f120f2b0ec";
 const STEPS = [1, 1.5, 2, 3, 4, 6];
 export function figViewer(nums, { compact = false } = {}) {
   nums = [].concat(nums).filter((n) => FIGS[n]); const wrap = h("div", { class: "figv" + (compact ? " compact" : "") });
@@ -62,7 +63,7 @@ function practice(host, ids, title, back) { host.innerHTML = ""; const p = page(
 export function figures(host, n) {
   if (n != null && FIGS[n]) return figurePage(host, +n);
   const p = page(host); const all = Object.values(FIGS).flatMap((F) => figQuestions(F.n)); const ids = [...new Set(all)];
-  p.innerHTML = `<section class="hero"><span class="label">Figure practice · ${esc(SUPP.code)}</span><h1>Read the FAA's own figures</h1><p>On the knowledge test you answer questions from the FAA's figure book: sectional excerpts, weather reports, performance and weight and balance charts, airport diagrams and signs. These are the official figures, cropped from the FAA PDF. The questions are written for Squawk School and every answer shows how to read the figure.</p></section>`;
+  p.innerHTML = `<section class="hero"><span class="label">Figure practice · ${esc(SUPP.code)}</span><h1>Read the FAA figures</h1><p>Practice with charts, weather reports and diagrams from the FAA testing supplement. Each Squawk School question walks you through the figure after you answer.</p></section>`;
   const go = h("button", { type: "button", class: "btn pri arrow" }, `Practice all ${ids.length} questions`); go.onclick = () => run(ids, "Figure practice", "#/figures");
   p.append(h("div", { class: "btns mt" }, go));
   for (const [g, name] of GROUPS) { const fs = Object.values(FIGS).filter((F) => F.g === g); if (!fs.length) continue;
@@ -70,6 +71,7 @@ export function figures(host, n) {
     for (const F of fs) { const k = figQuestions(F.n).length; const w = where(F);
       const a = h("a", { class: "row grow figrow", href: `#/figures/${F.n}` }); a.innerHTML = `<span class="code">FIG ${F.n}</span><div><div class="t">${esc(F.t)}</div><div class="s">${k ? `${k} question${k > 1 ? "s" : ""}` : "Reference for other figures"} · taught in ${esc(w.name)}</div></div><span class="go">→</span>`; sec.append(a); }
     p.append(sec); }
+  findInGroups(p, ".figrow", "Search by figure number or topic");
   p.append(h("p", { class: "src mt", style: "white-space:normal" }, `Figures: ${SUPP.code}, ${SUPP.title} (FAA, ${SUPP.year}), the edition the FAA testing matrix names for the private pilot test. `), );
   const lk = h("a", { href: SUPP.page, target: "_blank", rel: "noopener", class: "src" }, "faa.gov supplements page ↗"); p.lastChild.append(lk);
   function run(list, title, back) { practice(host, list, title, back); } }

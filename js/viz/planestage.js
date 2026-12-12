@@ -4,10 +4,10 @@ import * as THREE from "three";
 import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
-import { buildPlane } from "./c172-model.js?v=e464574498";
-import { viewControl, sideName } from "./viewctl.js?v=e464574498";
-import { reduced, clamp } from "../core/util.js?v=e464574498";
-const ACC = 0x3b82f6, INK = 0xf2f1ec, BG = 0x0a0a0b, D = Math.PI / 180;
+import { buildPlane } from "./c172-model.js?v=f120f2b0ec";
+import { viewControl, sideName } from "./viewctl.js?v=f120f2b0ec";
+import { reduced, clamp } from "../core/util.js?v=f120f2b0ec";
+const ACC = 0xffad42, INK = 0xf2f1ec, BG = 0x0a0a0b, D = Math.PI / 180;
 const s5 = (t) => { t = clamp(t, 0, 1); return t * t * t * (t * (t * 6 - 15) + 10); };
 export const VIEWS = {
   iso: { tg: [-4.5, 4.2, 0], az: -32, el: 16, d: 52 }, side: { tg: [-4.5, 4.4, 0], az: -90, el: 2, d: 54 }, top: { tg: [-4.5, 4.2, 0], az: -90, el: 88.5, d: 62 },
@@ -17,15 +17,16 @@ export const VIEWS = {
 // model: optional small model in the same { root, parts, meshes } format (section views, see section-models.js)
 // orbit: show the View slider under the stage (true for whole-airplane and scene views). The picture itself never captures a
 // swipe or the mouse wheel, so the page always scrolls over it. viewNames: name the side you look from (airplane models).
-export function planeStage(stage, { view = "iso", orbit = true, viewNames = null, onPick = null, ortho = false, ground = false, maxFps = 64, model = null, cg = null, fov = 34 } = {}) {
+export function planeStage(stage, { view = "iso", orbit = true, viewNames = null, onPick = null, ortho = false, ground = false, maxFps = 64, transparent = false, model = null, cg = null, fov = 34 } = {}) {
   const canvas = document.createElement("canvas"); stage.prepend(canvas);
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !matchMedia("(max-width: 760px)").matches, alpha: false, powerPreference: "low-power" });
-  const PHONE = matchMedia("(max-width: 760px)").matches; renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));   // retina / iPad: 1.5x (+ MSAA on larger screens) looks the same as 2x and fills ~45% fewer pixels renderer.setClearColor(BG, 1); renderer.debug.checkShaderErrors = false;   // skip the synchronous shader-log readback (a stall on first draw of each program)
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: transparent || !matchMedia("(max-width: 760px)").matches, alpha: transparent, powerPreference: "low-power" });
+  const PHONE = matchMedia("(max-width: 760px)").matches; renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));   // retina / iPad: 1.5x (+ MSAA on larger screens) looks the same as 2x and fills ~45% fewer pixels
+  renderer.setClearColor(0x0f1620, transparent ? 0 : 1); renderer.debug.checkShaderErrors = false;   // skip the synchronous shader-log readback (a stall on first draw of each program)
   const scene = new THREE.Scene(); const res = new THREE.Vector2(1, 1);
   const camera = new THREE.PerspectiveCamera(fov, 16 / 9, 0.1, 800);
   const P = model ? model(THREE) : buildPlane(THREE); const pivot = new THREE.Group(); scene.add(pivot);
   const CG = cg ? new THREE.Vector3(...cg) : new THREE.Vector3(-1.2, 4.6, 0); P.root.position.sub(CG); pivot.position.copy(CG); pivot.add(P.root);
-  const inkMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.5 });
+  const inkMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: transparent ? 0.83 : 0.6 });
   const coreMat = new LineMaterial({ color: ACC, linewidth: 2.4, resolution: res }), glowMat = new LineMaterial({ color: ACC, linewidth: PHONE ? 6 : 9, transparent: true, opacity: PHONE ? 0.15 : 0.22, depthWrite: false, blending: THREE.AdditiveBlending, resolution: res });
   const INKLESS = new Set(["fuel", "propDim"]); const ACCENT = {}; const inkLines = {};
   P.root.updateMatrixWorld(true);
@@ -41,7 +42,7 @@ export function planeStage(stage, { view = "iso", orbit = true, viewNames = null
       const c = new LineSegments2(g1, coreMat), gl = new LineSegments2(g2, glowMat); c.renderOrder = 2; gl.renderOrder = 3; c.visible = gl.visible = false; sb.obj.add(c, gl); return { obj: sb.obj, items, c, gl }; }).filter(Boolean);
   }
   const dotTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"); const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-    g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.25, "rgba(59,130,246,0.9)"); g.addColorStop(1, "rgba(59,130,246,0)"); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+    g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.25, "rgba(255,173,66,0.9)"); g.addColorStop(1, "rgba(255,173,66,0)"); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
   const lights = [0, 1, 2, 3].map(() => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, sizeAttenuation: false, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending })); sp.scale.set(0.035, 0.035, 1); sp.renderOrder = 5; sp.visible = false; scene.add(sp); return sp; });
   // optional faint ground grid (supporting object, never competes)
   let grid = null; if (ground) { grid = new THREE.GridHelper(140, 28, INK, INK); grid.material.transparent = true; grid.material.opacity = 0.07; grid.position.y = 0; scene.add(grid); }
@@ -57,8 +58,8 @@ export function planeStage(stage, { view = "iso", orbit = true, viewNames = null
   const glowOp = glowMat.opacity; coreMat.transparent = true; let fadeT0 = -1e9, fadeDur = 1;
   function focus(names, dur = 320) { names = [].concat(names || []).filter((n) => ACCENT[n]); Object.keys(ACCENT).forEach((n) => { if (!names.includes(n)) ACCENT[n].forEach((sb) => (sb.c.visible = sb.gl.visible = false)); });
     const now = performance.now(); hl = names; progT0 = now - drawDur - 1; fadeT0 = now; fadeDur = reduced() ? 1 : dur; kick(dur + 60); }
-  // Blue fill on the faces of the named parts (e.g. a deflected control surface), on top of the accent lines. Pass [] to clear.
-  const tintMat = P.meshes[0] ? P.meshes[0].material.clone() : null; if (tintMat) tintMat.color.setHex(0x2b63d6);
+  // Amber fill on the faces of the named parts (e.g. a deflected control surface), on top of the accent lines. Pass [] to clear.
+  const tintMat = P.meshes[0] ? P.meshes[0].material.clone() : null; if (tintMat) tintMat.color.setHex(0x934609);
   function tint(names) { names = [].concat(names || []); P.meshes.forEach((m) => { m.userData.mat0 ||= m.material; m.material = tintMat && names.includes(m.userData.part) ? tintMat : m.userData.mat0; }); kick(); }
   // camera state (spherical around a target), eased transitions
   const V0 = typeof view === "string" ? VIEWS[view] : view; const cs = { ...V0, tg: [...V0.tg] }; let camTw = null;

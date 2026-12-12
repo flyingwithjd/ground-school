@@ -1,14 +1,15 @@
-import { whenUnlocked } from "./gate.js?v=e464574498";
-import { initPopovers } from "./core/rich.js?v=e464574498";
-import { destroyAll } from "./viz/index.js?v=e464574498";
-import * as pages from "./views/pages.js?v=e464574498";
-import { lessonView } from "./views/lesson.js?v=e464574498";
-import { figures } from "./views/figview.js?v=e464574498";
-import { oral } from "./views/oral.js?v=e464574498";
-import { acs } from "./views/acs.js?v=e464574498";
-import { accidents } from "./views/accidents.js?v=e464574498";
-import { ktest } from "./views/ktest.js?v=e464574498";
-import { procedures } from "./views/procedures.js?v=e464574498";
+import { whenUnlocked } from "./gate.js?v=f120f2b0ec";
+import { initPopovers } from "./core/rich.js?v=f120f2b0ec";
+import { destroyAll } from "./viz/index.js?v=f120f2b0ec";
+import * as pages from "./views/pages.js?v=f120f2b0ec";
+import { lessonView } from "./views/lesson.js?v=f120f2b0ec";
+import { figures } from "./views/figview.js?v=f120f2b0ec";
+import { oral } from "./views/oral.js?v=f120f2b0ec";
+import { acs } from "./views/acs.js?v=f120f2b0ec";
+import { accidents } from "./views/accidents.js?v=f120f2b0ec";
+import { ktest } from "./views/ktest.js?v=f120f2b0ec";
+import { procedures } from "./views/procedures.js?v=f120f2b0ec";
+import { flightLab } from "./views/flight.js?v=f120f2b0ec";
 const main = document.getElementById("main");
 const VIZ_HOST = ".viz, .figv, .hero172";
 function blockVizSelect(e) { if (e.target && e.target.closest && e.target.closest(VIZ_HOST)) e.preventDefault(); }
@@ -16,6 +17,7 @@ document.addEventListener("selectstart", blockVizSelect);
 document.addEventListener("contextmenu", blockVizSelect);
 let cleanup = [];
 const routes = [
+  [/^#\/flight(?:\/([0-5]))?$/, m => flightLab(main, m[1]), "flight"],
   [/^#?\/?$/, () => pages.home(main), "home"],
   [/^#\/course$/, () => pages.course(main), "course"],
   [/^#\/module\/([\w-]+)$/, (m) => pages.moduleView(main, m[1]), "course"],
@@ -51,6 +53,7 @@ function setTitle(home, nav) { const put = () => { if (home) { document.title = 
 function route() {
   cleanup.forEach((f) => { try { f(); } catch (e) {} }); cleanup = []; destroyAll();
   const hash = location.hash || "#/"; main.innerHTML = "";
+  main.dataset.page = hash.split("/")[1] || "home";
   for (const [re, fn, nav] of routes) { const m = hash.match(re); if (m) { const r = fn(m); if (r && r.destroy) cleanup.push(r.destroy); else if (typeof r === "function") cleanup.push(r);
       document.querySelectorAll("[data-nav]").forEach((a) => { const on = a.dataset.nav === nav; a.classList.toggle("on", on); on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
       if (!/^#\/lesson\/[\w-]+\/\d+$/.test(hash) || !route.sameLesson(hash)) { window.scrollTo({ top: 0, left: 0, behavior: "instant" }); requestAnimationFrame(() => window.scrollTo({ top: 0, left: 0, behavior: "instant" })); } route.last = hash; setTitle(nav === "home", nav); return; } }

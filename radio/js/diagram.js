@@ -1,5 +1,5 @@
-import {coursePlan} from "./motion.js?v=e464574498";
-import {pavement} from "./pavement.js?v=e464574498";
+import {coursePlan} from "./motion.js?v=f120f2b0ec";
+import {pavement} from "./pavement.js?v=f120f2b0ec";
 // Live G1000 / ForeFlight-style GPS Moving Map & Airport Diagram (v5 — KSQR Class C & KSQF CTAF).
 // Supports true-heading rotated runways (10L/28R, 10R/28L, 12/30), Class C 5 NM magenta ring,
 // dynamic 10 NM auto-framing, live-moving choreographed ADS-B traffic, and pulsing active-speaker rings.
@@ -100,14 +100,14 @@ export function createAirportDiagram(host, airport, { compact = false, preview =
     }
   }
 
-  // Glowing blue traffic pattern loop
+  // Glowing amber traffic pattern loop
   let patternLine = null;
   if (airport.patternLoop && airport.patternLoop.length >= 2) {
     const pPts = coursePlan(airport.patternLoop).map((p) => `${p.x},${p.z}`).join(" ");
     patternLine = el("polyline", {
       points: pPts,
       fill: "none",
-      stroke: "rgba(59,130,246,0.58)",
+      stroke: "rgba(255,152,41,0.58)",
       "stroke-width": 2.4,
       "stroke-linejoin": "round",
       opacity: 0.28,
@@ -217,7 +217,7 @@ export function createAirportDiagram(host, airport, { compact = false, preview =
         const x=(rwy.x1+rwy.x2)/2,z=(rwy.z1+rwy.z2)/2;
         const direction=Math.atan2(-ux,uz)*180/Math.PI;
         el("path",{class:"rd-heading-arrow",transform:`translate(${x} ${z}) rotate(${direction})`,
-          d:"M0 99 V-99 M-22 -71 L0 -99 22 -71",stroke:"#79b9ff","stroke-width":9,
+          d:"M0 99 V-99 M-22 -71 L0 -99 22 -71",stroke:"#ffad42","stroke-width":9,
           "stroke-linecap":"round","stroke-linejoin":"round",fill:"none"},svg);
         svg.setAttribute("aria-label",`${airport.name}, north up. Runway ${airport.activeRunway}, ${Math.round((direction+360)%360)||360} degrees magnetic.`);
       }
@@ -227,7 +227,7 @@ export function createAirportDiagram(host, airport, { compact = false, preview =
         t.setAttribute("x",(i?rwy.x2:rwy.x1)+sign*ux*49);
         t.setAttribute("y",(i?rwy.z2:rwy.z1)+sign*uz*49+13);
         t.setAttribute("font-size",isTowered?39:48);
-        t.setAttribute("fill",i?"#91beff":"#fff");
+        t.setAttribute("fill",i?"#ffda65":"#fff");
       }
     }
   }
@@ -271,19 +271,19 @@ export function createAirportDiagram(host, airport, { compact = false, preview =
   // Tower / Segmented circle marker
   for (const b of airport.buildings || []) {
     if (b.type === "tower") {
-      el("circle", { cx: b.x, cy: b.z, r: 7.5, fill: "#0a0a0b", stroke: "#3b82f6", "stroke-width": 2.2 }, svg);
-      const t = el("text", { x: b.x, y: b.z - 12, "text-anchor": "middle", fill: "#60a5fa", "font-size": 10, "font-weight": 700, "letter-spacing": "0.14em" }, svg);
+      el("circle", { cx: b.x, cy: b.z, r: 7.5, fill: "#0a0a0b", stroke: "#ff9829", "stroke-width": 2.2 }, svg);
+      const t = el("text", { x: b.x, y: b.z - 12, "text-anchor": "middle", fill: "#ffad42", "font-size": 10, "font-weight": 700, "letter-spacing": "0.14em" }, svg);
       t.textContent = "TWR";
     } else if (b.type === "segcircle") {
       el("circle", { cx: b.x, cy: b.z, r: 10, fill: "none", stroke: "rgba(242,241,236,0.55)", "stroke-width": 1.5, "stroke-dasharray": "3 3" }, svg);
     }
   }
 
-  // Active blue route path (Guided mode)
+  // Active amber route path (Guided mode)
   const routePath = el("polyline", {
     points: "",
     fill: "none",
-    stroke: "#60a5fa",
+    stroke: "#ffad42",
     "stroke-width": 3.6,
     "stroke-linecap": "round",
     "stroke-linejoin": "round",
@@ -301,17 +301,17 @@ export function createAirportDiagram(host, airport, { compact = false, preview =
 
   // Active speaker pulsing ring
   const speakerRingG = el("g", { opacity: "0" }, svg);
-  const speakerOuter = el("circle", { cx: 0, cy: 0, r: 22, fill: "none", stroke: "#3b82f6", "stroke-width": 2.6, class: "rd-gps-pulse" }, speakerRingG);
-  const speakerInner = el("circle", { cx: 0, cy: 0, r: 14, fill: "rgba(59,130,246,0.22)", stroke: "#60a5fa", "stroke-width": 1.6 }, speakerRingG);
+  const speakerOuter = el("circle", { cx: 0, cy: 0, r: 22, fill: "none", stroke: "#ff9829", "stroke-width": 2.6, class: "rd-gps-pulse" }, speakerRingG);
+  const speakerInner = el("circle", { cx: 0, cy: 0, r: 14, fill: "rgba(255,152,41,0.22)", stroke: "#ffad42", "stroke-width": 1.6 }, speakerRingG);
 
   const trafficG = el("g", {}, svg);
 
   // Ownship icon
   const ownG = el("g", { class: "rd-ownship" }, svg);
-  el("circle", { cx: 0, cy: 0, r: 15, fill: "rgba(59,130,246,0.24)" }, ownG);
+  el("circle", { cx: 0, cy: 0, r: 15, fill: "rgba(255,152,41,0.24)" }, ownG);
   el("path", {
     d: "M 0,-11.5 L 2.6,-2.5 L 11.5,1.2 L 11.5,3.5 L 2.6,2.2 L 1.8,8.2 L 5.4,10 L 5.4,11.8 L 0,10.4 L -5.4,11.8 L -5.4,10 L -1.8,8.2 L -2.6,2.2 L -11.5,3.5 L -11.5,1.2 L -2.6,-2.5 Z",
-    fill: "#3b82f6",
+    fill: "#ff9829",
     stroke: "#f2f1ec",
     "stroke-width": 1.1,
   }, ownG);
@@ -427,9 +427,9 @@ export function createAirportDiagram(host, airport, { compact = false, preview =
     ) {
       speakerRingG.setAttribute("opacity", "1");
       speakerRingG.setAttribute("transform", `translate(${towerBldg.x.toFixed(1)},${towerBldg.z.toFixed(1)}) scale(${sc.toFixed(2)})`);
-      speakerOuter.setAttribute("stroke", "#3b82f6");
+      speakerOuter.setAttribute("stroke", "#ff9829");
       speakerInner.setAttribute("stroke", "#93c5fd");
-      speakerInner.setAttribute("fill", "rgba(59,130,246,0.28)");
+      speakerInner.setAttribute("fill", "rgba(255,152,41,0.28)");
     } else {
       speakerRingG.setAttribute("opacity", "0");
     }

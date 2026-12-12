@@ -5,9 +5,9 @@
 // AC 150/5345-27F 3.2.2 (sock fully extends at 15 kt) and 3.5 (swings to the wind within 5 deg at 3 kt or more).
 // Example airport: runway 9-27, left traffic for 9 and right traffic for 27, so both patterns are north of the runway.
 // Runway choice has a dead band: within 5 deg of a direct crosswind the shown runway is kept (no flip-flop at 360/180).
-import { frame, chips, slider, svg, loop, ACC, FAINT, FAINT2, INK } from "./base.js?v=e464574498";
-import { h, s, reduced } from "../core/util.js?v=e464574498";
-import { T } from "./shapes.js?v=e464574498";
+import { frame, chips, slider, svg, loop, ACC, FAINT, FAINT2, INK } from "./base.js?v=f120f2b0ec";
+import { h, s, reduced } from "../core/util.js?v=f120f2b0ec";
+import { T } from "./shapes.js?v=f120f2b0ec";
 const D2R = Math.PI / 180, BAND = 5;
 // two compositions: wide (16:9 stage) and narrow (phones, taller stage); everything is placed from these numbers
 const LAY = {
@@ -72,7 +72,7 @@ export function mount(host, opts = {}) {
     E.sock = s("g", {}, root); E.limp = s("circle", { r: 9, fill: "none", stroke: INK, "stroke-width": 3, "stroke-opacity": 0.7 }, E.sock);
     E.cone = s("g", {}, E.sock); E.coneP = s("path", { d: "", fill: "rgba(242,241,236,.12)", stroke: INK, "stroke-width": 3, "stroke-linejoin": "round" }, E.cone); E.stripes = s("path", { d: "", stroke: INK, "stroke-width": 2, "stroke-opacity": 0.6 }, E.cone);
     s("circle", { r: 5, fill: INK }, E.sock);
-    E.tet = s("g", {}, root); s("path", { d: "M-34,-24 L44,0 L-34,24 Z M-34,0 L44,0", fill: "rgba(59,130,246,.18)", stroke: ACC, "stroke-width": 3, "stroke-linejoin": "round" }, E.tet);
+    E.tet = s("g", {}, root); s("path", { d: "M-34,-24 L44,0 L-34,24 Z M-34,0 L44,0", fill: "rgba(255,173,66,.18)", stroke: ACC, "stroke-width": 3, "stroke-linejoin": "round" }, E.tet);
     E.tetT = T(root, 0, 0, "tetrahedron", { anchor: "middle", size: L.lab * 0.8, op: 0.55 });
     // north arrow
     const nx = L.W - 50, ny = L.H - 60; s("line", { x1: nx, y1: ny + 30, x2: nx, y2: ny - 26, stroke: INK, "stroke-opacity": 0.5, "stroke-width": 3, "marker-end": "url(#ahw)" }, root); T(root, nx - 22, ny + 12, "N", { anchor: "end", size: L.lab, op: 0.5 });

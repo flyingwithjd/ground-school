@@ -1,17 +1,17 @@
 // Fuselage construction in 3D: truss, monocoque, semimonocoque (PHAK FAA-H-8083-25C Ch 3; AMT Airframe FAA-H-8083-31 Ch 1).
 // A light high-wing airplane in 3/4 view (the View slider turns it). The cowling, tail, gear and prop are solid context in thin ink;
 // the wings are ghosted and cut off near the root so the fuselage stays the focus. Only the fuselage structure changes:
-// blue = carries the load, gray = shape / covering only. Labels sit in the four corners of the stage (never over each other)
+// amber = carries the load, gray = shape / covering only. Labels sit in the four corners of the stage (never over each other)
 // with leader lines to the part they name.
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { buildPlane } from "./c172-model.js?v=e464574498";
-import { buildClassic } from "./classic-models.js?v=e464574498";
-import { frame, chips } from "./base.js?v=e464574498";
-import { viewControl, sideName } from "./viewctl.js?v=e464574498";
-import { h, s, reduced, clamp } from "../core/util.js?v=e464574498";
+import { buildPlane } from "./c172-model.js?v=f120f2b0ec";
+import { buildClassic } from "./classic-models.js?v=f120f2b0ec";
+import { frame, chips } from "./base.js?v=f120f2b0ec";
+import { viewControl, sideName } from "./viewctl.js?v=f120f2b0ec";
+import { h, s, reduced, clamp } from "../core/util.js?v=f120f2b0ec";
 
-const ACC = 0x3b82f6, INK = 0xf2f1ec, BG = 0x0a0a0b, D = Math.PI / 180;
+const ACC = 0xffad42, INK = 0xf2f1ec, BG = 0x0a0a0b, D = Math.PI / 180;
 const TYPES = {
   truss: { big: "Truss", ex: "Piper J-3 Cub", load: "The tube frame carries the load",
     text: "<b>What carries the load:</b> the welded steel-tube frame. Lengthwise tubes called <b>longerons</b> are tied together by vertical and horizontal struts, and <b>diagonal</b> struts make triangles so the frame resists loads from any direction. <b>Formers</b> and <b>stringers</b> only shape the <b>fabric covering</b>, which carries no structural load. Strong, but not streamlined: seen end-on the frame is square or rectangular. Older and simpler designs. <span class=\"src\">PHAK 3 · AMT Airframe 1</span>" },
@@ -45,7 +45,7 @@ const PARTS = {
     ["rib", "Wing ribs", "Chordwise pieces that give the wing its airfoil shape and tie the spars and skin together."],
     ["wstr", "Wing stringers", "Light spanwise members that stiffen the wing skin between the ribs."]],
 };
-const ALL_DESC = "Blue carries the load. Tap a label or a part to see it on its own.";
+const ALL_DESC = "Amber carries the load. Tap a label or a part to see it on its own.";
 const DENT_LABEL = ["DENT", "shell can buckle", true, "dent", "t"];
 const VIEW = { az: -62, el: 20, tg: [-5.2, 4.3, 0] };
 
@@ -91,8 +91,8 @@ export function mount(host) {
     vertexShader: "varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }",
     fragmentShader: "uniform vec3 uC; uniform float uA; uniform float uF; varying vec3 vN; varying vec3 vV; void main(){ float f = 1.0 - abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(uC, clamp(uA + uF * pow(f, 2.4), 0.0, 1.0)); }" });
   const reveal = new THREE.Plane(V(1, 0, 0), 99);   // sweeps nose -> tail when a type is chosen (the point-of-light draw-on, in 3D)
-  // member looks: blue = carries the load, gray = shape only, white = the rest of the structure while one part is isolated
-  const LOOK = { blue: [ACC, 0x0c2c6e], thin: [0x5f9bf8, 0x0a2050], gray: [0x7c7b77, 0x1a1a1a], white: [0xb9b8b2, 0x262624] };
+  // member looks: amber = carries the load, gray = shape only, white = the rest of the structure while one part is isolated
+  const LOOK = { amber: [ACC, 0x663000], thin: [0xffd178, 0x421f06], gray: [0x7c7b77, 0x1a1a1a], white: [0xb9b8b2, 0x262624] };
   const lineMat = (c, o) => new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: o });
   const mats = [];   // every material made for the current mode (disposed with it)
   const M = (m) => (mats.push(m), m);
@@ -107,7 +107,7 @@ export function mount(host) {
   function addPart(key, objs, set) { const p = (parts[key] ||= { objs: [], sets: [] }); p.objs.push(...objs); p.sets.push(set); }
   function finish() { for (const [key, b] of Object.entries(buckets)) { const def = LOOK[b.look];
       const mat = M(new THREE.MeshLambertMaterial({ color: def[0], emissive: def[1], clippingPlanes: [reveal] })); const mesh = new THREE.Mesh(merge(b.geos), mat); grp.add(mesh);
-      addPart(key, [mesh], (st) => { const c = st === "def" ? def : st === "on" ? LOOK.blue : LOOK.white; mat.color.setHex(c[0]); mat.emissive.setHex(c[1]); }); }
+      addPart(key, [mesh], (st) => { const c = st === "def" ? def : st === "on" ? LOOK.amber : LOOK.white; mat.color.setHex(c[0]); mat.emissive.setHex(c[1]); }); }
     buckets = {}; }
   const rod = (key, look, a, b, r) => { const L = a.distanceTo(b); if (L < 1e-4) return; const g = new THREE.CylinderGeometry(r, r, L, 8, 1, true);
     g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize())); g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); put(key, look, g);
@@ -155,10 +155,10 @@ export function mount(host) {
     const ST = range(XF, XT + 0.3, 9);   // ten stations, nine bays (J-3 Cub: welded 4130 steel tube)
     const C = (x, up, sd) => { const [w, yb, yt] = sec(x), yc = (yb + yt) / 2, hh = (yt - yb) / 2; const ytop = x > XF - 7 ? Math.min(yt - 0.35, yc + hh * 0.62) : yc + hh * 0.7; return V(x, up ? ytop : yb + hh * 0.16, sd * w * 0.86); };
     const R = 0.075, r = 0.055;
-    for (const up of [1, 0]) for (const sd of [1, -1]) for (let i = 0; i < ST.length - 1; i++) rod("lon", "blue", C(ST[i], up, sd), C(ST[i + 1], up, sd), R);
-    ST.forEach((x, i) => { for (const sd of [1, -1]) rod("strut", "blue", C(x, 0, sd), C(x, 1, sd), r); for (const up of [1, 0]) rod("strut", "blue", C(x, up, -1), C(x, up, 1), r);
-      if (i < ST.length - 1) { const u = ST[i + 1], a = i % 2 === 0; for (const sd of [1, -1]) rod("dia", "blue", a ? C(x, 0, sd) : C(x, 1, sd), a ? C(u, 1, sd) : C(u, 0, sd), r);
-        rod("dia", "blue", C(x, 1, a ? -1 : 1), C(u, 1, a ? 1 : -1), r * 0.9); rod("dia", "blue", C(x, 0, a ? 1 : -1), C(u, 0, a ? -1 : 1), r * 0.9); } });
+    for (const up of [1, 0]) for (const sd of [1, -1]) for (let i = 0; i < ST.length - 1; i++) rod("lon", "amber", C(ST[i], up, sd), C(ST[i + 1], up, sd), R);
+    ST.forEach((x, i) => { for (const sd of [1, -1]) rod("strut", "amber", C(x, 0, sd), C(x, 1, sd), r); for (const up of [1, 0]) rod("strut", "amber", C(x, up, -1), C(x, up, 1), r);
+      if (i < ST.length - 1) { const u = ST[i + 1], a = i % 2 === 0; for (const sd of [1, -1]) rod("dia", "amber", a ? C(x, 0, sd) : C(x, 1, sd), a ? C(u, 1, sd) : C(u, 0, sd), r);
+        rod("dia", "amber", C(x, 1, a ? -1 : 1), C(u, 1, a ? 1 : -1), r * 0.9); rod("dia", "amber", C(x, 0, a ? 1 : -1), C(u, 0, a ? -1 : 1), r * 0.9); } });
     // formers over the top (turtle deck) and a few stringers: they only shape the fabric
     ST.slice(4, 9).forEach((x) => tube("shape", "gray", ringPts(x, -0.06, 24, Math.PI * 0.12, Math.PI * 0.88), 0.03));
     [0.25, 0.5, 0.75].forEach((t) => tube("shape", "gray", range(ST[4], XT + 0.6, 10).map((x) => surf(x, Math.PI * (0.12 + 0.76 * t), -0.06)), 0.025));
@@ -185,10 +185,10 @@ export function mount(host) {
   function buildSemi() {
     disc("bulk", XF, [ACC, 0.12, 0.9]);
     const FR = range(1.6, -16.4, 12);
-    FR.forEach((x) => tube("form", "blue", ringPts(x, -0.07), 0.04, true));
+    FR.forEach((x) => tube("form", "amber", ringPts(x, -0.07), 0.04, true));
     const NS = 18; for (let j = 0; j < NS; j++) { const th = TH(j + 0.5, NS); tube("str", "thin", range(XF, XT + 0.4, 20).map((x) => surf(x, th, -0.1)), 0.022); }
     const LONG = [Math.PI * 0.5 - 0.62, Math.PI * 0.5 + 0.62, -Math.PI * 0.5 + 0.62, -Math.PI * 0.5 - 0.62];   // four heavy longerons near the corners
-    LONG.forEach((th) => tube("lon", "blue", range(XF, XT + 0.4, 24).map((x) => surf(x, th, -0.12)), 0.07));
+    LONG.forEach((th) => tube("lon", "amber", range(XF, XT + 0.4, 24).map((x) => surf(x, th, -0.12)), 0.07));
     skin("skin", ACC, [0.05, 0.7], { cut: true, on: [ACC, 0.16, 0.9] }); windows(0.5);
     // cut edge of the skin, drawn in the accent (part of the skin)
     const e = [], m = M(lineMat(ACC, 0.95)), tA = CUT.t0, tB = CUT.t1;
@@ -202,8 +202,8 @@ export function mount(host) {
     const wp = (a, sd, u, up) => { const w = wst(a), c = w.le - w.te; return V(w.le - u * c, w.y + (up ? 0.6 : -0.4) * w.t * NN(Math.max(u, 1e-3)) * (up ? 1 : 1), sd * a); };
     const WA = range(0.3, WCUT - 0.15, 14);
     for (const sd of [1, -1]) {
-      [0.22, 0.68].forEach((u) => { const top = WA.map((a) => wp(a, sd, u, true)), bot = WA.map((a) => wp(a, sd, u, false)); tube("spar", "blue", top, 0.05); tube("spar", "blue", bot, 0.05);
-        [0, 4, 8, 12, 14].forEach((i) => rod("spar", "blue", top[i], bot[i], 0.03)); });
+      [0.22, 0.68].forEach((u) => { const top = WA.map((a) => wp(a, sd, u, true)), bot = WA.map((a) => wp(a, sd, u, false)); tube("spar", "amber", top, 0.05); tube("spar", "amber", bot, 0.05);
+        [0, 4, 8, 12, 14].forEach((i) => rod("spar", "amber", top[i], bot[i], 0.03)); });
       range(1.0, WCUT - 0.3, 6).forEach((a) => { const us = range(0, 0.95, 14); tube("rib", "thin", [...us.map((u) => wp(a, sd, u, true)), ...us.slice(1, -1).reverse().map((u) => wp(a, sd, u, false))], 0.025, true); });
       [0.08, 0.4, 0.55, 0.85].forEach((u) => tube("wstr", "thin", WA.map((a) => wp(a, sd, u, true)), 0.016));
     }
@@ -300,7 +300,7 @@ export function mount(host) {
   let type = "truss", dent = false, sel = null, dentW = 0; const dentOn = () => type === "mono" && dentW > 0;
   function relabel() { const L = LABELS[type].slice(); if (type === "mono" && dent) L[1] = DENT_LABEL; /* the dent takes the place of "no stringers" (same top row) */ setLabels(L); }
   function clear() { grp.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); mats.forEach((m) => m.dispose()); mats.length = 0; grp.clear(); Object.keys(anchors).forEach((k) => delete anchors[k]); Object.keys(parts).forEach((k) => delete parts[k]); }
-  // isolate one part type (blue) with the rest of this mode's structure white; null = everything in its normal colours
+  // isolate one part type (amber) with the rest of this mode's structure white; null = everything in its normal colours
   function isolate(key) { sel = key && parts[key] ? key : null;
     for (const [k, p] of Object.entries(parts)) p.sets.forEach((f) => f(!sel ? "def" : k === sel ? "on" : "off"));
     partChips && partChips.set(sel || "all"); markLabels();

@@ -10,13 +10,13 @@
 // falls) and lowers it when airspeed falls (or load rises); manifold pressure shows power; at the pitch stops it acts
 // like a fixed-pitch propeller. C172S POH 2: static full-throttle RPM 2,300-2,400, red line 2,700.
 // RPM and manifold pressure values, blade pitch and pitch stops are illustrative, not published numbers.
-import { frame, chips, slider, row } from "./base.js?v=e464574498";
-import { planeStage } from "./planestage.js?v=e464574498";
-import { airfoil, loftGeo } from "./section-models.js?v=e464574498";
-import { buildPlane } from "./c172-model.js?v=e464574498";
-import { T, L, P, C, R, INK, GRAY, DIM, ACC } from "./kit.js?v=e464574498";
-import { dial, anim, toward, COL } from "./dial.js?v=e464574498";
-import { s, h, reduced } from "../core/util.js?v=e464574498";
+import { frame, chips, slider, row } from "./base.js?v=f120f2b0ec";
+import { planeStage } from "./planestage.js?v=f120f2b0ec";
+import { airfoil, loftGeo } from "./section-models.js?v=f120f2b0ec";
+import { buildPlane } from "./c172-model.js?v=f120f2b0ec";
+import { T, L, P, C, R, INK, GRAY, DIM, ACC } from "./kit.js?v=f120f2b0ec";
+import { dial, anim, toward, COL } from "./dial.js?v=f120f2b0ec";
+import { s, h, reduced } from "../core/util.js?v=f120f2b0ec";
 import * as THREE from "three";
 const RAD = 0.96, ST = [0.3, 0.6, 0.9], KT = 0.5144, D = Math.PI / 180, PITCH = 1.71, LOW = 10, HIGH = 38;
 export const fixedRpm = (thr, v) => 600 + thr * (1750 + 2.2 * v) + v * 0.8; // thr 0-1, v knots
@@ -148,7 +148,7 @@ export function mount(host) {
     T(g, Math.min(le[0] + cb * c + 6, x0 + pw - 46), le[1] + sb * c + 14, "chord", { size: 11, fill: GRAY });
     const a0 = Math.PI + ph * D, a1 = Math.PI + be * D;
     if (Math.abs(aoa) > 0.4) { const p0 = [le[0] + Math.cos(a0) * ar, le[1] + Math.sin(a0) * ar], p1 = [le[0] + Math.cos(a1) * ar, le[1] + Math.sin(a1) * ar], sw = aoa > 0 ? 1 : 0;
-      P(g, `M${f2(le[0])},${f2(le[1])} L${f2(p0[0])},${f2(p0[1])} A${f2(ar)},${f2(ar)} 0 0 ${sw} ${f2(p1[0])},${f2(p1[1])} Z`, { fill: bad ? "rgba(217,73,62,.3)" : "rgba(59,130,246,.34)", stroke: "none" });
+      P(g, `M${f2(le[0])},${f2(le[1])} L${f2(p0[0])},${f2(p0[1])} A${f2(ar)},${f2(ar)} 0 0 ${sw} ${f2(p1[0])},${f2(p1[1])} Z`, { fill: bad ? "rgba(217,73,62,.3)" : "rgba(255,173,66,.34)", stroke: "none" });
       P(g, `M${f2(p0[0])},${f2(p0[1])} A${f2(ar)},${f2(ar)} 0 0 ${sw} ${f2(p1[0])},${f2(p1[1])}`, { stroke: col, w: 3.4 }); }
     // the number by the arc (the header carries it too); left out if it would sit on the relative-wind label
     const la = Math.PI + (be + (aoa < 0 ? -6 : 6)) * D, nx0 = le[0] + Math.cos(la) * (ar + 2), ny0 = le[1] + Math.sin(la) * (ar + 2), nw = 9 * String(Math.round(aoa)).length + 10;
@@ -187,7 +187,7 @@ export function mount(host) {
     F.caption(cap[0], cap[1]);
     return Hh;
   }
-  F.explain(`<p>Pick a station: the white band on the blue blade shows where the section below is cut. A propeller blade is a wing turning in a circle, so it meets the air from two motions at once: forward with the airplane (airspeed) and around the hub (blade speed). Together they make the relative wind, and the angle of attack is the angle between it and the blade's chord. The tip travels much farther each turn than the hub, so the blade is twisted to a flatter angle there; that keeps the angle of attack about the same from hub to tip. On a fixed-pitch prop, more airspeed tilts the relative wind and shrinks the angle of attack, so the prop speeds up: that's why RPM rises in a dive. A constant-speed prop changes the blade angle instead, to hold the RPM you set. The spin is slowed way down. Your airplane's POH gives the static RPM range.</p>`);
+  F.explain(`<p>Pick a station: the white band on the highlighted blade shows where the section below is cut. A propeller blade is a wing turning in a circle, so it meets the air from two motions at once: forward with the airplane (airspeed) and around the hub (blade speed). Together they make the relative wind, and the angle of attack is the angle between it and the blade's chord. The tip travels much farther each turn than the hub, so the blade is twisted to a flatter angle there; that keeps the angle of attack about the same from hub to tip. On a fixed-pitch prop, more airspeed tilts the relative wind and shrinks the angle of attack, so the prop speeds up: that's why RPM rises in a dive. A constant-speed prop changes the blade angle instead, to hold the RPM you set. The spin is slowed way down. Your airplane's POH gives the static RPM range.</p>`);
   showBand(); band(); upd();
   return { destroy: () => { A.stop(); S.destroy(); F.destroy(); } };
 }

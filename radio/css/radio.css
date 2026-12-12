@@ -1,5 +1,5 @@
 /* Squawk School Radio Trainer — v3 Full-Screen Glass Cockpit Edition
-   Extends ../css/app.css (#0A0A0B, #F2F1EC, #3B82F6).
+   Extends ../css/app.css (#090d13, #F2F1EC, var(--acc)).
    Hub uses normal scrolling page; active flights enter a true full-screen 100dvh HUD app
    so the 3D airport fills the screen and the Talk / Action controls are ALWAYS visible on iPhone, iPad, and Desktop. */
 
@@ -190,8 +190,8 @@ body.in-sim .rd-top {
   gap: 16px 24px;
   padding: clamp(18px, 2.6vw, 26px);
   border-radius: 18px;
-  border: 1px solid rgba(59, 130, 246, 0.45);
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.12), rgba(16, 17, 20, 0.96) 60%);
+  border: 1px solid rgba(var(--accent-rgb), 0.45);
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.12), rgba(16, 17, 20, 0.96) 60%);
   margin-bottom: 28px;
 }
 .rd-gen-copy { display: flex; flex-direction: column; gap: 6px; max-width: 52ch; }
@@ -231,7 +231,7 @@ body.in-sim .rd-top {
 }
 @media (hover: hover) and (pointer: fine) {
   .rd-mcard:hover {
-    border-color: rgba(59, 130, 246, 0.55);
+    border-color: rgba(var(--accent-rgb), 0.55);
     background: #13151a;
     transform: translateY(-2px);
   }
@@ -351,7 +351,7 @@ body.in-sim .rd-top {
 }
 .fs-iconbtn.on {
   border-color: var(--acc);
-  background: rgba(59, 130, 246, 0.25);
+  background: rgba(var(--accent-rgb), 0.25);
 }
 .fs-iconbtn[aria-pressed="true"].muted {
   color: var(--amber);
@@ -389,7 +389,7 @@ body.in-sim .rd-top {
   transition: background 0.15s, box-shadow 0.15s;
 }
 .rd-com-led.rx { background: var(--ok); box-shadow: 0 0 11px rgba(34, 197, 94, 0.9); }
-.rd-com-led.tx { background: var(--acc); box-shadow: 0 0 12px rgba(59, 130, 246, 0.95); }
+.rd-com-led.tx { background: var(--acc); box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.95); }
 
 .fs-freq {
   min-height: 30px;
@@ -408,7 +408,7 @@ body.in-sim .rd-top {
 }
 .fs-freq b { color: var(--ink); font-weight: 500; }
 .fs-freq.on {
-  background: rgba(59, 130, 246, 0.24);
+  background: rgba(var(--accent-rgb), 0.24);
   border-color: var(--acc);
   color: var(--ink);
 }
@@ -511,11 +511,11 @@ body.in-sim .rd-top {
   min-height: 30px;
   padding: 5px 12px;
   border-radius: 999px;
-  border: 1px solid rgba(59, 130, 246, 0.55);
+  border: 1px solid rgba(var(--accent-rgb), 0.55);
   background: rgba(11, 16, 28, 0.88);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  color: #93c5fd;
+  color: var(--acc);
   font: 500 11px/1.2 var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -541,7 +541,7 @@ body.in-sim .rd-top {
   width: min(410px, calc(100% - 284px));
   padding: 11px 13px;
   border-radius: 14px;
-  border: 1px solid rgba(59, 130, 246, 0.42);
+  border: 1px solid rgba(var(--accent-rgb), 0.42);
   background: var(--glass-strong);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -590,7 +590,7 @@ body.in-sim .rd-top {
   padding: 0 11px;
   border-radius: 7px;
   border: 1px solid var(--line2);
-  background: rgba(10, 10, 11, 0.72);
+  background: rgba(9,13,19, 0.72);
   color: var(--ink2);
   font: 500 11px/1 var(--mono);
   letter-spacing: 0.08em;
@@ -650,7 +650,7 @@ body.in-sim .rd-top {
   padding: 7px 11px;
   border-radius: 8px;
   border-left: 2px solid var(--acc);
-  background: rgba(59, 130, 246, 0.12);
+  background: rgba(var(--accent-rgb), 0.12);
   font-size: 13px;
   line-height: 1.4;
   color: var(--ink);
@@ -701,7 +701,7 @@ body.in-sim .rd-top {
 .fs-draft {
   padding: 8px 12px;
   border-radius: 11px;
-  border: 1px solid rgba(59, 130, 246, 0.45);
+  border: 1px solid rgba(var(--accent-rgb), 0.45);
   background: var(--glass-strong);
   font-size: 14px;
   color: var(--ink);
@@ -721,7 +721,7 @@ body.in-sim .rd-top {
   padding: 0 18px;
   border-radius: 16px;
   border: 1.5px solid var(--acc);
-  background: rgba(59, 130, 246, 0.22);
+  background: rgba(var(--accent-rgb), 0.22);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   color: var(--ink);
@@ -736,7 +736,7 @@ body.in-sim .rd-top {
 .fs-ptt.live {
   background: var(--acc);
   color: #fff;
-  box-shadow: 0 0 28px rgba(59, 130, 246, 0.78);
+  box-shadow: 0 0 28px rgba(var(--accent-rgb), 0.78);
   transform: scale(0.99);
 }
 .fs-ptt[disabled] { opacity: 0.45; }
@@ -766,7 +766,7 @@ body.in-sim .rd-top {
 }
 .fs-sidebtn.on {
   border-color: var(--acc);
-  background: rgba(59, 130, 246, 0.24);
+  background: rgba(var(--accent-rgb), 0.24);
 }
 .fs-sidebtn.pri {
   background: var(--acc);
@@ -804,7 +804,7 @@ body.in-sim .rd-top {
   padding: 6px 11px;
   border-radius: 11px;
   border: 1px solid var(--line2);
-  background: rgba(10, 10, 11, 0.72);
+  background: rgba(9,13,19, 0.72);
   color: var(--ink2);
   font: 500 13.5px/1.25 var(--sans);
   text-align: left;
@@ -812,7 +812,7 @@ body.in-sim .rd-top {
 .rd-opt.on {
   color: var(--ink);
   border-color: var(--acc);
-  background: rgba(59, 130, 246, 0.24);
+  background: rgba(var(--accent-rgb), 0.24);
   box-shadow: inset 0 0 0 1px var(--acc);
 }
 .fs-builder-foot {
@@ -821,7 +821,7 @@ body.in-sim .rd-top {
   display: flex;
   align-items: center;
   gap: 8px;
-  background: rgba(10, 10, 11, 0.85);
+  background: rgba(9,13,19, 0.85);
 }
 .fs-builder-prev {
   flex: 1;
@@ -851,7 +851,7 @@ body.in-sim .rd-top {
   padding: 0 12px;
   border-radius: 11px;
   border: 1px solid var(--line2);
-  background: rgba(10, 10, 11, 0.85);
+  background: rgba(9,13,19, 0.85);
   color: var(--ink);
   font-size: 15px;
 }
@@ -868,7 +868,7 @@ body.in-sim .rd-top {
   min-height: 54px;
   padding: 11px 14px;
   border-radius: 14px;
-  border: 1px solid rgba(59, 130, 246, 0.4);
+  border: 1px solid rgba(var(--accent-rgb), 0.4);
   background: var(--glass-strong);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -882,7 +882,7 @@ body.in-sim .rd-top {
 .fs-taxi-btn strong { font-size: 14.5px; font-weight: 600; }
 .fs-taxi-btn span { font-size: 12.5px; color: var(--ink2); }
 @media (hover: hover) and (pointer: fine) {
-  .fs-taxi-btn:hover { border-color: var(--acc); background: rgba(59, 130, 246, 0.18); }
+  .fs-taxi-btn:hover { border-color: var(--acc); background: rgba(var(--accent-rgb), 0.18); }
 }
 
 /* Layer 5: Floating Modals (Expanded GPS Diagram, Kneeboard, Radio Log) */
@@ -1104,7 +1104,7 @@ body.in-sim .rd-top {
 .rd-upnext{margin-top:30px}
 .rd-upnext h2,.rd-review h2{font-size:clamp(20px,2vw,28px);margin:6px 0 18px;letter-spacing:-.03em}
 #chart-preview{position:relative;overflow:hidden;border:1px solid var(--line2);border-radius:22px;background:radial-gradient(ellipse at 45% 55%,#14253d,#090e17 82%);aspect-ratio:1.32;display:grid;align-items:center}
-#chart-preview .label{position:absolute;top:18px;left:18px;color:#91beff}
+#chart-preview .label{position:absolute;top:18px;left:18px;color:var(--acc)}
 #chart-preview svg{width:100%;height:auto}
 .rd-prefs{border-block-start:1px solid var(--line2);padding:16px 0}
 .rd-prefs summary{display:flex;align-items:center;gap:12px;font-weight:600;cursor:pointer;min-height:34px;list-style:none}
@@ -1128,7 +1128,7 @@ body.in-sim .rd-top {
 .rd-answer:hover,.rd-answer:focus-visible{border-color:var(--acc)}
 .rd-answer.correct{border-color:var(--ok);background:var(--ok-bg)}
 .rd-answer.incorrect{border-color:var(--amber);background:var(--amber-bg)}
-#coach a{color:#8ab8ff;display:inline-block;margin:18px 24px 16px 0}
+#coach a{color:var(--acc);display:inline-block;margin:18px 24px 16px 0}
 #drill-list .rd-mcard{color:var(--ink);font:inherit;text-align:left}
 #drill-list .rd-missions,#single-list h2,.rd-review,.rd-review .btn{margin:20px 0}
 .rd-review .rd-checks{margin-top:12px}
@@ -1213,7 +1213,7 @@ body.in-sim .rd-top {
 .rd-settings input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
 
 /* Runway controls */
-.rd-runways summary .mono,.rd-axis output{color:#91beff;font:500 14px var(--mono)}
+.rd-runways summary .mono,.rd-axis output{color:var(--acc);font:500 14px var(--mono)}
 .rd-runway-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,38%);gap:24px;align-items:center;padding-bottom:8px}
 .rd-axis{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line2)}
 .rd-axis label{font-weight:600}
@@ -1225,7 +1225,7 @@ body.in-sim .rd-top {
 .rd-north svg{width:16px}
 .rd-rwy-preview{position:relative;background:radial-gradient(ellipse at center,#14253d,#090e17);border:1px solid var(--line2);border-radius:16px;text-align:center;padding:8px 8px 14px}
 #rwy-map svg{width:100%;height:198px;display:block}
-.rd-rwy-preview .label{color:#91beff}
+.rd-rwy-preview .label{color:var(--acc)}
 @media(max-width:720px){
   .rd-runway-layout{grid-template-columns:minmax(0,1fr);gap:12px}
   #rwy-map svg{height:148px}
@@ -1261,10 +1261,10 @@ body.in-sim .rd-top {
   background:radial-gradient(ellipse at 80% 69%,#192b42,transparent 55%),linear-gradient(110deg,#10141b,#0b1018);
   margin-bottom:14px
 }
-.rd-opening:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#8dc0ff15 1px,transparent 1px),linear-gradient(#8dc0ff15 1px,transparent 1px);background-size:36px 36px;mask-image:linear-gradient(90deg,transparent 30%,black)}
+.rd-opening:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#ffce8016 1px,transparent 1px),linear-gradient(#ffce8016 1px,transparent 1px);background-size:36px 36px;mask-image:linear-gradient(90deg,transparent 30%,black)}
 .rd-airframe{grid-area:1/2/3/3;align-self:stretch;min-height:188px;background:center/contain no-repeat url(./skyhawk.png);transform:scale(1.14)}
 .rd-brief{align-self:end}
-.rd-brief .label{color:#8dbaff}
+.rd-brief .label{color:var(--acc)}
 .rd-brief h2{font-size:clamp(27px,3vw,41px);line-height:1.08;letter-spacing:-.04em;margin:12px 0}
 .rd-brief p{font-size:16px;line-height:1.5;margin:0;color:#bec5d0}
 .rd-launch{align-self:start;gap:8px}
@@ -1287,7 +1287,7 @@ body.in-sim .rd-top {
 .rd-missions[data-group] .rd-skills{display:none}
 .rd-missions[data-group] .rd-mfoot{grid-area:1/2/4/3;display:grid;grid-template-columns:auto auto;border:0;align-self:center;margin:0;padding:0;gap:10px;justify-content:end}
 .rd-mfoot .rd-mstat{grid-column:span 2;text-align:right;letter-spacing:.04em}
-.rd-mfoot .rd-mgo{color:#89baff}
+.rd-mfoot .rd-mgo{color:var(--acc)}
 .rd-mfoot a{text-decoration:none}
 .rd-restart-row{margin-bottom:20px}
 @media(max-width:700px){
@@ -1329,7 +1329,7 @@ body.in-sim .rd-top {
 }
 #fs-gps .fs-gps-head,#fs-gps .fs-gps-telem{display:flex;align-items:center;gap:12px;border:0;font-size:12px;padding:0}
 #fs-gps .fs-gps-head{display:contents}
-#fs-gps-mode{order:3;color:#8ab8ff}
+#fs-gps-mode{order:3;color:var(--acc)}
 #fs-gps-mode:after{content:" ↗"}
 #fs-gps .fs-gps-telem em{color:#b4c0d4}
 .fs-app #fs-gps-map,.fs-app #fs-gps-loc{display:none}
@@ -1354,7 +1354,7 @@ body.in-sim .rd-top {
 .fs-console .fs-atc-txt{font-size:15px;line-height:1.47}
 .fs-console #fs-dock .fs-cue{order:-1;border:0;background:none;padding:0;backdrop-filter:none;gap:8px}
 .fs-console #fs-dock .fs-cue-txt{font-size:16px;line-height:1.48}
-.fs-console .fs-cue-tag,.fs-console .fs-atc-spk{color:#91baff;font-size:12px;letter-spacing:.08em}
+.fs-console .fs-cue-tag,.fs-console .fs-atc-spk{color:var(--acc);font-size:12px;letter-spacing:.08em}
 .fs-console #fs-dock .fs-controls,.fs-console #fs-dock .fs-taxi-grid{margin-top:auto;position:sticky;bottom:0;background:#0d1015;box-shadow:0 8px 0 8px #0d1015}
 .fs-console #fs-dock .fs-controls{gap:7px}
 .fs-console .fs-typeform{margin-top:auto}
@@ -1372,7 +1372,7 @@ body.in-sim .rd-top {
 .fs-console[data-phase=listen] #fs-atc .fs-atc-acts #fs-sayagain{display:none}
 .fs-console[data-phase=listen] #fs-dock .fs-controls{position:static}
 .fs-console .fs-sidebtn,.fs-console .fs-ptt{min-height:54px;border-radius:12px}
-.fs-console .fs-ptt{background:#1c4480;border-color:#437fcc}
+.fs-console .fs-ptt{background:#4a3017;border-color:#a27032}
 .fs-console .fs-ptt.live{background:#7b202c;border-color:#fa647a}
 @media(max-width:1079px){
   .fs-app{--bar:102px;--panel-width:42%}
@@ -1433,7 +1433,7 @@ body.in-sim .rd-top {
 /* A separate share target keeps keyboard activation independent of starting. */
 .rd-flight-row{position:relative}
 .rd-share{position:absolute;right:0;top:4px;display:grid;place-items:center;width:44px;height:44px;background:none;border:0;color:#a4afbc;cursor:pointer;border-radius:10px}
-.rd-share:hover,.rd-share:focus-visible{color:#9bc8ff;background:#172232}
+.rd-share:hover,.rd-share:focus-visible{color:var(--acc);background:#172232}
 .rd-missions[data-group] .rd-mfoot{grid-template-columns:auto;align-self:end;justify-items:end;gap:6px}
 .rd-mfoot .rd-mstat{grid-column:1}
 .rd-missions[data-group] .rd-mhead{padding-right:44px}
@@ -1447,7 +1447,7 @@ body.in-sim .rd-top {
 }
 #rwy-summary{display:flex;gap:22px;color:#acb5c1;font:500 14px var(--sans)}
 #rwy-summary span{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
-#rwy-summary b{font:500 14px var(--mono);color:#91beff}
+#rwy-summary b{font:500 14px var(--mono);color:var(--acc)}
 @media(max-width:620px){
   #rwy-summary{display:grid;gap:3px;font-size:12px;padding-block:6px}
   #rwy-summary span{justify-content:space-between;gap:12px}
@@ -1468,11 +1468,11 @@ body.in-sim .rd-top {
 .fs-action-bar .fs-controls{gap:8px}
 .fs-action-bar.rd-left .fs-controls{flex-direction:row-reverse}
 .fs-console .fs-fb{max-height:none;overflow:visible;gap:10px;padding:14px;backdrop-filter:none}
-.fs-console .fs-retry-hint{display:inline-flex;align-items:center;gap:7px;min-height:40px;color:#b9d6ff;background:#142a49;border-color:#4778b9;font-size:12px}
-.fs-console .fs-retry-hint:is(:hover,[aria-expanded=true]){color:#fff;background:#204278;border-color:#73a7fc}
+.fs-console .fs-retry-hint{display:inline-flex;align-items:center;gap:7px;min-height:40px;color:var(--acc);background:#392915;border-color:#4778b9;font-size:12px}
+.fs-console .fs-retry-hint:is(:hover,[aria-expanded=true]){color:#fff;background:#55381c;border-color:var(--acc)}
 .fs-console .fs-hint{padding:10px 13px;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
 .fs-console .fs-hint p{margin:0}
-.fs-console .fs-hint summary{cursor:pointer;color:#afceff;line-height:40px}
+.fs-console .fs-hint summary{cursor:pointer;color:var(--acc);line-height:40px}
 .fs-console .fs-hint button{margin-top:10px;color:#c8ddfa}
 .fs-console .fs-fb .fs-heard{margin:0;display:grid;grid-template-columns:1fr auto;gap:6px;line-height:1.5;color:#e3eaf3}
 .fs-heard p{margin:0;grid-column:1/-1}
@@ -1506,13 +1506,37 @@ body.in-sim .rd-top {
 .fs-build-head,.fs-build-note{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .fs-build-head{min-height:38px}
 .fs-build-note{font-size:13px;line-height:1.4;color:#aebed1;margin-top:8px}
-.fs-console .fs-builder .rd-slot-lab{color:#91beff;font-size:12px}
+.fs-console .fs-builder .rd-slot-lab{color:var(--acc);font-size:12px}
 .fs-console .fs-builder .rd-slot-opts{gap:7px}
 .fs-console .fs-builder .rd-opt{flex:1 1 auto;min-height:46px;font-size:15px;line-height:1.35;padding:10px 12px;color:#e3eaf3;background:#121923;border-color:#344153}
-.fs-console .fs-builder .rd-opt:is(.on,:focus-visible){border-color:#699fff;background:#182f54}
-@media(hover:hover){.fs-console .fs-builder .rd-opt:hover{border-color:#699fff;background:#182f54}}
+.fs-console .fs-builder .rd-opt:is(.on,:focus-visible){border-color:var(--acc);background:#392915}
+@media(hover:hover){.fs-console .fs-builder .rd-opt:hover{border-color:var(--acc);background:#392915}}
 .fs-console .fs-builder-foot{margin-top:14px}
 .fs-console .fs-builder-prev .fs-word{display:inline;padding:0;line-height:1.9;background:none;text-decoration:underline dotted #69809c;text-underline-offset:4px;text-align:left;font:inherit;color:#edf3fc;border:0;cursor:pointer}
-.fs-console .fs-builder-prev .fs-word:is(.active,:hover){color:#92c4ff;text-decoration-style:solid}
+.fs-console .fs-builder-prev .fs-word:is(.active,:hover){color:var(--acc);text-decoration-style:solid}
 .fs-console .fs-builder-prev.has{line-height:1.95;text-overflow:clip}
 .fs-console .fs-builder .fs-build-note button{flex-shrink:0;letter-spacing:.04em}
+
+/* Same instruments as the course, with distinct radio states. */
+.rd-opening{background:var(--sky)}
+.rd-opening:before{background:var(--grid);background-size:36px 36px}
+.rd-airframe{transform:none;background:none;min-height:222px}
+.rd-airframe .terrain{width:130%;right:-14%;bottom:-45px}
+.rd-airframe .bearing-rose{width:68%}
+.rd-airframe .hero172-stage{inset:-9% -6%}
+.rd-brief,.rd-launch{position:relative;z-index:1}
+.rd-navbtn,.rd-mini-btn,.rd-opt{border-radius:10px}
+.rd-tabs .chip.on,.fs-console .rd-opt.on,.fs-freq.on{background:#372814;color:var(--gold);border-color:var(--acc);box-shadow:none}
+.fs-console .fs-ptt:not(.live){color:#ffdb93;background:#342712;border-color:#ad7733}
+.fs-console .fs-sidebtn.pri,.fs-sidebtn.pri{color:var(--dark-ink);background:var(--acc);border-color:var(--acc);box-shadow:none}
+.fs-console .fs-sidebtn.pri:hover{background:var(--gold)}
+.fs-console .fs-hint{background:#302516}
+.fs-console .fs-builder-foot{background:#151e29}
+@media(max-width:760px){.rd-airframe{min-height:0}.rd-airframe .terrain{display:none}.rd-airframe .bearing-rose{width:195px}.rd-airframe .hero172-stage{inset:-14px 0}}
+@media(max-width:600px){.rd-top .brand-n,.rd-top .brand-t{display:none}.rd-top .rd-navbtn{padding-inline:9px;font-size:12px;letter-spacing:0}.rd-topnav{gap:5px}.rd-top .brand-m{height:16px}}
+@media(max-width:370px){.rd-top .rd-navbtn{padding-inline:7px;font-size:11px}.rd-top .brand-m{height:13px}}
+
+.rd-topnav .rd-navbtn{font:500 14px/1 var(--sans);min-height:42px;letter-spacing:0;text-transform:none;background:var(--surface)}
+.rd-hub{max-width:1260px}
+@media(max-width:600px){.rd-topnav .rd-navbtn{min-height:38px;font-size:13px}}
+@media(max-width:370px){.rd-topnav .rd-navbtn{font-size:11px}}

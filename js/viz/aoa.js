@@ -9,7 +9,7 @@ import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 const CRIT = 16, CH = 5, LE = -3.2, PIV = LE + CH * 0.25, XC = LE + CH * 0.4, SPAN = 6, ZF = SPAN / 2 + 0.25;   // chord 5 units
-const INK = 0xf2f1ec, ACC = 0x3b82f6;
+const INK = 0xf2f1ec, ACC = 0xffad42;
 const CL = (a) => (a <= CRIT ? 0.105 * (a + 2) : 0.105 * (CRIT + 2) * (0.72 - 0.01 * (a - CRIT)));
 function foil() { const m = 0.02, p = 0.4, t = 0.12, up = [], lo = [];
   for (let i = 0; i <= 48; i++) { const b = (i / 48) * Math.PI, x = (1 - Math.cos(b)) / 2;
@@ -62,7 +62,7 @@ export function mount(host) {
       for (let i = 0; i < NS; i++) { const x = X0 + ((i + 1) / NS) * (X1 - X0), y = yAt(x, L.y0, t); a.set([px, py, ZF, x, y, ZF], i * 6); px = x; py = y; } L.arr.needsUpdate = true; } }
   // labels
   const TAG = "position:absolute;left:0;top:0;z-index:3;pointer-events:none;white-space:nowrap;font:600 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:rgba(242,241,236,.8);background:rgba(10,10,11,.72);border:1px solid rgba(242,241,236,.2);border-radius:4px;padding:4px 6px;transform:translate(-50%,-50%)";
-  const sty = document.createElement("style"); sty.textContent = ".ao3-tag.acc{color:#bfdbfe!important;border-color:#3b82f6!important}.ao3-tag.warn{color:#0a0a0b!important;background:#f2f1ec!important}@media (max-width:560px){.ao3-tag{font-size:11px!important;padding:3px 5px!important;letter-spacing:.05em!important}}"; F.stage.append(sty);
+  const sty = document.createElement("style"); sty.textContent = ".ao3-tag.acc{color:#ffe2a9!important;border-color:#ffad42!important}.ao3-tag.warn{color:#0a0a0b!important;background:#f2f1ec!important}@media (max-width:560px){.ao3-tag{font-size:11px!important;padding:3px 5px!important;letter-spacing:.05em!important}}"; F.stage.append(sty);
   const tags = []; const tag = (text, cls = "") => { const e = document.createElement("div"); e.className = "ao3-tag " + cls; e.style.cssText = TAG; e.textContent = text; e.setAttribute("aria-hidden", "true"); F.stage.append(e); const t = { e, at: [0, 0, 0], show: true }; tags.push(t); return t; };
   const tWind = tag("Relative wind"), tChord = tag("Chord line"), tLift = tag("Lift", "acc"), tA = tag("4°", "acc"), tLow = tag("Faster flow · lower pressure"), tHigh = tag("Slower flow · higher pressure"), tSep = tag("Separated, turbulent flow", "warn");
   tWind.at = [-5.1, -0.5, ZF];
@@ -76,7 +76,7 @@ export function mount(host) {
   const NSs = "http://www.w3.org/2000/svg", cv = document.createElementNS(NSs, "svg"); cv.setAttribute("viewBox", "0 0 340 104"); cv.setAttribute("class", "ao3-curve"); cv.setAttribute("aria-hidden", "true"); cv.style.cssText = "width:100%;max-width:420px;display:block;margin:6px 0 2px";
   const ax = (a) => 34 + ((a + 4) / 26) * 290, ay = (c) => 84 - (c / 2.1) * 70; let dd = ""; for (let a = -4; a <= 22; a += 0.25) dd += (dd ? " L" : "M") + ax(a).toFixed(1) + "," + ay(CL(a)).toFixed(1);
   cv.innerHTML = `<path d="M34,10 V84 H326" fill="none" stroke="rgba(242,241,236,.3)"/><path d="${dd}" fill="none" stroke="rgba(242,241,236,.7)" stroke-width="2"/><line x1="${ax(CRIT)}" x2="${ax(CRIT)}" y1="84" y2="10" stroke="rgba(242,241,236,.35)" stroke-dasharray="4 4"/>
-    <text x="${ax(CRIT) + 5}" y="20" fill="rgba(242,241,236,.6)" font-size="12.5" font-family="var(--mono)">CRITICAL AOA</text><text x="34" y="100" fill="rgba(242,241,236,.6)" font-size="12.5" font-family="var(--mono)">ANGLE OF ATTACK →</text><text x="40" y="12" fill="rgba(242,241,236,.6)" font-size="12.5" font-family="var(--mono)">LIFT</text><circle r="6" fill="#3b82f6"/>`;
+    <text x="${ax(CRIT) + 5}" y="20" fill="rgba(242,241,236,.6)" font-size="12.5" font-family="var(--mono)">CRITICAL AOA</text><text x="34" y="100" fill="rgba(242,241,236,.6)" font-size="12.5" font-family="var(--mono)">ANGLE OF ATTACK →</text><text x="40" y="12" fill="rgba(242,241,236,.6)" font-size="12.5" font-family="var(--mono)">LIFT</text><circle r="6" fill="#ffad42"/>`;
   const dot = cv.querySelector("circle");
   const cam = new T.PerspectiveCamera(30, 1, 0.1, 400);
   function fit(dur = 1) { const r = F.stage.getBoundingClientRect(); if (!r.width) return; cam.aspect = r.width / Math.max(1, r.height); cam.updateProjectionMatrix(); const narrow = r.width < 560;

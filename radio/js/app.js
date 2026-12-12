@@ -1,10 +1,10 @@
-import {buildChoices,assemble} from "./build-call.js?v=e464574498";
-import {situations,drawSituation} from "../data/situations.js?v=e464574498";
-import {spokenExample,spokenPilotCall} from "./phraseology.js?v=e464574498";
-import {runwayPlan,runwayNumber} from "../data/runways.js?v=e464574498";
-import {localClips} from "./voice.js?v=e464574498";
-import {welcome,library,bindTraining} from "./training.js?v=e464574498";
-import {createMapScene} from "./map-scene.js?v=e464574498";
+import {buildChoices,assemble} from "./build-call.js?v=f120f2b0ec";
+import {situations,drawSituation} from "../data/situations.js?v=f120f2b0ec";
+import {spokenExample,spokenPilotCall} from "./phraseology.js?v=f120f2b0ec";
+import {runwayPlan,runwayNumber} from "../data/runways.js?v=f120f2b0ec";
+import {localClips} from "./voice.js?v=f120f2b0ec";
+import {welcome,library,bindTraining} from "./training.js?v=f120f2b0ec";
+import {createMapScene} from "./map-scene.js?v=f120f2b0ec";
 // Squawk School Radio Trainer — v3 Full-Screen Glass Cockpit Controller.
 // Hub: Callsign setup, natural multi-voice selector, Random Flight Generator, smooth in-place filtering,
 //      and research-backed Real-World Slang Decoder.
@@ -12,17 +12,17 @@ import {createMapScene} from "./map-scene.js?v=e464574498";
 //      moving map (with magenta Direct-To line + Class D ring), floating ATC subtitle, and an ALWAYS-VISIBLE
 //      bottom thumb dock (Hold-to-Talk PTT, compact Tap-to-Build drawer, Type bar, Retry Call & Continue).
 
-import { whenUnlocked } from "../../js/gate.js?v=e464574498";
-import { esc } from "../../js/core/util.js?v=e464574498";
-import { createAirport, FEET_PER_UNIT, randomWeather } from "../data/airports.js?v=e464574498";
-import { journey,secondLeg,MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=e464574498";
-import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail, speakRunway } from "./callsign.js?v=e464574498";
-import { createRadioAudio } from "./audio.js?v=e464574498";
-import {speechHints} from "./radio-lexicon.js?v=e464574498";
-import { interpretTransmission,evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=e464574498";
-import { createAirportScene } from "./scene3d.js?v=e464574498";
-import { createAirportDiagram } from "./diagram.js?v=e464574498";
-import { termify, initTermPopovers } from "./terms.js?v=e464574498";
+import { whenUnlocked } from "../../js/gate.js?v=f120f2b0ec";
+import { esc } from "../../js/core/util.js?v=f120f2b0ec";
+import { createAirport, FEET_PER_UNIT, randomWeather } from "../data/airports.js?v=f120f2b0ec";
+import { journey,secondLeg,MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=f120f2b0ec";
+import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail, speakRunway } from "./callsign.js?v=f120f2b0ec";
+import { createRadioAudio } from "./audio.js?v=f120f2b0ec";
+import {speechHints} from "./radio-lexicon.js?v=f120f2b0ec";
+import { interpretTransmission,evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=f120f2b0ec";
+import { createAirportScene } from "./scene3d.js?v=f120f2b0ec";
+import { createAirportDiagram } from "./diagram.js?v=f120f2b0ec";
+import { termify, initTermPopovers } from "./terms.js?v=f120f2b0ec";
 
 const STORE_KEY = "sqs.radio.v1";
 
@@ -305,6 +305,8 @@ function renderHub() {
       host.append(group);
     }
   }
+  const preview=main.querySelector(".rd-airframe");
+  import("../../js/views/hero172.js?v=f120f2b0ec").then(m=>{if(preview.isConnected)m.mountHero172(preview,true)});
   main.querySelector("#random-situation").onclick=startRandomSituation;
   main.querySelectorAll("[data-situation]").forEach(b=>b.onclick=()=>{
     audio.unlock();
@@ -359,8 +361,8 @@ function renderHub() {
   function refreshRealismDesc() {
     realismDesc.textContent = store.mode==="checkride"?"Hints unlock after a missed call. Full examples and Build are off." :
       store.realism === "real"
-        ? `Faster ATC with real-world shorthand ("tower eighteen-one", "ground point seven"). The transcript stays hidden until you tap Show, and there's no blue route guide.`
-        : `Calm ATC, full frequencies, the transcript on screen, and a blue route guide on the 3D view and map.`;
+        ? `Faster ATC with real-world shorthand ("tower eighteen-one", "ground point seven"). The transcript stays hidden until you tap Show, and there's no amber route guide.`
+        : `Calm ATC, full frequencies, the transcript on screen, and an amber route guide on the 3D view and map.`;
   }
 
   function renderMissionGrid() {
@@ -796,7 +798,14 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
   const syncInterval = setInterval(syncHud, 120);
 
   // Top bar actions
-  main.querySelector("#fs-exit").addEventListener("click", () => renderHub());
+  const exitFlight = main.querySelector("#fs-exit");
+  const returnToLab = () => { location.href = "../#/flight"; };
+  if (meta.fromLab) {
+    exitFlight.textContent = "← Lab";
+    exitFlight.title = "Return to Flight Lab";
+    exitFlight.setAttribute("aria-label", exitFlight.title);
+  }
+  exitFlight.onclick = meta.fromLab ? returnToLab : () => renderHub();
   fsMuteBtn.addEventListener("click", () => {
     audio.unlock();
     audio.setMuted(!audio.isMuted());
@@ -2093,7 +2102,9 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
     `;
 
     main.querySelector("#restart-top").onclick=restartLesson;
-    main.querySelector("#return-top").onclick=renderHub;
+    const back = main.querySelector("#return-top");
+    if (meta.fromLab) back.textContent = "Back to Flight Lab";
+    back.onclick = meta.fromLab ? returnToLab : renderHub;
     main.querySelectorAll("[data-clip]").forEach(player=>clips.attach(player,+player.dataset.clip));
     main.querySelectorAll("[data-repeat]").forEach(btn=>btn.onclick=()=>{
       const a=state.attempts[+btn.dataset.repeat];
@@ -2137,8 +2148,19 @@ whenUnlocked(() => {
   const url=new URL(location.href);
   const flight=[...MISSION_CATALOG,...situations].find(m=>m.id===url.searchParams.get("flight"));
   if (flight) {
-    url.searchParams.delete("flight");
+    const lab = Number(url.searchParams.get("lab"));
+    const dir = Number(url.searchParams.get("dir")), speed = Number(url.searchParams.get("kt"));
+    for (const key of ["flight","lab","dir","kt"]) url.searchParams.delete(key);
     history.replaceState(null,"",url);
+    if (flight.situation && flight.airportId === "KSQF" && Number.isInteger(lab) && lab >= 1 && lab <= 36) {
+      const runways = {...store.runways, field:lab};
+      const weather = randomWeather("KSQF",createAirport("KSQF", runways));
+      if (Number.isInteger(dir) && dir > 0 && dir <= 360 && Number.isInteger(speed) && speed > 0 && speed <= 30) {
+        weather.windDir=dir;
+        weather.windSpd=speed;
+      }
+      return startMission({...flight,fromLab:true},null,null,null,{runways,weather});
+    }
     return startMission(flight);
   }
   renderHub();

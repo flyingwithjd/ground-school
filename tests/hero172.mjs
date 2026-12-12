@@ -10,12 +10,13 @@ for (const [w, hgt, rm] of [[390, 844, false], [360, 640, false], [1100, 800, fa
   const pg = await ctx.newPage(); await pg.addInitScript(init); const errs = []; pg.on("pageerror", (e) => errs.push(e.message));
   await pg.goto(BASE + "#/"); await pg.waitForSelector(".hero172 canvas", { timeout: 20000 }); await pg.waitForTimeout(2500);
   const L = `${w}x${hgt}${rm ? " reduced" : ""}`;
-  const r = await pg.evaluate(() => { const b = document.getElementById("begin").getBoundingClientRect(), f = document.querySelector(".hero172").getBoundingClientRect(); return { bb: b.bottom, ih: innerHeight, ft: f.top, bt: b.top }; });
+  const r = await pg.evaluate(() => { const b = document.getElementById("begin").getBoundingClientRect(), f = document.querySelector(".hero172").getBoundingClientRect(); return { bb: b.bottom, ih: innerHeight, ft: f.top, bt: b.top, fl: f.left, br: b.right }; });
   ok(r.bt >= 0 && r.bb <= r.ih, `${L}: Begin visible without scrolling (bottom ${Math.round(r.bb)} of ${r.ih})`);
-  ok(r.ft > r.bb, `${L}: model sits below the Begin button`);
+  ok(w < 700 ? r.ft > r.bb : r.fl > r.br, `${L}: model clears Begin on the correct axis`);
   const d0 = await pg.evaluate(() => window.__draws); await pg.waitForTimeout(2000); const d1 = await pg.evaluate(() => window.__draws); const fps = (d1 - d0) / 2;
   if (rm) ok(d1 - d0 === 0, `${L}: still (${d1 - d0} draws in 2 s)`); else ok(fps >= 10 && fps <= 31, `${L}: on screen ${fps} draws/s (cap 30)`);
-  await pg.evaluate(() => window.scrollTo(0, document.querySelector(".hero172").getBoundingClientRect().bottom + scrollY + 40)); await pg.waitForTimeout(700);
+  // The new home screen fits on tall displays. Allow enough scroll distance to exercise the observer.
+  await pg.evaluate(() => { document.body.style.minHeight = "300vh"; window.scrollTo(0, document.querySelector(".hero172").getBoundingClientRect().bottom + scrollY + 40); }); await pg.waitForTimeout(700);
   const o0 = await pg.evaluate(() => window.__draws); await pg.waitForTimeout(1500); const o1 = await pg.evaluate(() => window.__draws);
   ok(o1 - o0 === 0 || rm, `${L}: off screen ${o1 - o0} draws in 1.5 s`);
   await pg.evaluate(() => (location.hash = "#/course")); await pg.waitForTimeout(800);

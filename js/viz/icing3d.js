@@ -10,12 +10,12 @@
 // don't "bridge"); thermal anti-ice should be on before entering icing; a weeping wing pumps antifreeze through small
 // holes to prevent ice and can also deice; none is meant for long flight in icing. AC 91-74B: water that runs back past a
 // heated area can refreeze behind it (runback ice). Ice growth rates and the lift/drag meters are illustrative.
-import { frame, chips, row } from "./base.js?v=e464574498";
-import { h } from "../core/util.js?v=e464574498";
-import { planeStage } from "./planestage.js?v=e464574498";
-import { tags3d } from "./tags3d.js?v=e464574498";
-import { buildPitot } from "./pitot3d.js?v=e464574498";
-const ACC = 0x3b82f6, ICE = 0xd6ecff, HEAT = 0xef4444, FLUID = 0x22d3ee, DIH = Math.tan(1.73 * Math.PI / 180);
+import { frame, chips, row } from "./base.js?v=f120f2b0ec";
+import { h } from "../core/util.js?v=f120f2b0ec";
+import { planeStage } from "./planestage.js?v=f120f2b0ec";
+import { tags3d } from "./tags3d.js?v=f120f2b0ec";
+import { buildPitot } from "./pitot3d.js?v=f120f2b0ec";
+const ACC = 0xffad42, ICE = 0xd6ecff, HEAT = 0xef4444, FLUID = 0x22d3ee, DIH = Math.tan(1.73 * Math.PI / 180);
 const SAY = {
   none: ["No protection", "Most trainers aren't certified for icing. If you meet it, exit at once: turn back or change altitude."],
   pitot: ["Pitot heat only", "It keeps the pitot tube clear so the airspeed indicator works. The wing still collects ice."],
@@ -35,7 +35,7 @@ export function mount(host) {
   const curve = (a0, a1, dx = 0, dy = 0) => new THREE.CatmullRomCurve3(Array.from({ length: 9 }, (_, i) => { const p = LE(a0 + ((a1 - a0) * i) / 8); return new THREE.Vector3(p[0] + dx, p[1] + dy, p[2]); }));
   const tube = (c, r, m) => { const o = new THREE.Mesh(new THREE.TubeGeometry(c, 24, r, 8, false), m); G.add(o); return o; };
   // protection hardware (shown per choice)
-  const boot = tube(curve(2.2, 15.5, -0.02), 0.2, mat(0x0c2c6e)), bootE = new THREE.LineSegments(new THREE.EdgesGeometry(boot.geometry, 40), new THREE.LineBasicMaterial({ color: ACC })); boot.add(bootE);
+  const boot = tube(curve(2.2, 15.5, -0.02), 0.2, mat(0x663000)), bootE = new THREE.LineSegments(new THREE.EdgesGeometry(boot.geometry, 40), new THREE.LineBasicMaterial({ color: ACC })); boot.add(bootE);
   const heat = tube(curve(2.2, 17.3, -0.02), 0.19, mat(HEAT, 0.75));
   const weep = new THREE.Group(); G.add(weep); for (let i = 0; i < 22; i++) { const p = LE(2.4 + i * 0.68); const d = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), mat(FLUID)); d.position.set(p[0] - 0.33, p[1], p[2]); weep.add(d); }
   const panel = tube(curve(2.2, 17.3, -0.02), 0.17, mat(0x0e3a44, 0.9)); panel.add(new THREE.LineSegments(new THREE.EdgesGeometry(panel.geometry, 40), new THREE.LineBasicMaterial({ color: FLUID })));
@@ -71,7 +71,7 @@ export function mount(host) {
     const rr = Math.round(run * 20) / 20;
     // runback sits on the upper surface just aft of the heated leading-edge strip (not above or ahead of the LE)
     if (rr !== runR) { runR = rr; if (runMesh) { G.remove(runMesh); runMesh.geometry.dispose(); runMesh = null; } if (rr > 0.02) runMesh = tube(curve(3.2, 15.2, -1.05 - rr * 0.2, 0.28), 0.08 + rr * 0.16, iceM); }
-    const inf = bootT > 0 ? Math.sin(Math.min(1, (1 - bootT) * 2) * Math.PI) : 0; boot.scale.set(1, 1, 1); boot.material.color.setHex(inf > 0.3 ? 0x1d4ed8 : 0x0c2c6e); bootE.material.color.setHex(inf > 0.3 ? 0xffffff : ACC);
+    const inf = bootT > 0 ? Math.sin(Math.min(1, (1 - bootT) * 2) * Math.PI) : 0; boot.scale.set(1, 1, 1); boot.material.color.setHex(inf > 0.3 ? 0x1d4ed8 : 0x663000); bootE.material.color.setHex(inf > 0.3 ? 0xffffff : ACC);
     boot.position.set(-inf * 0.12, inf * 0.03, 0);
     pIce.visible = pice > 0.05; pIce.scale.setScalar(0.07 + pice * 0.16); pe.color.setHex(prot === "pitot" ? HEAT : 0xffffff);
     const liftV = 1 - ice * 0.45 - run * 0.2, dragV = 0.3 + ice * 0.6 + run * 0.3; mLift.style.width = `${Math.round(liftV * 100)}%`; mDrag.style.width = `${Math.round(Math.min(1, dragV) * 100)}%`;

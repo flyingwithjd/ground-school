@@ -1,12 +1,13 @@
 // Procedures hub (#/procedures) and a practice view for each flow (#/procedures/<id>).
 // Ground and flight items use the shared flow trainer; hand propping uses the memory drill;
 // emergencies use the existing chair-fly checklists (memory items, not a cockpit flow).
-import { h, esc } from "../core/util.js?v=e464574498";
-import { mountViz } from "../viz/index.js?v=e464574498";
+import { h, esc } from "../core/util.js?v=f120f2b0ec";
+import { mountViz } from "../viz/index.js?v=f120f2b0ec";
 
 const page = (host) => { const p = h("div", { class: "page" }); host.append(p); return p; };
 const foot = () => `<div class="footer">Squawk School is a study aid for ground training. It does not replace instruction from an authorized instructor, the FAA handbooks, the regulations, or your aircraft's Pilot's Operating Handbook. Figures for the Cessna 172S are stated from the manufacturer's published limitations for study; always use the POH for the airplane you fly. <a href="#/about">Sources and licenses</a></div>`;
 
+import { findInGroups } from "./find.js?v=f120f2b0ec";
 export const GROUPS = [
   { id: "ground", title: "Ground", items: ["walk", "bstart", "start", "handprop", "runup", "afterland", "secure"] },
   { id: "flight", title: "Flight", items: ["takeoff", "climb", "cruise", "descent", "preland", "landing", "goaround"] },
@@ -41,11 +42,25 @@ const row = (id) => {
   return `<a class="tool-row" href="#/procedures/${id}"><span><div class="t">${esc(P.title)}</div><div class="s">${esc(P.sub)}</div></span><span class="chev" aria-hidden="true">→</span></a>`;
 };
 
+// Shortcuts into independent checklist exercises. The profile shows sequence, not scale.
+function profile() {
+  const stops = [["runup","Run-up",104],["takeoff","Takeoff",90],["cruise","Cruise",25],["descent","Descent",61],["landing","Land",104]];
+  return `<nav class="proc-profile" aria-label="Practice by phase">
+    <svg viewBox="0 0 800 126" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 104H175C206 104 223 99 240 90C285 66 305 25 365 25H445C490 25 521 42 560 61C614 87 657 104 715 104H800V126H0Z" fill="#ffae4210"/>
+      <path d="M0 104H175C206 104 223 99 240 90C285 66 305 25 365 25H445C490 25 521 42 560 61C614 87 657 104 715 104H800" fill="none" stroke="#ffbb50" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+      <path d="M18 116H161M645 116H783" stroke="#cbd7e9" stroke-width="3" stroke-dasharray="18 6"/>
+    </svg>
+    ${stops.map(([id,name,y])=>`<a href="#/procedures/${id}" style="--alt:${100*y/126}%" aria-label="${esc(PROCS[id].title)}"><span></span>${name}</a>`).join("")}
+  </nav>`;
+}
 function hub(host) {
   const p = page(host);
-  p.innerHTML = `<section class="hero"><span class="label">Procedures</span><h1>Practice every checklist</h1><p>From the walk-around to shutdown, plus the emergency memory items, in one place. Speeds and settings are from the Cessna 172S POH for study. Confirm them with your CFI and your airplane's POH.</p></section>
+  p.innerHTML = `<section class="hero"><span class="label">Procedures</span><h1>Cessna 172S checklists</h1><p>Pick a phase to practice, or browse the full list below. Confirm procedures and speeds with your instructor and your airplane’s POH.</p></section>
+  ${profile()}
   ${GROUPS.map((g) => `<div class="tools-group" id="proc-${g.id}"><span class="label tools-head">${esc(g.title)}</span><div class="tool-list">${g.items.map(row).join("")}</div></div>`).join("")}
   ${foot()}`;
+  findInGroups(p, ".tool-row", "Search checklists");
 }
 
 function practice(host, id) {
@@ -56,8 +71,10 @@ function practice(host, id) {
     return;
   }
   const p = page(host);
+  const phase = {runup:2,takeoff:3,landing:5,goaround:5}[id];
+  const lab = phase != null ? `<a class="proc-back" href="#/flight/${phase}">Flight Lab</a>` : "";
   const lesson = P.lesson ? `<a class="proc-back" href="${P.lesson}">In the lesson</a>` : "";
-  p.innerHTML = `<section class="hero proc-hero"><div class="proc-bar"><a class="proc-back" href="#/procedures">All procedures</a>${lesson}<span class="label">${esc(P.src)}</span></div><h1>${esc(P.title)}</h1></section>
+  p.innerHTML = `<section class="hero proc-hero"><div class="proc-bar"><a class="proc-back" href="#/procedures">All procedures</a>${lesson}${lab}<span class="label">${esc(P.src)}</span></div><h1>${esc(P.title)}</h1></section>
   <div class="proc-viz"></div>${foot()}`;
   const slot = p.querySelector(".proc-viz");
   let viz = null;

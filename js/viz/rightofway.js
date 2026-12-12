@@ -1,8 +1,8 @@
 // Right-of-way (14 CFR 91.113), seen from above (landing: from the side). Pick a situation: the aircraft with the right-of-way is
 // drawn in the accent, the one that gives way in ink with its new course dashed; a faint X marks where the two paths would meet.
-import { frame, chips, svg, drawOn, ACC } from "./base.js?v=e464574498";
-import { s } from "../core/util.js?v=e464574498";
-import { T } from "./shapes.js?v=e464574498";
+import { frame, chips, svg, drawOn, ACC } from "./base.js?v=f120f2b0ec";
+import { s } from "../core/util.js?v=f120f2b0ec";
+import { T } from "./shapes.js?v=f120f2b0ec";
 const INK = "#F2F1EC";
 const CASES = {
   conv: { cap: ["Converging", "The one on the right has it"], t: "Same category, about the same altitude, converging (not head-on): the aircraft to the other's right has the right-of-way. The other gives way and does not pass over, under or ahead unless well clear. <span class=\"src\">91.113(b), (d)</span>", a: [700, 640, -45], b: [1180, 420, -135], who: "b", give: "M700,640 Q760,560 860,600" },
@@ -48,7 +48,7 @@ export function mount(host) {
   const el = svg(F.stage, "0 0 1000 850"); const g = s("g", {}, el);
   function show(k) { g.innerHTML = ""; const c = CASES[k]; SCENES[k](g);
     F.corner("tl", k === "land" ? "Seen from the side" : k === "cat" ? "Who has priority" : "Seen from above");
-    F.caption(c.cap[0], c.cap[1]); const KEY = { conv: "Blue: has the right-of-way. Dashed: the new course of the one that gives way.", over: "Blue: has the right-of-way. Dashed: the new course of the one that gives way.", head: "Neither has the right-of-way. Dashed: each airplane's new course.", land: "Blue: has the right-of-way." };
+    F.caption(c.cap[0], c.cap[1]); const KEY = { conv: "Amber has the right-of-way. Dashed: the new course of the one that gives way.", over: "Amber has the right-of-way. Dashed: the new course of the one that gives way.", head: "Neither has the right-of-way. Dashed: each airplane's new course.", land: "Amber has the right-of-way." };
     F.explain(c.t + (KEY[k] ? ` <span class="src">${KEY[k]}</span>` : "")); }
   chips(F.ctrl, [["conv", "Converging"], ["head", "Head-on"], ["over", "Overtaking"], ["land", "Landing"], ["cat", "Categories"]], "conv", show, { label: "Situation" });
   show("conv");

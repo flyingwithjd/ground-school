@@ -1,9 +1,9 @@
-import {paceFlight,pathTools} from "./motion.js?v=e464574498";
-import {pavement} from "./pavement.js?v=e464574498";
-import {populateValley} from "./valley.js?v=e464574498";
+import {paceFlight,pathTools} from "./motion.js?v=f120f2b0ec";
+import {pavement} from "./pavement.js?v=f120f2b0ec";
+import {populateValley} from "./valley.js?v=f120f2b0ec";
 // One follow camera tracks the student and nearby radio traffic.
 import * as THREE from "three";
-import { buildAircraftModel } from "./aircraft-models.js?v=e464574498";
+import { buildAircraftModel } from "./aircraft-models.js?v=f120f2b0ec";
 
 const BG = 0x0a0b0e;
 // Dusk palette (Squawk School Dark Ink). Fog colour = the horizon haze so the ground, the
@@ -13,8 +13,8 @@ const SKY_TOP = "#05070b";
 const SKY_MID = "#0a1019";
 const SKY_HORIZON = "#243655";
 const INK = 0xf2f1ec;
-const ACC = 0x3b82f6;
-const ACC_BRIGHT = 0x60a5fa;
+const ACC = 0xffad42;
+const ACC_BRIGHT = 0xff993e;
 const YELLOW = 0xeab308;
 const AMBER = 0xf59e0b;
 const D2R = Math.PI / 180;
@@ -430,7 +430,7 @@ function buildAirportGeometry(airport, glows, lighting) {
     root.add(
       new THREE.Line(
         new THREE.BufferGeometry().setFromPoints(pts),
-        new THREE.LineBasicMaterial({ color: r === innerRingR && airport.airspace === "Class C" ? 0xc084fc : ACC, transparent: true, opacity: op })
+        new THREE.LineBasicMaterial({ color: r === innerRingR && airport.airspace === "Class C" ? 0xc084fc : 0x3b82f6, transparent: true, opacity: op })
       )
     );
   }
@@ -911,7 +911,7 @@ function buildAirportGeometry(airport, glows, lighting) {
       towerRadioWaves = makeRadioWaveRings(ACC_BRIGHT);
       towerRadioWaves.group.position.set(0, 29.4, 0);
 
-      towerLabel = makeLabelSprite(b.label || `${airport.shortName} Tower`, { color: "#93c5fd", border: "#3b82f6", scaleW: 15, scaleH: 2.8 });
+      towerLabel = makeLabelSprite(b.label || `${airport.shortName} Tower`, { color: "#ffda65", border: "#ffad42", scaleW: 15, scaleH: 2.8 });
       towerLabel.position.set(0, 43.5, 0);
       towerLabel.visible = false;
 
@@ -1079,6 +1079,7 @@ export function createAirportScene(container, airport, weather = null) {
   const glows = {
     white: makeGlowTexture("242,241,236"),
     blue: makeGlowTexture("59,130,246"),
+    guide: makeGlowTexture("255,165,56"),
     amber: makeGlowTexture("245,158,11"),
     red: makeGlowTexture("239,68,68"),
     green: makeGlowTexture("34,197,94"),
@@ -1129,7 +1130,7 @@ export function createAirportScene(container, airport, weather = null) {
   shadow.rotation.x=-Math.PI/2;
   scene.add(shadow);
 
-  // Single glowing blue route guidance ribbon (same spline shape as flight!)
+  // Single glowing amber route guidance ribbon (same spline shape as flight!)
   let routeGroup = null;
   let routeDots = [];
   let routeCurve = null;
@@ -1173,7 +1174,7 @@ export function createAirportScene(container, airport, weather = null) {
     const orbCount = isAir ? 6 : 5;
     for (let i = 0; i < orbCount; i++) {
       const sp = new THREE.Sprite(
-        new THREE.SpriteMaterial({ map: glows.blue, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false })
+        new THREE.SpriteMaterial({ map: glows.guide, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false })
       );
       const sz = isAir ? 2.7 : 2.2;
       sp.scale.set(sz, sz, 1);
@@ -1701,7 +1702,7 @@ export function createAirportScene(container, airport, weather = null) {
   }
 
   // Airport name tag that stays readable from far out (inbound views), hidden up close.
-  const aptTag = makeLabelSprite(`${airport.name.toUpperCase()} · ${airport.id}`, { color: "#f2f1ec", border: "#3b82f6", scaleW: 22, scaleH: 3.2 });
+  const aptTag = makeLabelSprite(`${airport.name.toUpperCase()} · ${airport.id}`, { color: "#f2f1ec", border: "#ffad42", scaleW: 22, scaleH: 3.2 });
   const aptCenter = airport.center || { x: 0, z: 0 };
   aptTag.position.set(aptCenter.x, 40, aptCenter.z);
   aptTag.visible = false;

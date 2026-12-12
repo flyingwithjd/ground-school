@@ -2,8 +2,8 @@
 // Bramble Valley, planned step by step: route and altitude, nav log, weight and balance, takeoff performance, weather,
 // airspace and NOTAMs, then a go/no-go call. Each step shows its made-up data and asks one question. Controls sit on
 // top so the growing answer text below never moves them. Not for navigation; use your airplane's POH.
-import { frame, chips, row } from "./base.js?v=e464574498";
-import { h } from "../core/util.js?v=e464574498";
+import { frame, chips, row } from "./base.js?v=f120f2b0ec";
+import { h } from "../core/util.js?v=f120f2b0ec";
 const STEPS = [
   { k: "route", n: "Route", t: "1 · Route and altitude",
     d: ["Ashford (KXAF) → Bramble Valley (KXBV)", "True course 072° · 86 NM", "Variation 8° W → magnetic course 080°", "Checkpoints: Long Lake 18 NM · Fenwick 41 NM · BRM VOR 63 NM", "Highest obstacle near the route: 3,900 ft MSL"],
@@ -43,8 +43,8 @@ export function mount(host) {
   const wrap = h("div", { class: "mt-wrap xcp-wrap" }); F.stage.prepend(wrap);
   let cur = 0; const done = new Set();
   chips(row(F.ctrl, "Step"), STEPS.map((s, i) => [String(i), String(i + 1)]), "0", (v) => { if (v != null) { cur = +v; show(); } });
-  function map(k) {   // a small made-up route chart in ink; the part this step is about is blue
-    const B = "#3B82F6", W_ = "#F2F1EC", dim = "rgba(242,241,236,.45)", M = "#C084FC", f = (x) => (x ? B : dim);
+  function map(k) {   // a small made-up route chart in ink; the current step is highlighted in amber
+    const B = "#ffad42", W_ = "#F2F1EC", dim = "rgba(242,241,236,.45)", M = "#C084FC", f = (x) => (x ? B : dim);
     const P0 = [16, 90], P1 = [330, 40], at = (d) => [P0[0] + (P1[0] - P0[0]) * d / 86, P0[1] + (P1[1] - P0[1]) * d / 86];
     const [lx, ly] = at(18), [fx, fy] = at(41), [bx, by] = at(63), t = (x, y, s, o = "") => `<text x="${x}" y="${y}" font-size="13" font-family="var(--mono)" ${o}>${s}</text>`;
     const route = k === "route" || k === "log", air = k === "air", e6 = k === "e6b";

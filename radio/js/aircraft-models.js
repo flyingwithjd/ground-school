@@ -3,7 +3,7 @@
 //   +X = nose forward, +Y = up (ground y = 0), +Z = right wing.
 // Piston singles, a rear-engine business jet and two underwing-engine transports.
 
-import { buildPlane } from "../../js/viz/c172-model.js?v=e464574498";
+import { buildPlane } from "../../js/viz/c172-model.js?v=f120f2b0ec";
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -929,12 +929,12 @@ function batchPanels(T,root){
   const geometry=a=>new T.BufferGeometry().setAttribute("position",new T.Float32BufferAttribute(a,3));
   const shell=geometry(positions).setAttribute("color",new T.Float32BufferAttribute(colors,3));
   root.add(new T.Mesh(shell,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,toneMapped:false})));
-  for(const [a,color,opacity] of [[ink,0xc9dbf1,.76],[tint,0x579cff,.95]])if(a.length)
+  for(const [a,color,opacity] of [[ink,0xc9dbf1,.76],[tint,0xffbc55,.95]])if(a.length)
     root.add(new T.LineSegments(geometry(a),new T.LineBasicMaterial({color,transparent:true,opacity,depthWrite:false,toneMapped:false})));
 }
 
 export function buildAircraftModel(T,kind="c172",glows,options={}){
-  const model=assemble(T,kind,glows,{...options,skinHex:0x111c2d,wireHex:0xd0def1,accentHex:0x418cf4});
+  const model=assemble(T,kind,glows,{...options,skinHex:0x111c2d,wireHex:0xd0def1,accentHex:0xffad42});
   if(kind!=="c172" && model.root.children.some(c=>c.isLineSegments))batchPanels(T,model.root);
   model.span??=kind==="jet"?11.7:8.7;
   return model;

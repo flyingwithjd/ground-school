@@ -1,7 +1,7 @@
 // VSI lag (PHAK FAA-H-8083-25C ch 8): raise the nose into a 500 fpm climb and watch a conventional VSI show the trend at
 // once and settle on the rate after about 6–9 seconds; an IVSI responds almost at once. Illustrative numbers. Static scene.
-import { slider, chips, row } from "./base.js?v=e464574498";
-import { pxScene, T, L, C, P, ACC, INK, GRAY } from "./kit.js?v=e464574498";
+import { slider, chips, row } from "./base.js?v=f120f2b0ec";
+import { pxScene, T, L, C, P, ACC, INK, GRAY } from "./kit.js?v=f120f2b0ec";
 const D = Math.PI / 180, VS = 500, TMAX = 12;
 const real = (t) => VS * (1 - Math.exp(-t / 0.5));
 const ind = (t, tau) => { const a = 0.5, b = tau; return t <= 0 ? 0 : VS * (1 - (b * Math.exp(-t / b) - a * Math.exp(-t / a)) / (b - a)); };
@@ -28,7 +28,7 @@ export function mount(host) {
     let d1 = "", d2 = ""; for (let s = 0; s <= TMAX + 1e-9; s += 0.1) { d1 += (s ? "L" : "M") + X(s).toFixed(1) + "," + Y(real(s)).toFixed(1); d2 += (s ? "L" : "M") + X(s).toFixed(1) + "," + Y(ind(s, tau)).toFixed(1); }
     P(g, d1, { stroke: INK, w: 1.6, dash: "5 4" }); P(g, d2, { stroke: ACC, w: 2.4 });
     L(g, X(t), gy, X(t), Y(0), { stroke: "rgba(242,241,236,.35)", w: 1 }); C(g, X(t), Y(ind(t, tau)), 4.5, { fill: ACC });
-    T(g, gx + gw, Y(0) - 26, "dashed: actual", { size: 11, anchor: "end", fill: GRAY }); T(g, gx + gw, Y(0) - 10, "blue: shown", { size: 11, anchor: "end", fill: ACC });
+    T(g, gx + gw, Y(0) - 26, "dashed: actual", { size: 11, anchor: "end", fill: GRAY }); T(g, gx + gw, Y(0) - 10, "amber: shown", { size: 11, anchor: "end", fill: ACC });
     const pct = Math.round((ind(t, tau) / VS) * 100);
     S.F.caption(`${t} s after raising the nose · actual climb ${Math.round(real(t) / 10) * 10} fpm`, t === 0 ? "Needle still at zero" : pct >= 95 ? `Settled: ${iv} fpm` : `Trend up, reads ${iv} fpm`);
     S.F.explain(kind === "vsi" ? `The needle moves the right way at once (trend), but the calibrated leak makes it lag: a stable rate takes about 6–9 seconds, longer in rough air. Set the attitude, hold it, and let the VSI catch up instead of chasing it. <span class="src">PHAK 8</span>` : `An instantaneous VSI (IVSI) adds accelerometers that push the needle at the start of a pitch change, so the lag nearly disappears. <span class="src">PHAK 8</span>`);

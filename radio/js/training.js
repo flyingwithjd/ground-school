@@ -1,11 +1,12 @@
-import {situations} from "../data/situations.js?v=e464574498";
-import {runwayPlan} from "../data/runways.js?v=e464574498";
-import { lessons } from "../data/decisions.js?v=e464574498";
-import { questions,startDrill,identificationRound,phoneticRound } from "./drills.js?v=e464574498";
-import { esc } from "../../js/core/util.js?v=e464574498";
-import { createAirportDiagram } from "./diagram.js?v=e464574498";
-import { createAirport } from "../data/airports.js?v=e464574498";
-import { MISSION_CATALOG } from "../data/missions.js?v=e464574498";
+import {horizon,rose} from "../../js/views/illustrations.js?v=f120f2b0ec";
+import {situations} from "../data/situations.js?v=f120f2b0ec";
+import {runwayPlan} from "../data/runways.js?v=f120f2b0ec";
+import { lessons } from "../data/decisions.js?v=f120f2b0ec";
+import { questions,startDrill,identificationRound,phoneticRound } from "./drills.js?v=f120f2b0ec";
+import { esc } from "../../js/core/util.js?v=f120f2b0ec";
+import { createAirportDiagram } from "./diagram.js?v=f120f2b0ec";
+import { createAirport } from "../data/airports.js?v=f120f2b0ec";
+import { MISSION_CATALOG } from "../data/missions.js?v=f120f2b0ec";
 
 const ordered = [...MISSION_CATALOG].sort((a,b)=>a.order-b.order);
 const find = id=>ordered.find(m=>m.id===id);
@@ -27,7 +28,7 @@ export function welcome(store) {
       <h2 id="next-title">${esc(mission.title)}</h2>
       <p id="brief-copy"></p>
     </div>
-    <div class="rd-airframe" aria-hidden="true"></div>
+    <div class="rd-airframe" aria-hidden="true">${horizon()}${rose()}</div>
     <div class="btns rd-launch"><button class="btn pri arrow" id="launch">${resume?"Resume flight":"Start flight"}</button>
       <button class="btn" id="random-situation" title="A multi-step flight with a random runway">Random situation</button></div>
   </section>

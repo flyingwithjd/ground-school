@@ -1,6 +1,6 @@
 // Shared low-detail wireframe silhouettes (generic high-wing trainer, not traced from any drawing).
-import { s } from "../core/util.js?v=e464574498";
-import { FAINT2 } from "./base.js?v=e464574498";
+import { s } from "../core/util.js?v=f120f2b0ec";
+import { FAINT2 } from "./base.js?v=f120f2b0ec";
 // Side view, nose left. Origin near the CG; length ~600 units.
 export function sidePlane(parent, { stroke = FAINT2, w = 2, prop = true } = {}) {
   const g = s("g", { fill: "none", stroke, "stroke-width": w, "stroke-linejoin": "round", "stroke-linecap": "round" }, parent);
@@ -39,7 +39,7 @@ export function T(parent, x, y, str, { anchor = "start", size = 18, op = 0.6, fi
 }
 // Arrow (line with marker). accent=true uses accent + glow.
 export function arrow(parent, x1, y1, x2, y2, { accent = false, w = 4 } = {}) {
-  return s("line", { x1, y1, x2, y2, stroke: accent ? "#3B82F6" : "rgba(242,241,236,.55)", "stroke-width": w, "stroke-linecap": "round", "marker-end": accent ? "url(#ah)" : "url(#ahw)", ...(accent ? { filter: "url(#gw)" } : {}) }, parent);
+  return s("line", { x1, y1, x2, y2, stroke: accent ? "#ffad42" : "rgba(242,241,236,.55)", "stroke-width": w, "stroke-linecap": "round", "marker-end": accent ? "url(#ah)" : "url(#ahw)", ...(accent ? { filter: "url(#gw)" } : {}) }, parent);
 }
 export function setArrow(a, x1, y1, x2, y2) { a.setAttribute("x1", x1); a.setAttribute("y1", y1); a.setAttribute("x2", x2); a.setAttribute("y2", y2); }
-export function accentize(a, on) { a.setAttribute("stroke", on ? "#3B82F6" : "rgba(242,241,236,.55)"); a.setAttribute("marker-end", on ? "url(#ah)" : "url(#ahw)"); on ? a.setAttribute("filter", "url(#gw)") : a.removeAttribute("filter"); }
+export function accentize(a, on) { a.setAttribute("stroke", on ? "#ffad42" : "rgba(242,241,236,.55)"); a.setAttribute("marker-end", on ? "url(#ah)" : "url(#ahw)"); on ? a.setAttribute("filter", "url(#gw)") : a.removeAttribute("filter"); }

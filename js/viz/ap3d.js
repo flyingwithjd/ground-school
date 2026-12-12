@@ -9,10 +9,10 @@
 // airplane master also remove autopilot power. Default modes on engage (roll and pitch hold) follow the GFC 700; the
 // sped-up time, turn rate and climb rate shown here are illustrative.
 // The servos lit here are the generic idea (roll servo -> ailerons, pitch servo -> elevator, trim servo -> trim tab).
-import { frame, chips, row } from "./base.js?v=e464574498";
-import { h } from "../core/util.js?v=e464574498";
-import { planeStage } from "./planestage.js?v=e464574498";
-import { tags3d } from "./tags3d.js?v=e464574498";
+import { frame, chips, row } from "./base.js?v=f120f2b0ec";
+import { h } from "../core/util.js?v=f120f2b0ec";
+import { planeStage } from "./planestage.js?v=f120f2b0ec";
+import { tags3d } from "./tags3d.js?v=f120f2b0ec";
 const tw = (v, t, s) => (Math.abs(t - v) <= s ? t : v + Math.sign(t - v) * s);
 const STEPS = [["grasp", "1 · Grasp wheel"], ["disc", "2 · Hold A/P DISC"], ["trim", "3 · Trim by hand"], ["cb", "4 · Pull AP breaker"], ["rel", "5 · Release DISC"]];
 const SAY = {
@@ -97,7 +97,7 @@ export function mount(host) {
       b.classList.toggle("on", run && i < step); b.classList.toggle("pri", run && i === step && step < STEPS.length);
     });
     rb.disabled = run; const canReset = !cb && !run; rs.disabled = !canReset; rs.classList.toggle("pri", canReset); S.kick(); }
-  F.explain(`<p>A generic panel; your airplane's autopilot supplement has the real buttons and limits. Blue shows which surfaces the autopilot's servos are moving. Time is sped up. <span class="src">PHAK 6 · C172S POH 3, 9</span></p>`);
+  F.explain(`<p>A generic panel; your airplane's autopilot supplement has the real buttons and limits. Amber shows which surfaces the autopilot's servos are moving. Time is sped up. <span class="src">PHAK 6 · C172S POH 3, 9</span></p>`);
   upd();
   return { destroy() { S.destroy(); F.destroy(); } };
 }

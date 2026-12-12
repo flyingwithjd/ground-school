@@ -1,9 +1,9 @@
 // Flight controls on their hinges. Drag the drawn yoke (turn = roll, pull/push = pitch) and press the rudder pedals (yaw);
 // the 3D airplane moves its surfaces and responds gently about each axis. Secondary mode: trim and flaps.
-import { frame, chips, slider } from "./base.js?v=e464574498";
-import { planeStage } from "./planestage.js?v=e464574498";
-import { trimFlaps } from "./trimflaps.js?v=e464574498";
-import { h, s, clamp, reduced } from "../core/util.js?v=e464574498";
+import { frame, chips, slider } from "./base.js?v=f120f2b0ec";
+import { planeStage } from "./planestage.js?v=f120f2b0ec";
+import { trimFlaps } from "./trimflaps.js?v=f120f2b0ec";
+import { h, s, clamp, reduced } from "../core/util.js?v=f120f2b0ec";
 // model signs: ail>0 = roll right; elev<0 = trailing edge up (nose up); rud>0 = right rudder; trim>0 = tab TE down (nose-up trim); steer>0 = nosewheel left
 // Shared drag-and-spring behaviour for the drawn cockpit controls: drag moves them, release springs them back to neutral.
 function springy(box, { get, set, fromDown, fromMove, keys }) {
@@ -15,7 +15,7 @@ function springy(box, { get, set, fromDown, fromMove, keys }) {
   box.addEventListener("keydown", (e) => { const m = keys[e.key]; const v = get(); if (m) { e.preventDefault(); set(v[0] + m[0], v[1] + m[1]); } if (e.key === "0" || e.key === " " || e.key === "Escape") { e.preventDefault(); set(0, 0); } });
   return () => cancelAnimationFrame(raf);
 }
-const INKC = "rgba(242,241,236,", ACCC = "#3B82F6";
+const INKC = "rgba(242,241,236,", ACCC = "#ffad42";
 // A 172 yoke seen from the left seat. Drag left/right to turn it (roll); drag down to pull it toward you (nose up), up to push it (nose down).
 function yokeCtl(parent, { onmove }) {
   const W = 220, H = 170, cx = 110, cy = 92;
@@ -60,7 +60,7 @@ function trimWheel(parent, { onchange }) {
   const clipId = "tw" + Math.random().toString(36).slice(2, 7); const cp = s("clipPath", { id: clipId }, sv); s("rect", { x: sx + 2, y: sy + 2, width: sw - 4, height: sh - 4, rx: 8 }, cp);
   const g = s("g", { "clip-path": `url(#${clipId})` }, sv); const ridges = [];
   for (let i = -1; i <= Math.ceil(126 / 9) + 1; i++) ridges.push(s("line", { x1: sx + 5, x2: sx + sw - 5, y1: 0, y2: 0, stroke: "rgba(242,241,236,.35)", "stroke-width": 1.5 }, g));
-  const idx = s("line", { x1: sx - 6, x2: sx + sw + 6, y1: 0, y2: 0, stroke: "#3B82F6", "stroke-width": 3, "stroke-linecap": "round" }, sv);
+  const idx = s("line", { x1: sx - 6, x2: sx + sw + 6, y1: 0, y2: 0, stroke: "#ffad42", "stroke-width": 3, "stroke-linecap": "round" }, sv);
   let v = 0, drag = false, y0 = 0, v0 = 0;
   const draw = () => { const off = (((v * 60) % 9) + 9) % 9; ridges.forEach((r, i) => { const y = sy + (i - 1) * 9 + off; r.setAttribute("y1", y); r.setAttribute("y2", y); }); const iy = sy + sh / 2 + v * (sh / 2 - 8); idx.setAttribute("y1", iy); idx.setAttribute("y2", iy); box.setAttribute("aria-valuenow", v.toFixed(2)); };
   const set = (nv) => { v = clamp(Math.round(nv * 20) / 20, -1, 1); draw(); onchange(v); };   // v>0 = rolled back (down) = nose-up trim (trim>0)
@@ -86,7 +86,7 @@ export function mount(host, { mode = "primary" } = {}) {
     const body = h("div", { class: "pf-body" }), col = h("div", { class: "pf-ctl" });
     F.root.insertBefore(title, F.stage); F.root.insertBefore(body, F.stage); body.append(col, F.stage); body.after(chain); if (S.viewCtl) F.stage.after(S.viewCtl.el);   // the View slider stays right under the picture (see .pf-body > .viewctl)
     const words = () => { const p = []; if (Math.abs(st.ail) > 0.15) p.push(`Right aileron ${st.ail > 0 ? "up" : "down"}, left ${st.ail > 0 ? "down" : "up"}: roll ${st.ail > 0 ? "right" : "left"}`); if (Math.abs(st.elev) > 0.15) p.push(`Elevator ${st.elev < 0 ? "up" : "down"}: nose ${st.elev < 0 ? "up" : "down"}`); if (Math.abs(st.rud) > 0.15) p.push(`Rudder ${st.rud > 0 ? "right" : "left"}: nose yaws ${st.rud > 0 ? "right" : "left"}`); return p; };
-    let lastTint = "", lastWords = "";   // blue fill on whichever surfaces are deflected
+    let lastTint = "", lastWords = "";   // amber fill on whichever surfaces are deflected
     let upd = () => { S.pose({ ail: st.ail * 28, elev: st.elev * 28, rud: st.rud * 28, steer: -st.rud * 10 }); const acts = [[Math.abs(st.ail), st.ail > 0 ? "roll right" : "roll left"], [Math.abs(st.elev), st.elev < 0 ? "pitch up" : "pitch down"], [Math.abs(st.rud), st.rud > 0 ? "yaw right" : "yaw left"]].filter((a) => a[0] > 0.15).sort((p, q) => q[0] - p[0]).slice(0, 2).map((a) => a[1]);
       const big = acts.length ? (acts.join(" + ")).replace(/^./, (c) => c.toUpperCase()) : "Hands off";
       if (title.textContent !== big) title.textContent = big; const wd = words().join(" · ") || "Drag the yoke or press a pedal."; if (wd !== lastWords) { lastWords = wd; chain.textContent = wd; }

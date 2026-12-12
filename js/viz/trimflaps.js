@@ -3,8 +3,8 @@
 // same stage slides along the right side, square to the fuselage, to frame the right wing and flap (both modes default to a right rear 3/4 view from slightly above; orbit is still free)
 // while the flap, the 3D airflow lines over and under that wing and the 3D lift/drag arrows (scene objects, so they stay attached when orbiting) show the camber change. Title and chain sit in their own bands above and
 // below the stage, never over the model. PHAK Ch 6 · AFH Ch 9 · POH Sec 2, 7.
-import { h, clamp, reduced } from "../core/util.js?v=e464574498";
-const D = Math.PI / 180, ACC = "#3B82F6", INK = "#F2F1EC";
+import { h, clamp, reduced } from "../core/util.js?v=f120f2b0ec";
+const D = Math.PI / 180, ACC = "#ffad42", INK = "#F2F1EC";
 const TAB_MAX = 35, ELEV_MAX = 25, PITCH_MAX = 2.5;          // degrees, exaggerated for clarity
 const HX = -16.4, Y0 = 4.62, EL = 0.92, TL = 0.44, ZF = 1.75, SLE = -14.33;  // elevator hinge, chord to the tab hinge, tab chord, span station of the cues, stabilizer leading edge at that station (ft, model space)
 // right-wing section used for the flaps cues (matches c172-model.js at ~7 ft out): leading edge, flap hinge, chord line height,
@@ -40,9 +40,9 @@ export function trimFlaps(F, S, { wheel }) {
   const NT = 42, NW = Math.floor((WLE + 2.6 - (WXH - 4.4)) / 0.12) + 1;
   const flows = [[0.38, 1], [0.8, 0.55], [-0.38, 1], [-0.8, 0.55]].map(([d, w]) => ({ d, w, el: S.cueLine(NT, { dash: TD, width: 1.4, opacity: 0.6 }) }));
   const tabF = S.cueArrow({ color: 0xf2f1ec, width: 2.8, head: 0.2 });
-  const tailF = S.cueArrow({ color: 0x3b82f6, width: 3.4, head: 0.28 });
+  const tailF = S.cueArrow({ color: 0xffad42, width: 3.4, head: 0.28 });
   const wflows = [[0.42, 1, 1], [1.0, 0.55, 1], [-0.36, 1, -1], [-0.9, 0.5, -1]].map(([d, w, sd]) => ({ d, w, sd, el: S.cueLine(NW, { dash: WD, width: 1.4, opacity: 0.6 }) }));
-  const liftF = S.cueArrow({ color: 0x3b82f6, width: 3.4, head: 0.55 });
+  const liftF = S.cueArrow({ color: 0xffad42, width: 3.4, head: 0.55 });
   const dragF = S.cueArrow({ color: 0xf2f1ec, width: 2.8, head: 0.5 });
   let fadeT0 = -1e9, fadeFrom = 1;   // trim cues fade out / flap cues fade in when the mode changes
   let mode = "trim", trim = 0, flap = 0, flap0 = 0, chainKey = "", last = 0, running = false;
