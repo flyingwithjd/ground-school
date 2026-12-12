@@ -36,6 +36,7 @@ assert.equal(matchRadioPhrases("cleared tu lant",ctx),"cleared tu lant");
 assert.equal(matchRadioPhrases("cleared tu lant",{...ctx,alternatives:[match]}),"cleared to land");
 assert.equal(matchRadioPhrases("clear DeLand",{airport:createAirport("KSQF")}),"clear DeLand");
 const hints=speechHints(airport,callsign);
+assert.ok(hints.includes("for departure"));
 assert.ok(hints.includes("cleared to land")&&hints.includes("go around")&&hints.includes(callsign.fullSpoken));
 assert.ok(!hints.some(h=>h.includes("30 right")));
 assert.equal(interpretTransmission("quack field traffic",{},ctx),"quack field traffic");

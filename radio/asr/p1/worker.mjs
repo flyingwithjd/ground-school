@@ -3,19 +3,24 @@ import * as ort from './ort.wasm.bundle.min.mjs';
 ort.env.wasm.numThreads=1;
 const files={"pilot.bin": {"size": 51919801, "sha256": "72b99ae941eeff8d1e872a215116eccdc0928227addd3443a9264f4cd7a51401"}, "runtime.bin": {"size": 3086571, "sha256": "23948dae70173a7697c121249f4ebd05af83025a8775d3c294108136f144553f"}};
 let downloaded=0;
-async function unpack(file){
+async function unpack(file,cachedOnly){
   const {size,sha256}=files[file];
   const url=new URL(file,import.meta.url).href;
   let cache,res;
   // Only versioned model assets enter this cache. Recognition never writes audio.
   try{cache=await caches.open("sqs-pilot-p1");res=await cache.match(url)}catch{}
   const fromCache=!!res;
+  if(!res && cachedOnly)throw Error("Model no longer cached");
   if(!res)res=await get(file);
   const reader=res.body.getReader(), bytes=new Uint8Array(size);
   let offset=0,last=-1;
   for(;;){
     const {done,value}=await reader.read();
     if(done)break;
+    if(offset+value.length>size){
+      await cache?.delete(url);
+      throw Error("Invalid model size");
+    }
     bytes.set(value,offset);offset+=value.length;
     downloaded+=value.length;
     const progress=Math.floor(100*downloaded/(files["runtime.bin"].size+files["pilot.bin"].size));
@@ -86,7 +91,7 @@ async function get(file){
   if(!res.ok)throw Error('Download failed');
   return res;
 }
-async function init(){
+async function init(cachedOnly){
   const mel=new Float32Array(await (await get('mel.bin')).arrayBuffer());
   window400=mel.slice(0,400);
   filters=Array.from({length:80},(_,j)=>{
@@ -97,8 +102,8 @@ async function init(){
     return row;
   });
   words=await (await get('radio.json')).json();
-  ort.env.wasm.wasmBinary=await unpack('runtime.bin');
-  const bytes=await unpack('pilot.bin');
+  ort.env.wasm.wasmBinary=await unpack('runtime.bin',cachedOnly);
+  const bytes=await unpack('pilot.bin',cachedOnly);
   engine=await ort.InferenceSession.create(bytes,{executionProviders:['wasm'],graphOptimizationLevel:'all'});
 }
 async function decode(pcm){
@@ -131,7 +136,7 @@ async function decode(pcm){
 }
 self.onmessage=async({data})=>{
   try{
-    if(data.init){await init();postMessage({ready:true});return}
+    if(data.init){await init(data.cachedOnly);postMessage({ready:true});return}
     postMessage({id:data.id,...await decode(data.pcm)});
   }catch{postMessage({id:data.id,error:true})}
 };

@@ -10,17 +10,17 @@ try {
   await p.addInitScript(()=>{
     localStorage.setItem("sqs.access","1");
     localStorage.setItem("sqs.radio.v1",JSON.stringify({tail:"N831FW",type:"Archer",inputMode:"ptt"}));
-    window.SpeechRecognition=window.webkitSpeechRecognition=class {
-      start(){}
-      stop(){
-        const r=[{transcript:"rockfield traffic archer eight three one foxtrot whiskey right downwind three zero scott field"}];r.isFinal=true;
-        this.onresult({results:[r],resultIndex:0});
-        this.onend();
-      }
-    };
   });
+  // Run the real P1 microphone, level meter and replay. Fix only the
+  // worker result because Chromium's fake audio device supplies a tone.
+  await p.route("**/asr/p1/worker.mjs*",route=>route.fulfill({
+    contentType:"text/javascript",
+    body:'self.onmessage=({data})=>postMessage(data.init?{ready:true}:{id:data.id,confidence:1,text:"rockfield traffic archer eight three one foxtrot whiskey right downwind three zero scott field"});'
+  }));
   await p.goto("http://127.0.0.1:8765/radio/");
   const click=s=>p.locator(s).first().click();
+  await click("#pilot-asr");
+  await p.waitForSelector(".rd-asr[data-phase=ready]");
   await click(".rd-prefs:has(#lighting) summary");
   await p.selectOption("#lighting","day");
   await p.check("#record");

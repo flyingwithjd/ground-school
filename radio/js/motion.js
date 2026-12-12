@@ -1,4 +1,4 @@
-import {LEAD_RADIUS} from "./pavement.js?v=0a356342a3";
+import {LEAD_RADIUS} from "./pavement.js?v=eab7417020";
 // Plan speed against distance once per leg. A time-compressed straight can
 // run quickly, but the same groundspeed through a taxi corner looks like a skid.
 const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));

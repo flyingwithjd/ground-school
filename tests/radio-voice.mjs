@@ -1,3 +1,4 @@
+import {replayTranscripts} from "./fixtures/radio-transcripts.mjs";
 import {createRequire} from "module";
 import assert from "node:assert/strict";
 const {chromium}=createRequire(import.meta.url)("playwright-core");
@@ -7,6 +8,7 @@ try {
  p.setDefaultTimeout(6000);
  const errors=[];
  p.on("pageerror",e=>errors.push(e));
+ await replayTranscripts(p);
  await p.addInitScript(()=>{
    localStorage.setItem("sqs.access","1");
    const tower=location.search.includes("radio-continue");
@@ -18,17 +20,6 @@ try {
    const practice=tower||occupied||spacing||final||downwind||departure;
    localStorage.setItem("sqs.radio.v1",JSON.stringify({natural:false,tail:location.search.includes("clipped")?"N172SP":practice?"N575Y":"N831FW",runways:{field:downwind?23:final?2:spacing?34:(occupied||departure)?11:30,tower:location.search.includes("rw12")?12:30},inputMode:"ptt",light:true}));
    if(practice) speechSynthesis.speak=u=>{u.onstart?.();setTimeout(()=>u.onend?.(),10)};
-   window.SpeechRecognitionPhrase=class{constructor(phrase){this.phrase=phrase}};
-   window.SpeechRecognition=window.webkitSpeechRecognition=class {
-     phrases=[];
-     start(){window.hints=this.phrases.map(v=>v.phrase)}
-     stop(){
-       const r=[window.heard,...window.others].slice(0,this.maxAlternatives).map(transcript=>({transcript}));
-       r.isFinal=true;
-       this.onresult({results:[r],resultIndex:0});
-       this.onend();
-     }
-   };
  });
  await p.goto("http://127.0.0.1:8765/radio/?flight=sqf-pattern-first");
  async function say(t,others=[]) {
@@ -122,7 +113,6 @@ try {
  await p.click("#fs-listen-next");
  const departing="squawkfield traffic Skyhawk 75 Yankee taking Runway 114 departure to the southeast Scofield";
  await say(departing);
- assert.ok(await p.evaluate(()=>window.hints.includes("for departure")));
  assert.equal(await p.innerText(".fs-heard p"),departing);
  assert.match(await p.innerText(".fs-fb"),/Good call · 92%/);
  assert.deepEqual(await p.evaluate(()=>window.__rd.state.attempts.at(-1).checks.map(c=>c.ok)),Array(6).fill(true));
@@ -156,7 +146,6 @@ try {
  await say("continuing Runway 30 right Skyhawk 575 Yankee");
  await p.waitForFunction(()=>window.__rd.step.id==="continue-2");
  await say("clear DeLand Runway 30 right Skyhawk 575 Yankee");
- assert.ok(await p.evaluate(()=>window.hints.includes("cleared to land")));
  assert.match(await p.innerText(".fs-fb"),/Excellent/);
  await p.click(".fs-interpret summary");
  assert.match(await p.innerText(".fs-fb"),/cleared to land/i);

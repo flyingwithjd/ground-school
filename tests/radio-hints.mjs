@@ -1,3 +1,4 @@
+import {replayTranscripts} from "./fixtures/radio-transcripts.mjs";
 import {createRequire} from "node:module";
 import assert from "node:assert/strict";
 import {speakRunway} from "../radio/js/callsign.js";
@@ -13,19 +14,11 @@ try {
     p.setDefaultTimeout(8000);
     const errors=[];
     p.on("pageerror",e=>{errors.push(e);console.error(e)});
+    await replayTranscripts(p);
     await p.addInitScript(({mode,history})=>{
       localStorage.setItem("sqs.access","1");
       localStorage.setItem("sqs.radio.v1",JSON.stringify({situationHistory:history,mode,realism:mode==="learn"?"guided":"real",natural:false,tail:"N575Y",inputMode:"ptt",light:true}));
       speechSynthesis.speak=u=>{window.spoken=u.text;u.onstart?.();setTimeout(()=>u.onend?.(),10)};
-      window.SpeechRecognition=window.webkitSpeechRecognition=class {
-        start(){}
-        stop(){
-          const result=[{transcript:window.heard}];
-          result.isFinal=true;
-          this.onresult({results:[result],resultIndex:0});
-          this.onend();
-        }
-      };
     },{mode,history});
     await p.goto(home);
     await p.waitForSelector("#random-situation");

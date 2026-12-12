@@ -1,3 +1,4 @@
+import {replayTranscripts} from "./fixtures/radio-transcripts.mjs";
 // Run with WEBKIT=1 for native WebKit. Device profiles exercise our iOS paths,
 // but a physical device is still needed to check the speaker and Silent Mode.
 import assert from "node:assert/strict";
@@ -13,10 +14,6 @@ function instrument() {
   localStorage.setItem("sqs.access","1");
   localStorage.setItem("sqs.radio.v1",JSON.stringify({tail:"N172SP",light:true,inputMode:"ptt",tap:false,mode:"learn",natural:true}));
   if (!navigator.audioSession) Object.defineProperty(navigator,"audioSession",{value:{type:"auto"}});
-  window.SpeechRecognition=window.webkitSpeechRecognition=class {
-    start(){}
-    stop(){setTimeout(()=>this.onend(),40)}
-  };
   window.synth=[];
   speechSynthesis.speak=u=>{
     if(u.text.trim()) window.synth.push(u.text);
@@ -65,6 +62,7 @@ async function check(device){
   p.on("pageerror",e=>errors.push(e.message));
   p.on("response",r=>{if(r.url().endsWith(".mp3")&&r.ok())clips.push(r.url())});
   p.setDefaultTimeout(15000);
+  await replayTranscripts(p);
   await p.addInitScript(instrument);
   async function expectVoice(count){
     await p.waitForFunction(n=>window.calls===n && window.sample.peak>.05,count);

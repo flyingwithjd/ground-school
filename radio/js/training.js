@@ -1,12 +1,12 @@
-import {horizon,rose} from "../../js/views/illustrations.js?v=0a356342a3";
-import {situations} from "../data/situations.js?v=0a356342a3";
-import {runwayPlan} from "../data/runways.js?v=0a356342a3";
-import { lessons } from "../data/decisions.js?v=0a356342a3";
-import { questions,startDrill,identificationRound,phoneticRound } from "./drills.js?v=0a356342a3";
-import { esc } from "../../js/core/util.js?v=0a356342a3";
-import { createAirportDiagram } from "./diagram.js?v=0a356342a3";
-import { createAirport } from "../data/airports.js?v=0a356342a3";
-import { MISSION_CATALOG } from "../data/missions.js?v=0a356342a3";
+import {horizon,rose} from "../../js/views/illustrations.js?v=eab7417020";
+import {situations} from "../data/situations.js?v=eab7417020";
+import {runwayPlan} from "../data/runways.js?v=eab7417020";
+import { lessons } from "../data/decisions.js?v=eab7417020";
+import { questions,startDrill,identificationRound,phoneticRound } from "./drills.js?v=eab7417020";
+import { esc } from "../../js/core/util.js?v=eab7417020";
+import { createAirportDiagram } from "./diagram.js?v=eab7417020";
+import { createAirport } from "../data/airports.js?v=eab7417020";
+import { MISSION_CATALOG } from "../data/missions.js?v=eab7417020";
 
 const ordered = [...MISSION_CATALOG].sort((a,b)=>a.order-b.order);
 const find = id=>ordered.find(m=>m.id===id);
@@ -31,6 +31,29 @@ export function welcome(store) {
     <div class="rd-airframe" aria-hidden="true">${horizon()}${rose()}</div>
     <div class="btns rd-launch"><button class="btn pri arrow" id="launch">${resume?"Resume flight":"Start flight"}</button>
       <button class="btn" id="random-situation" title="A multi-step flight with a random runway">Random situation</button></div>
+  </section>
+  <section class="rd-asr" data-phase="checking" aria-labelledby="pilot-title">
+    <svg class="rd-wave" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+      <path d="M3 16v4m5-10v16m5-21v26m5-18v10m5-16v22m5-17v12m5-8v4"/>
+    </svg>
+    <div class="rd-asr-copy">
+      <div role="status">
+        <strong id="pilot-title">Aviation speech recognition</strong>
+        <p id="pilot-status">Checking this device…</p>
+      </div>
+      <div class="rd-transfer" hidden>
+        <progress id="pilot-progress" aria-label="Speech recognition download" max="100"></progress>
+        <span aria-hidden="true"></span>
+      </div>
+      <div id="mic-status" role="status"></div>
+    </div>
+    <button type="button" id="pilot-asr" aria-describedby="pilot-status" disabled>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>
+      </svg>
+      <span>Download · 55 MB</span>
+    </button>
+    <button type="button" id="mic-test" hidden>Test mic</button>
   </section>
   <details class="rd-prefs rd-runways">
     <summary>Runways <span id="rwy-summary"><span>Non-towered <b id="summary-field"></b></span><span>Towered <b id="summary-tower"></b></span></span></summary>
@@ -64,18 +87,8 @@ export function library(store) {
     <label>ATC volume <input type="range" min="0" max="1" step=".05" id="radioVolume" value="${Number(store.radioVolume)}"></label>
     <label>Traffic volume <input type="range" min="0" max="1" step=".05" id="trafficVolume" value="${Number(store.trafficVolume)}"></label>
     <label><input type="checkbox" id="record" ${store.record?"checked":""}> Record my calls for this session</label>
-    <div class="rd-asr">
-      <div><strong>Aviation recognition <span class="mono">Beta</span></strong>
-        <p>Practice callsigns, runway numbers and readbacks with our on-device speech model. Optional for this tab. <a href="./asr/p1/credits.txt" target="_blank" rel="noopener">Model credits</a></p>
-      </div>
-      <button type="button" class="rd-mini-btn" id="pilot-asr">Enable aviation model</button>
-      <button type="button" class="rd-mini-btn" id="pilot-retry" hidden>Retry download</button>
-      <small role="status" id="pilot-status"></small>
-    </div>
-    <button class="rd-mini-btn" id="mic-test">Test mic</button>
-    <small>Optional recordings stay in memory for the debrief and are discarded when you leave the flight or debrief. Your current flight and its transcripts stay in this browser until completion or replacement.</small>
+    <small>Optional recordings stay in memory for the debrief and are discarded when you leave the flight or debrief. Your current flight and its transcripts stay in this browser until completion or replacement. <a href="./asr/p1/credits.txt" target="_blank" rel="noopener">Speech model credits</a></small>
     ${store.resume?'<button class="rd-mini-btn" id="discard">Forget unfinished flight</button>':""}
-    <div id="mic-status" role="status"></div>
   </div></details>
   <h2 class="rd-library-title">Practice library</h2><nav class="rd-tabs" aria-label="Practice library">
     ${[[0,"Flight course"],[7,"Situations"],[1,"Non-towered"],[2,"Towered"],[3,"Listening"],[4,"Single calls"],[5,"Random flights"],[6,"Reference"]].map(([i,t])=>`<button class="chip" data-tab="${i}">${t}</button>`).join("")}
@@ -187,30 +200,50 @@ export function bindTraining({main,store,audio,save,launch,home,hub,recognizer,s
   el("press").onchange=e=>{store.tap=e.target.value==="tap";save(store)};
   el("lighting").onchange=e=>{store.lighting=e.target.value;save(store)};
   for(const k of ["radioVolume","trafficVolume"]) el(k).oninput=e=>{store[k]=Number(e.target.value);save(store)};
-  el("record").disabled=!recognizer.supported || !window.MediaRecorder || !navigator.mediaDevices?.getUserMedia;
   el("record").onchange=e=>store.record=e.target.checked;
   for(const k of ["clean","light","left","haze"]) el(k).onchange=e=>{store[k]=e.target.checked;save(store)};
   if(el("discard")) el("discard").onclick=()=>{
     if(window.confirm("Clear this unfinished flight? Your completed flights and scores stay saved.")){store.resume=null;save(store);home()}
   };
   const mic=el("mic-test"),status=el("mic-status");
-  recognizer.bind(main,()=>{
-    audio.setMicActive(false);
-    mic.textContent="Test mic";
-    status.textContent="";
-    if(recognizer.local)store.inputMode="ptt";
+  const download=el("pilot-asr"),progress=el("pilot-progress"),panel=main.querySelector(".rd-asr");
+  download.onclick=()=>recognizer.download();
+  recognizer.watch(()=>{
+    if(!panel.isConnected)return;
+    const {phase,ready,supported}=recognizer;
+    panel.dataset.phase=phase;
+    const note={
+      checking:"Checking this device…",
+      needed:"Voice practice requires this download. Your calls are transcribed on this device.",
+      restoring:"Starting voice practice on this device…",
+      loading:recognizer.progress===100?"Preparing speech recognition…":"Downloading for this browser. You can keep practicing with Build or Type.",
+      ready:"Your calls are transcribed on this device.",
+      unavailable:"This browser can’t run voice practice. Use Build or Type instead.",
+      error:"Voice setup didn’t finish. Try again or practice with Build or Type."
+    }[phase];
+    const title=ready?"Voice ready":"Aviation speech recognition";
+    if(el("pilot-title").textContent!==title)el("pilot-title").textContent=title;
+    if(el("pilot-status").textContent!==note)el("pilot-status").textContent=note;
+    progress.parentElement.hidden=phase!=="loading";
+    progress.nextElementSibling.textContent=recognizer.progress+"%";
+    progress.value=recognizer.progress;
+    download.hidden=ready || !supported || phase==="restoring" || phase==="loading";
+    download.disabled=phase!=="needed" && phase!=="error";
+    download.querySelector("span").textContent=phase==="error"?"Retry · 55 MB":"Download · 55 MB";
+    mic.hidden=!ready;
+    el("record").disabled=!ready;
   });
   mic.onclick=()=>{
     if(recognizer.isListening()){recognizer.stop();return}
     audio.stop();
     audio.setMicActive(true);
-    status.textContent=recognizer.local?"Starting mic…":"Say your callsign, then tap Stop. Your browser may process speech online.";
+    status.textContent="Starting mic…";
     mic.textContent="Stop";
     const reset=t=>{
       audio.setMicActive(false);
       mic.textContent="Test mic";
       status.textContent=t;
     };
-    recognizer.start({onReady:()=>status.textContent="Speak a practice call, then tap Stop.",onInterim:t=>status.textContent=t,onEnd:t=>reset(t?"Heard “"+t+"”":"No speech detected. Check microphone access."),onError:()=>reset("Microphone unavailable. You can still type or build calls.")});
+    recognizer.start({onReady:()=>status.textContent="Speak a practice call, then tap Stop.",onEnd:t=>reset(t?"Heard “"+t+"”":"No speech detected. Check microphone access."),onError:()=>reset("Microphone unavailable. You can still type or build calls.")});
   };
 }

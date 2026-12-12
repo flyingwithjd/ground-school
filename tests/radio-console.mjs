@@ -1,3 +1,4 @@
+import {replayTranscripts} from "./fixtures/radio-transcripts.mjs";
 import {createRequire} from "module";
 import assert from "node:assert/strict";
 const {chromium}=createRequire(import.meta.url)("playwright-core");
@@ -7,18 +8,11 @@ try {
  p.setDefaultTimeout(6000);
  const errors=[];
  p.on("pageerror",e=>errors.push(e));
+ await replayTranscripts(p);
  await p.addInitScript(()=>{
    localStorage.setItem("sqs.access","1");
    localStorage.setItem("sqs.radio.v1",JSON.stringify({natural:false,tail:"N575Y",inputMode:"ptt",light:true,runways:{field:21,tower:35}}));
    speechSynthesis.speak=u=>{u.onstart?.();setTimeout(()=>u.onend?.(),10)};
-   window.SpeechRecognition=window.webkitSpeechRecognition=class {
-     start(){}
-     stop(){
-       const r=[{transcript:window.heard}];r.isFinal=true;
-       this.onresult({results:[r],resultIndex:0});
-       this.onend();
-     }
-   };
  });
  for(const [width,height] of [[390,844],[320,568],[844,390],[768,1024],[1366,768]]){
    await p.setViewportSize({width,height});

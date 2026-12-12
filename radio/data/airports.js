@@ -1,5 +1,5 @@
-import {LEAD_RADIUS} from "../js/pavement.js?v=0a356342a3";
-import {runwayPlan} from "./runways.js?v=0a356342a3";
+import {LEAD_RADIUS} from "../js/pavement.js?v=eab7417020";
+import {runwayPlan} from "./runways.js?v=eab7417020";
 // Fictional generic training airports for Squawk School Radio Trainer:
 //  - KSQR: Squawk Regional  — Class C Towered, Parallel Runways 10L/28R & 10R/28L
 //  - KSQF: Squawk Field Airport (Fictional training airport) — Non-Towered CTAF 122.8, Runway 12/30 (Right Traffic 30 / Left Traffic 12)
