@@ -1,6 +1,7 @@
+import {buildEncounter} from "./encounters.js?v=23ba438014";
 // Short radio exchanges, in teaching order. All distances, positions and runway
 // references use the same airport frame as the full flights (runwayPlan).
-import {AIRPORTS} from "./airports.js?v=c0459b2c10";
+import {AIRPORTS} from "./airports.js?v=23ba438014";
 const traffic=[
   ["Bonanza eight eight Bravo","Bonanza 88B","bonanza","traffic2"],
   ["Skyhawk five zero niner Kilo","Skyhawk 509K","c172","traffic3"],
@@ -253,5 +254,5 @@ export function drawSituation(store) {
   }
   const meta=pick(pool);
   store.situationHistory=[...seen,meta.id];
-  return {...meta,isRandom:true,randomScope:"situation"};
+  return {...meta,isRandom:true,randomScope:"situation",build:(cs,w)=>buildEncounter(meta,cases,cs,w)};
 }

@@ -6,7 +6,7 @@ function response(id,freqKey,prompt,phrase,cs,spec,atcReply,initial=false) {
   const who=cs.fullSpoken;
   const parts=phrase.split("|");
   const hint=parts.length===2?parts.join(", "+who+", "):phrase+", "+who;
-  const slots=[{label:"Message",opts:[parts.at(-1),"Standby"]},{label:"Identification",opts:[who,""]}];
+  const slots=[{label:"Message",opts:[parts.at(-1),"Standby"]},{label:"Identification",opts:[who]}];
   if(parts.length===2) {
     slots.reverse();
     slots.unshift({label:"Facility",opts:[parts[0],"Ground"]});

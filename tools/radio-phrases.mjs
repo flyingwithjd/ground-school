@@ -56,6 +56,22 @@ add("control","am_fenrir",[
  "enter right downwind","report midfield","remain outside Charlie airspace","climb and maintain",
  "Squawk Tower","Squawk Ground","cleared touch and go","Cherokee four one two mike","Bonanza eight eight bravo","Skyhawk five zero niner kilo","Mooney seven seven x-ray","yellow cub"
 ]);
+add("control","am_fenrir",[
+ "turn right base now","resume taxi","contact tower one one eight point one","taxi to","taxi via Alfa Mike",
+ "turn right at Foxtrot","make right traffic","report midfield","taxi via Bravo Mike"
+]);
+add("pilot","af_heart",[
+ "turning right base now","resuming taxi","tower one one eight point one","taxi to","taxi via Alfa Mike",
+ "right at Foxtrot","making right traffic","overflying midfield","teardrop for right downwind",
+ "inbound for landing","right crosswind","remaining in the pattern","staying outside the pattern",
+ "climbing straight ahead","right closed traffic","contact tower one one eight point one"
+]);
+for(const [name,voice] of [["pilot","af_heart"],["control","am_fenrir"]]) add(name,voice,[
+  "cleared into Bravo airspace","proceed direct","International Tower","contact International Tower one one eight point one",
+  "traffic no factor","resume own navigation","resuming own navigation","frequency change approved","squawk VFR",
+  "radar service terminated","twelve miles","inbound full stop","enter right downwind","right downwind","report midfield",
+  "negative contact","traffic twelve o’clock two miles same altitude"
+]);
 for (const heading of ["zero niner zero","one eight zero","two seven zero","three six zero"]) {
  add("pilot","af_heart",["heading "+heading]);
  add("control","am_fenrir",["fly heading "+heading]);

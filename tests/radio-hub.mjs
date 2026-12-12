@@ -43,10 +43,12 @@ try {
  await p.waitForSelector("#fs-dock");
  const first=await p.evaluate(()=>window.__rd.meta.id);
  const finish=async()=>{
-   for(let k=0;k<4;k++) {
+   for(let k=0;k<32;k++) {
      if(await p.locator(".rd-debrief").count())break;
      const step=await p.evaluate(()=>window.__rd.step);
-     if(step.kind==="listen")await p.click("#fs-listen-next");
+     if(step.freqKey && !await p.locator('[data-fkey="'+step.freqKey+'"].on').count())await p.click('[data-fkey="'+step.freqKey+'"]');
+     if(step.kind==="taxi")await p.locator(".fs-taxi-btn").filter({hasText:step.choices.find(c=>c.correct).label}).first().click();
+     else if(step.kind==="listen")await p.click("#fs-listen-next");
      else {
        await p.click("#fs-hint-btn");
        await p.click("#hear-example");
@@ -59,6 +61,7 @@ try {
    await p.waitForSelector(".rd-debrief");
    assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem("sqs.radio.v1")).resume.id),"sqf-pattern-first");
  };
+ assert.ok(await p.evaluate(()=>window.__rd.run.steps.filter(s=>s.evalSpec).length>=3));
  await finish();
  await p.click("#rd-next-rand");
  assert.notEqual(await p.evaluate(()=>window.__rd.meta.id),first);

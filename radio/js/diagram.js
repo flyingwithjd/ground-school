@@ -1,3 +1,4 @@
+import {pavement} from "./pavement.js?v=23ba438014";
 // Live G1000 / ForeFlight-style GPS Moving Map & Airport Diagram (v5 — KSQR Class C & KSQF CTAF).
 // Supports true-heading rotated runways (10L/28R, 10R/28L, 12/30), Class C 5 NM magenta ring,
 // dynamic 10 NM auto-framing, live-moving choreographed ADS-B traffic, and pulsing active-speaker rings.
@@ -140,6 +141,9 @@ export function createAirportDiagram(host, airport, { compact = false, preview =
     }
   }
 
+  const layout=pavement(airport);
+  const points=path=>path.map(([x,y])=>x.toFixed(2)+","+y.toFixed(2)).join(" ");
+  for(const corner of layout.corners)el("polygon",{points:points(corner),fill:"#262b38"},svg);
   // Taxiways
   for (const twy of airport.taxiways || []) {
     for (const [x1, z1, x2, z2] of twy.segments) {
@@ -148,12 +152,6 @@ export function createAirportDiagram(host, airport, { compact = false, preview =
         stroke: "#262b38",
         "stroke-width": twy.width || 11,
         "stroke-linecap": "round",
-      }, svg);
-      el("line", {
-        x1, y1: z1, x2, y2: z2,
-        stroke: "#eab308",
-        "stroke-width": 1.5,
-        opacity: 0.85,
       }, svg);
     }
   }
@@ -193,8 +191,8 @@ export function createAirportDiagram(host, airport, { compact = false, preview =
     }, svg);
 
     const end1 = el("text", {
-      x: (rwy.x1 + ux * 18).toFixed(1),
-      y: (rwy.z1 + uz * 18 + 4).toFixed(1),
+      x: (rwy.x1 + ux * 38).toFixed(1),
+      y: (rwy.z1 + uz * 38 + 4).toFixed(1),
       "text-anchor": "middle",
       fill: "#f2f1ec",
       "font-size": rwy.ends[0].length > 2 ? 10.5 : 12.5,
@@ -203,8 +201,8 @@ export function createAirportDiagram(host, airport, { compact = false, preview =
     end1.textContent = rwy.ends[0];
 
     const end2 = el("text", {
-      x: (rwy.x2 - ux * 18).toFixed(1),
-      y: (rwy.z2 - uz * 18 + 4).toFixed(1),
+      x: (rwy.x2 - ux * 38).toFixed(1),
+      y: (rwy.z2 - uz * 38 + 4).toFixed(1),
       "text-anchor": "middle",
       fill: "#f2f1ec",
       "font-size": rwy.ends[1].length > 2 ? 10.5 : 12.5,
@@ -223,6 +221,11 @@ export function createAirportDiagram(host, airport, { compact = false, preview =
     }
   }
 
+  for(const {kind,path} of layout.paint){
+    if(kind==="white"||kind==="edge")continue;
+    el("polyline",{points:points(path),fill:"none",stroke:"#eab308","stroke-width":1.35,
+      "stroke-linejoin":"round","stroke-linecap":"round",opacity:.88},svg);
+  }
   // Hold-short bars (exact arbitrary rotation!)
   for (const hl of airport.holdLines || []) {
     const hw = (hl.width || 11) * 0.65;

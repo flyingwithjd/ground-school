@@ -1,4 +1,4 @@
-import {airspaceMissions,normalPattern,enroute} from "./airspace.js?v=c0459b2c10";
+import {airspaceMissions,normalPattern,enroute} from "./airspace.js?v=23ba438014";
 // 9 Generic Aviation Radio Missions + Dynamic Random Flight Generator.
 // - 5 Towered Class C missions at KSQR (Squawk Regional, Squawk Regional ID)
 // - 4 Non-Towered CTAF missions at KSQF (Squawk Field Airport, Squawk Field ID — Right Traffic Rwy 30!)
@@ -10,7 +10,7 @@ import {
   speakRunway,
   speakFreq,
   speakAltimeter,
-} from "../js/callsign.js?v=c0459b2c10";
+} from "../js/callsign.js?v=23ba438014";
 
 function wrongAtisWord(currentWord) {
   const pool = ["Alfa", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Kilo", "Mike", "Romeo", "Tango"];
@@ -122,7 +122,7 @@ function buildFieldPatternTail(cs, isTnG, { prefix = "ctaf", fromExt = false, cl
         { label: "Start", opts: ["Squawk Field traffic"] },
         { label: "Callsign", opts: [cs.abbrevSpoken, cs.fullSpoken] },
         { label: "Leg", opts: ["turning right base Runway 30", "turning left base Runway 30", "turning right downwind Runway 30"] },
-        { label: "End", opts: ["Squawk Field", ""] },
+        { label: "End", opts: ["Squawk Field"] },
       ],
     },
     {
@@ -158,7 +158,7 @@ function buildFieldPatternTail(cs, isTnG, { prefix = "ctaf", fromExt = false, cl
         { label: "Callsign", opts: [cs.abbrevSpoken, cs.fullSpoken] },
         { label: "Leg", opts: ["final Runway 30", "turning right base Runway 30"] },
         { label: "Intentions", opts: ["full stop", "touch and go","stop and go","low approach"] },
-        { label: "End", opts: ["Squawk Field", ""] },
+        { label: "End", opts: ["Squawk Field"] },
       ],
     }
   );
@@ -194,8 +194,8 @@ function buildFieldPatternTail(cs, isTnG, { prefix = "ctaf", fromExt = false, cl
           { label: "Start", opts: ["Squawk Field traffic"] },
           { label: "Callsign", opts: [cs.abbrevSpoken, cs.fullSpoken] },
           { label: "Leg", opts: ["turning right crosswind Runway 30", "turning left crosswind Runway 30"] },
-          { label: "Intentions", opts: ["remaining in the pattern", "departing the pattern", ""] },
-          { label: "End", opts: ["Squawk Field", ""] },
+          { label: "Intentions", opts: ["remaining in the pattern", "departing the pattern"] },
+          { label: "End", opts: ["Squawk Field"] },
         ],
       },
       {
@@ -229,7 +229,7 @@ function buildFieldPatternTail(cs, isTnG, { prefix = "ctaf", fromExt = false, cl
           { label: "Start", opts: ["Squawk Field traffic"] },
           { label: "Callsign", opts: [cs.abbrevSpoken, cs.fullSpoken] },
           { label: "Leg", opts: ["right downwind Runway 30", "left downwind Runway 30"] },
-          { label: "End", opts: ["Squawk Field", ""] },
+          { label: "End", opts: ["Squawk Field"] },
         ],
       },
       ...buildFieldPatternTail(cs, nextTnG, { prefix, fromExt: false, clearHint, intents, lap: nextLap })
@@ -267,7 +267,7 @@ function buildFieldPatternTail(cs, isTnG, { prefix = "ctaf", fromExt = false, cl
           { label: "Start", opts: ["Squawk Field traffic"] },
           { label: "Callsign", opts: [cs.abbrevSpoken, cs.fullSpoken] },
           { label: "Report", opts: [clearHint ? "clear of Runway 30, taxiing to the FBO ramp" : "clear of Runway 30", "clear of the active"] },
-          { label: "End", opts: ["Squawk Field", ""] },
+          { label: "End", opts: ["Squawk Field"] },
         ],
       }
     );
@@ -332,7 +332,7 @@ function buildRegionalLandingTail(cs, w, realism, isTnG, { prefix = "rgn", fromN
           { label: "Facility", opts: ["Squawk Tower"] },
           { label: "Callsign", opts: [cs.abbrevSpoken, cs.fullSpoken] },
           { label: "Position", opts: ["midfield right downwind Runway 28 Right", "midfield left downwind Runway 28 Right"] },
-          { label: "Intentions", opts: ["touch and go", "full stop", ""] },
+          { label: "Intentions", opts: ["touch and go", "full stop"] },
         ],
         atcReply: nextTnG
           ? {
@@ -1681,7 +1681,7 @@ export const MISSION_CATALOG = [
               { label: "Start", opts: ["Squawk Field traffic", "Squawk Tower"] },
               { label: "Callsign", opts: [cs.fullSpoken, cs.abbrevSpoken] },
               { label: "Leg", opts: ["right downwind Runway 30", "left downwind Runway 30"] },
-              { label: "End", opts: ["Squawk Field", ""] },
+              { label: "End", opts: ["Squawk Field"] },
             ],
           },
           ...buildFieldPatternTail(cs, isTnG, { intents: opts.intents || [], lap: 0, prefix: "pf", fromExt: false }),
@@ -1781,7 +1781,7 @@ export const MISSION_CATALOG = [
               { label: "Start", opts: ["Squawk Field traffic", "Squawk Field tower"] },
               { label: "Callsign", opts: [cs.fullSpoken, cs.abbrevSpoken] },
               { label: "Action", opts: ["departing Runway 30, northbound departure", "taking the active, any traffic please advise"] },
-              { label: "Closing", opts: ["Squawk Field", ""] },
+              { label: "Closing", opts: ["Squawk Field"] },
             ],
           },
           {
@@ -1877,7 +1877,7 @@ export const MISSION_CATALOG = [
               { label: "Start", opts: ["Squawk Field traffic"] },
               { label: "Callsign", opts: [cs.abbrevSpoken, cs.fullSpoken] },
               { label: "Leg & Intent", opts: [`entering right downwind Runway 30`, "entering right downwind Runway 30", "on downwind for the active"] },
-              { label: "End", opts: ["Squawk Field", ""] },
+              { label: "End", opts: ["Squawk Field"] },
             ],
           },
           ...buildFieldPatternTail(cs, isTnG, { intents: opts.intents || [], lap: 0,
@@ -1950,7 +1950,7 @@ export const MISSION_CATALOG = [
               { label: "Start", opts: ["Squawk Field traffic"] },
               { label: "Callsign", opts: [cs.abbrevSpoken, cs.fullSpoken] },
               { label: "Plan", opts: ["right downwind 30, extending to follow the Bonanza number two", "turning base 30 right now, I have right of way"] },
-              { label: "End", opts: ["Squawk Field", ""] },
+              { label: "End", opts: ["Squawk Field"] },
             ],
             atcReply: {
               role: "traffic1",
@@ -2112,7 +2112,7 @@ export const MISSION_CATALOG = [
               { label: "Start", opts: ["Squawk Field traffic"] },
               { label: "Callsign", opts: [cs.abbrevSpoken, cs.fullSpoken] },
               { label: "Position", opts: ["overflying midfield at 1,500, teardrop for right downwind Runway 30", "turning final Runway 30"] },
-              { label: "End", opts: ["Squawk Field", ""] },
+              { label: "End", opts: ["Squawk Field"] },
             ],
           },
           {
@@ -2163,7 +2163,7 @@ export const MISSION_CATALOG = [
               { label: "Start", opts: ["Squawk Field traffic"] },
               { label: "Callsign", opts: [cs.abbrevSpoken, cs.fullSpoken] },
               { label: "Leg & Intent", opts: [`entering right downwind Runway 30`, "entering right downwind Runway 30", "downwind for the active"] },
-              { label: "End", opts: ["Squawk Field", ""] },
+              { label: "End", opts: ["Squawk Field"] },
             ],
           },
           ...buildFieldPatternTail(cs, isTnG, { intents: opts.intents || [], lap: 0, prefix: "td", fromExt: false }),
@@ -2782,7 +2782,7 @@ export function generateRandomMission(scope = "any") {
                   ? [`right downwind 30, extending to follow the ${actorA.short} number two`, "turning base right now"]
                   : [`entering right downwind Runway 30`, "entering downwind for the active"],
               },
-              { label: "End", opts: ["Squawk Field", ""] },
+              { label: "End", opts: ["Squawk Field"] },
             ],
           },
           {

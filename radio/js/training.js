@@ -1,11 +1,11 @@
-import {situations} from "../data/situations.js?v=c0459b2c10";
-import {runwayPlan} from "../data/runways.js?v=c0459b2c10";
-import { lessons } from "../data/decisions.js?v=c0459b2c10";
-import { questions,startDrill,identificationRound,phoneticRound } from "./drills.js?v=c0459b2c10";
-import { esc } from "../../js/core/util.js?v=c0459b2c10";
-import { createAirportDiagram } from "./diagram.js?v=c0459b2c10";
-import { createAirport } from "../data/airports.js?v=c0459b2c10";
-import { MISSION_CATALOG } from "../data/missions.js?v=c0459b2c10";
+import {situations} from "../data/situations.js?v=23ba438014";
+import {runwayPlan} from "../data/runways.js?v=23ba438014";
+import { lessons } from "../data/decisions.js?v=23ba438014";
+import { questions,startDrill,identificationRound,phoneticRound } from "./drills.js?v=23ba438014";
+import { esc } from "../../js/core/util.js?v=23ba438014";
+import { createAirportDiagram } from "./diagram.js?v=23ba438014";
+import { createAirport } from "../data/airports.js?v=23ba438014";
+import { MISSION_CATALOG } from "../data/missions.js?v=23ba438014";
 
 const ordered = [...MISSION_CATALOG].sort((a,b)=>a.order-b.order);
 const find = id=>ordered.find(m=>m.id===id);
@@ -29,7 +29,7 @@ export function welcome(store) {
     </div>
     <div class="rd-airframe" aria-hidden="true"></div>
     <div class="btns rd-launch"><button class="btn pri arrow" id="launch">${resume?"Resume flight":"Start flight"}</button>
-      <button class="btn" id="random-situation" title="A surprise radio exchange with a random runway">Random situation</button></div>
+      <button class="btn" id="random-situation" title="A multi-step flight with a random runway">Random situation</button></div>
   </section>
   <details class="rd-prefs rd-runways">
     <summary>Runways <span id="rwy-summary"><span>Non-towered <b id="summary-field"></b></span><span>Towered <b id="summary-tower"></b></span></span></summary>
@@ -72,7 +72,7 @@ export function library(store) {
     ${[[0,"Flight course"],[7,"Situations"],[1,"Non-towered"],[2,"Towered"],[3,"Listening"],[4,"Single calls"],[5,"Random flights"],[6,"Reference"]].map(([i,t])=>`<button class="chip" data-tab="${i}">${t}</button>`).join("")}
   </nav>
   <section id="situations" hidden>
-    <p class="rd-group-desc">${situations.filter(m=>store.missions[m.id]?.done).length} of ${situations.length} complete · Practice in order or choose any exchange. Your saved flight stays in place.</p>
+    <p class="rd-group-desc">${situations.filter(m=>store.missions[m.id]?.done).length} of ${situations.length} complete · Choose a short exchange below. Random situation combines calls and decisions into a longer flight.</p>
     ${situations.map(m=>`<button type="button" class="rd-case" data-situation="${m.id}"><span class="mono">${String(m.order).padStart(2,"0")}</span><strong>${esc(m.title)}</strong><small>${store.missions[m.id]?.done?"✓ ":""}${esc(m.badge)}</small></button>`).join("")}
   </section>
   <section id="drill-list" hidden><h2>Listen and decide</h2><p class="dim">Use headphones or follow the transcript. Each round includes an explanation and an FAA reference.</p>

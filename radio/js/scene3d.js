@@ -1,4 +1,5 @@
-import {populateValley} from "./valley.js?v=c0459b2c10";
+import {pavement, LEAD_RADIUS} from "./pavement.js?v=23ba438014";
+import {populateValley} from "./valley.js?v=23ba438014";
 // 3D Airport + Multi-Aircraft Flight Engine for Squawk School Radio Trainer (v5 Graphics Overhaul).
 // - Real Three.js PBR lighting (twilight hemisphere + dusk directional key + cool rim) + 3D foothills terrain.
 // - High-polygon shaded + wireframe aircraft models (C172S Skyhawk, V-Tail Bonanza, Cherokee/Mooney, Yellow Cub, Business/Regional Jet).
@@ -7,7 +8,7 @@ import {populateValley} from "./valley.js?v=c0459b2c10";
 // - Silky 1.3s smootherstep cinematic camera dolly transitions between your aircraft, speaking traffic, and the Control Tower.
 
 import * as THREE from "three";
-import { buildAircraftModel } from "./aircraft-models.js?v=c0459b2c10";
+import { buildAircraftModel } from "./aircraft-models.js?v=23ba438014";
 
 const BG = 0x0a0b0e;
 // Dusk palette (Squawk School Dark Ink). Fog colour = the horizon haze so the ground, the
@@ -281,6 +282,7 @@ function buildSignMesh(sign) {
     g.add(leg);
   }
 
+  g.scale.setScalar(.52);
   g.position.set(sign.x, 0, sign.z);
   g.rotation.y = sign.angle || 0;
   return g;
@@ -555,6 +557,40 @@ function buildAirportGeometry(airport, glows, lighting) {
     return false;
   };
 
+  // Batch the turn fillets and marking ribbons into one draw per material.
+  const layout=pavement(airport);
+  const batches={asphalt:[],white:[],yellow:[],edge:[]};
+  function triangle(batch,a,b,c,y) {
+    for(const p of [a,b,c])batches[batch].push(p[0],y,p[1]);
+  }
+  for(const [origin,...arc] of layout.corners) {
+    for(let i=1;i<arc.length;i++)triangle("asphalt",origin,arc[i-1],arc[i],.024);
+  }
+  for(const {kind,path} of layout.paint){
+    const batch=kind==="white"?"white":kind==="edge"?"edge":"yellow";
+    const width={white:.6,edge:.19,yellow:.43}[batch];
+    let previous;
+    path.forEach(([x,z],i)=>{
+      const before=path[Math.max(0,i-1)],after=path[Math.min(i+1,path.length-1)];
+      const dx=after[0]-before[0],dz=after[1]-before[1];
+      const k=width/(2*Math.hypot(dx,dz));
+      const pair=[[x+dz*k,z-dx*k],[x-dz*k,z+dx*k]];
+      if(previous){
+        triangle(batch,previous[0],previous[1],pair[0],.072);
+        triangle(batch,pair[0],previous[1],pair[1],.072);
+      }
+      previous=pair;
+    });
+  }
+  for(const [batch,coords] of Object.entries(batches)) {
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute("position",new THREE.Float32BufferAttribute(coords,3));
+    if(batch==="asphalt")geo.computeVertexNormals();
+    const mat=batch==="asphalt"?new THREE.MeshStandardMaterial({color:0x181c26,roughness:.92,side:THREE.DoubleSide}):
+      new THREE.MeshBasicMaterial({color:batch==="white"?INK:batch==="edge"?0x8f7730:YELLOW,side:THREE.DoubleSide});
+    root.add(new THREE.Mesh(geo,mat));
+  }
+  let segmentIndex=0;
   for (const twy of airport.taxiways || []) {
     const w = twy.width || 12;
     for (const [x1, z1, x2, z2] of twy.segments) {
@@ -578,13 +614,7 @@ function buildAirportGeometry(airport, glows, lighting) {
       pav.position.y = 0.025;
       tg.add(pav);
 
-      tg.add(flatRect(0.68, len, YELLOW, 0.06, 0.95));
-      for (const sd of [-1, 1]) {
-        const edge = flatRect(0.32, len, YELLOW, 0.05, 0.48);
-        edge.position.x = sd * (w / 2 - 0.55);
-        tg.add(edge);
-      }
-
+      const segment=layout.taxi[segmentIndex++];
       const count = Math.floor(len / 30);
       for (let i = 1; i < count; i++) {
         const u = i / count;
@@ -592,6 +622,7 @@ function buildAirportGeometry(airport, glows, lighting) {
         const pz = z1 + dz * u;
         if (pointNearAnyRunway(px, pz)) continue;
         for (const sd of [-1, 1]) {
+          if(layout.blocked(segment,len*u,sd))continue;
           const off = sd * (w / 2 + 1.25);
           const lx = px + (dz / len) * off;
           const lz = pz + (-dx / len) * off;
@@ -651,11 +682,8 @@ function buildAirportGeometry(airport, glows, lighting) {
     rGroup.add(surf);
 
     for (const sd of [-1, 1]) {
-      const edge = flatRect(0.75, len - 2, INK, 0.075, 0.88);
-      edge.position.set(sd * (w / 2 - 1.1), 0.075, 0);
-      rGroup.add(edge);
-
       for (let z = -len / 2 + 12; z <= len / 2 - 12; z += 26) {
+        if(layout.blocked(layout.runways[rIdx],z+len/2,sd))continue;
         const nearEnd = Math.abs(z) > len / 2 - 52;
         const tex = nearEnd ? glows.amber : glows.white;
         rGroup.add(makeLight(tex, sd * (w / 2 + 1.25), 1.25, z, 4.4, 0.88));
@@ -663,7 +691,7 @@ function buildAirportGeometry(airport, glows, lighting) {
     }
 
     // Centerline dashes
-    for (let z = -len / 2 + 34; z < len / 2 - 34; z += 18) {
+    for (let z = -len / 2 + 50; z < len / 2 - 46; z += 18) {
       const dash = flatRect(0.85, 10, INK, 0.075, 0.92);
       dash.position.set(0, 0.075, z);
       rGroup.add(dash);
@@ -740,7 +768,7 @@ function buildAirportGeometry(airport, glows, lighting) {
       );
       numMesh.rotation.x = -Math.PI / 2;
       if (ec.flip) numMesh.rotation.z = Math.PI;
-      numMesh.position.set(0, 0.095, ec.zSign * (len / 2 - 22));
+      numMesh.position.set(0, 0.095, ec.zSign * (len / 2 - 37));
       rGroup.add(numMesh);
     }
   }
@@ -1071,6 +1099,18 @@ export function createAirportScene(container, airport, weather = null) {
     for (let i = 1; i < rawWps.length; i++) {
       const prev = rawWps[i - 1];
       const cur = rawWps[i];
+      // Finish lining up tangent to the runway even when stopping to wait.
+      if (cur.lineUp && prev.ground && !prev.onRunway) {
+        const forward=hdgToVec(cur.hdg), r=LEAD_RADIUS;
+        const x=cur.x-forward.x*r, z=cur.z-forward.z*r;
+        const distance=Math.hypot(prev.x-x,prev.z-z);
+        if (distance>r) for(let j=0;j<5;j++) {
+          const angle=j*Math.PI/10, across=r*(1-Math.sin(angle))/distance;
+          const along=r*(1-Math.cos(angle));
+          shaped.push({...cur,x:x+(prev.x-x)*across+forward.x*along,
+                              z:z+(prev.z-z)*across+forward.z*along});
+        }
+      }
       // Landing flare transition (from final or short_fin down to touchdown zone)
       if ((prev.y || 0) >= 6 && cur.ground && cur.onRunway) {
         shaped.push({
@@ -1110,7 +1150,7 @@ export function createAirportScene(container, airport, weather = null) {
       if ((!airborne && !taxi) || li < 4 || lo < 4) { out.push(c); continue; }
       const turn = Math.abs(angleDiffDeg(vecToHdg(ix, iz), vecToHdg(ox, oz)));
       if (turn < 28) { out.push(c); continue; }
-      const r = Math.min(li * 0.4, lo * 0.4, taxi?8:64);
+      const r = Math.min(li * 0.45, lo * 0.45, taxi?(c.onRunway?LEAD_RADIUS:8):64);
       const yIn = (c.y || 0) + ((a.y || 0) - (c.y || 0)) * (r / li);
       const yOut = (c.y || 0) + ((n.y || 0) - (c.y || 0)) * (r / lo);
       out.push({ ...c, x: c.x - (ix / li) * r, z: c.z - (iz / li) * r, y: yIn });
@@ -1882,8 +1922,8 @@ export function createAirportScene(container, airport, weather = null) {
         targetCamLook.set(state.x + fwd.x * 65, state.y + (state.onGround ? 1.8 : -4), state.z + fwd.z * 65);
       } else {
         const climb=smootherstep(state.y/18);
-        const back=25+10*climb;
-        const height=9+5*climb;
+        const back=31+4*climb;
+        const height=12+2*climb;
         const ahead=24+16*climb;
         targetCamPos.set(state.x - fwd.x * back, state.y + height, state.z - fwd.z * back);
         targetCamLook.set(

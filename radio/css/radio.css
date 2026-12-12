@@ -1071,7 +1071,7 @@ body.in-sim .rd-top {
 .fs-heard .mono { font: 500 11px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink3); }
 .fs-ref { margin-top: 6px; font: 500 11px/1.4 var(--mono); letter-spacing: 0.06em; color: var(--ink3); }
 .fs-ref .gl { color: inherit; }
-.rd-score-note { margin: 6px 0 12px; font-size: 13.5px; line-height: 1.5; color: var(--ink3); }
+.rd-score-note { margin: 6px 0 12px; font-size: 14px; line-height: 1.55; color: #b1bdcc; }
 
 /* v8: traffic speaker card (who is talking, where, and what it means for you) */
 .fs-spk-pill.traffic {
@@ -1461,3 +1461,41 @@ body.in-sim .rd-top {
   #rwy-summary span{justify-content:space-between;gap:12px}
   #rwy-summary b{font-size:13px}
 }
+
+/* One scroll region for the entire conversation. The action bar has its own space. */
+.fs-app .fs-console{overflow:hidden}
+.fs-flow{display:flex;flex-direction:column;flex:1 1 auto;gap:inherit;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#485567 transparent;padding:5px;margin:-5px;scroll-padding:6px}
+.fs-flow:has(#fs-dock:empty):not(:has(#fs-atc:not([hidden]))){display:none}
+.fs-action-bar{flex:none}
+.fs-action-bar:empty{display:none}
+.fs-action-bar .fs-controls{gap:8px}
+.fs-action-bar.rd-left .fs-controls{flex-direction:row-reverse}
+.fs-console .fs-fb{max-height:none;overflow:visible;gap:10px;padding:14px;backdrop-filter:none}
+.fs-console .fs-fb .fs-heard{margin:0;display:grid;grid-template-columns:1fr auto;gap:6px;line-height:1.5;color:#e3eaf3}
+.fs-heard p{margin:0;grid-column:1/-1}
+.fs-heard .mono{color:#abbaca}
+#fs-edit-heard{grid-area:1/2}
+.fs-console .fs-fb details{border-top:1px solid #ffffff26;padding:3px 0 0}
+.fs-console .fs-fb details summary{font-size:14px;min-height:38px;line-height:1.45;padding:9px 0;color:#d6e3f1}
+.fs-checklist ul{padding:0;list-style:none;margin:0;display:grid;gap:5px;font-size:14px}
+.fs-checklist .matched{color:#9bdfbb}
+.fs-checklist .missed{color:#ffc4b2;font-weight:600}
+.fs-console .fs-fb .fs-interpret{font-size:14px}
+.fs-console .fs-fb .fs-interpret summary{color:#d6e3f1}
+.fs-console .fs-fb details p{margin:0 0 6px}
+.fs-console .fs-fb-tips{font-size:14px}
+.fs-console #fs-dock .fs-builder{max-height:none;overflow:visible;background:transparent;border:0;backdrop-filter:none}
+.fs-console .fs-builder-scroll{overflow:visible;padding:4px 0 14px;gap:15px}
+.fs-console .rd-opt{min-height:40px;max-width:100%;overflow-wrap:anywhere;line-height:1.4}
+.fs-console .rd-slot-lab,.fs-preview-head{color:#acbad1;font:500 11px/1.4 var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.fs-console .fs-builder-foot{display:block;background:#141d2a;border:1px solid #31435a;border-radius:12px;padding:8px 12px 12px}
+.fs-preview-head{display:flex;align-items:center;justify-content:space-between}
+.fs-console .fs-builder-prev{white-space:normal;overflow:visible;overflow-wrap:anywhere;font-size:15px;line-height:1.5;margin:6px 0 0}
+.fs-console #fs-tx-b:disabled{opacity:.52}
+.fs-console .fs-action-bar .fs-sidebtn{min-width:0}
+.fs-console #fs-dock .fs-taxi-grid{position:static;box-shadow:none}
+@media(max-width:860px) and (orientation:portrait),(max-width:680px) and (min-height:535px){
+  .fs-console:has(.fs-builder){max-height:64dvh}
+  .fs-console:has(.fs-fb details[open]){max-height:60dvh}
+}
+.fs-console #fs-listen-next{white-space:normal;line-height:1.25;padding-inline:10px}
