@@ -3,8 +3,8 @@
 // real-world slang ("nineteen one", "point niner", "wilco"), mandatory readbacks (AIM 4-4-7),
 // and returns a full item-by-item checklist for crisp retryable feedback.
 
-import {matchFieldName,matchRadioPhrases,startsRadioPhrase,WORD_TO_DIGIT,COMPOUND_NUMS} from "./radio-lexicon.js?v=879bf8be18";
-import { PHONETIC, speakRunway } from "./callsign.js?v=879bf8be18";
+import {matchFieldName,matchRadioPhrases,startsRadioPhrase,WORD_TO_DIGIT,COMPOUND_NUMS} from "./radio-lexicon.js?v=d7f60b7aa6";
+import { PHONETIC, speakRunway } from "./callsign.js?v=d7f60b7aa6";
 
 const PHONETIC_TO_CHAR = {};
 for (const [ch, word] of Object.entries(PHONETIC)) {
@@ -342,17 +342,36 @@ function matchesTaxiway(norm, twy) {
   );
 }
 
-/**
- * Evaluate a pilot transmission (from voice, typed text, or Tap-to-Build) against step expectations.
- * Returns { passed, perfect, needsReadback, checklist, missingCritical, missingStandard, polishTips, summary, score }.
- */
+// A clipped "Papa" often comes back as "Pop". Require registration digits
+// and at most one preceding letter. Never infer a letter from the answer key
+// or rewrite standalone words in ATIS and taxi instructions.
+function repairClippedPapa(text) {
+  return text.replace(/\b([a-z]*?)(?:pop|popp|pap)\b/gi, (word, joined, offset) => {
+    if (joined && !PHONETIC_TO_CHAR[joined.toLowerCase()]) return word;
+    const before = text.slice(0, offset).toLowerCase().match(/[a-z0-9]+/g) || [];
+    let last = before.pop();
+    const separate = !joined && (PHONETIC_TO_CHAR[last] || /^[a-z]$/.test(last));
+    if (separate) last = before.pop();
+    const digit = w => WORD_TO_DIGIT[w] || COMPOUND_NUMS[w] || w;
+    if ((last === "to" || last === "for") && !/^\d+$/.test(digit(before.at(-1)))) return word;
+    const pattern = joined || separate ? /^n?\d+$/ : /^n?\d+[a-z]?$/;
+    if (!pattern.test(digit(last))) return word;
+    return joined ? joined + " Papa" : "Papa";
+  });
+}
+
 export function interpretTransmission(text,spec,ctx) {
   text = normalizePosition(text);
   if(!ctx.voice)return text;
+  if(spec.callsign !== false) text=repairClippedPapa(text);
   if(ctx.airport?.id==="KSQF" && spec.ctafClosing)text=matchFieldName(text);
   return matchRadioPhrases(text,ctx);
 }
 
+/**
+ * Evaluate a pilot transmission (from voice, typed text, or Tap-to-Build) against step expectations.
+ * Returns { passed, perfect, needsReadback, checklist, missingCritical, missingStandard, polishTips, summary, score }.
+ */
 export function evaluateTransmission(rawText, spec, ctx) {
   const norm = normalizeAviationText(interpretTransmission(rawText,spec,ctx));
   const { callsign, weather, airport, abbrevAllowed } = ctx;

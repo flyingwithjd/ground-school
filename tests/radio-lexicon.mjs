@@ -227,6 +227,22 @@ for(const word of ["to","too","two","2"]){
   assert.ok(!evaluateTransmission("Skyhawk one eight "+word+" Sierra Papa",{callsign:true},tailCtx).passed);
 }
 
+// Web Speech can lose the trailing vowel in Papa, including at PTT release.
+const gradeTail=(id,options={})=>evaluateTransmission("Skyhawk "+id,{callsign:true,allowAbbrev:true},{...tailCtx,...options});
+for(const form of ["one seven two Sierra Pop","172 Sierra Popp","172 Sierra, Pop.","172S pop","172 SierraPop",
+    "one seven to sierra pop","two Sierra Pop","2 Sierra Pap","172 Sierra Papa","172 Sierra Poppa"]){
+  assert.equal(gradeTail(form).score,100,form);
+}
+for(const wrong of ["182 Sierra Pop","172 Tango Pop","172 Sierra Tango","172 Sierra","172 pop","Sierra Pop","172 Sierra poppy"]){
+  assert.equal(gradeTail(wrong).passed,false,wrong);
+}
+assert.equal(gradeTail("172 Sierra Pop",{voice:false}).passed,false);
+assert.equal(gradeTail("172 Sierra Pop",{callsign:buildCallsign("N172S")}).passed,false);
+assert.equal(gradeTail("123 Pop Whiskey",{callsign:buildCallsign("N123PW")}).score,100);
+for(const phrase of ["information Pop","taxi via Pop","taxi to Pop","Pop up","Sierra Pop"]){
+  assert.equal(interpretTransmission(phrase,{callsign:true},tailCtx),phrase);
+}
+
 // Generate independent onset, vowel, final consonant and word boundary
 // changes in both CTAF address positions, including out-of-dictionary words.
 const rw2=runwayPlan("KSQF",{field:2}).scenario(pattern).steps[0].evalSpec;

@@ -15,7 +15,7 @@ try {
    const final=location.search.includes("rw02");
    const downwind=location.search.includes("rw23");
    const practice=tower||occupied||spacing||final||downwind;
-   localStorage.setItem("sqs.radio.v1",JSON.stringify({natural:false,tail:practice?"N575Y":"N831FW",runways:{field:downwind?23:final?2:spacing?34:occupied?11:30,tower:location.search.includes("rw12")?12:30},inputMode:"ptt",light:true}));
+   localStorage.setItem("sqs.radio.v1",JSON.stringify({natural:false,tail:location.search.includes("clipped")?"N172SP":practice?"N575Y":"N831FW",runways:{field:downwind?23:final?2:spacing?34:occupied?11:30,tower:location.search.includes("rw12")?12:30},inputMode:"ptt",light:true}));
    if(practice) speechSynthesis.speak=u=>{u.onstart?.();setTimeout(()=>u.onend?.(),10)};
    window.SpeechRecognitionPhrase=class{constructor(phrase){this.phrase=phrase}};
    window.SpeechRecognition=window.webkitSpeechRecognition=class {
@@ -71,6 +71,13 @@ try {
  await p.click("#fs-reset");
  await p.click("#confirm-reset");
  assert.deepEqual(await p.evaluate(()=>[window.__rd.state.stepIdx,window.__rd.state.attempts.length]),[0,0]);
+ await p.goto("http://127.0.0.1:8765/radio/?flight=sqf-pattern-first&clipped");
+ const clipped="Squawk Field traffic Skyhawk 172 Sierra Pop right downwind runway 30 Squawk Field";
+ await say(clipped);
+ assert.match(await p.innerText(".fs-fb"),/Excellent · 100%/);
+ assert.equal(await p.innerText(".fs-heard p"),clipped);
+ await p.click(".fs-interpret summary");
+ assert.equal(await p.innerText(".fs-interpret p"),clipped.replace("Sierra Pop","Sierra Papa"));
  await p.goto("http://127.0.0.1:8765/radio/?flight=sqf-pattern-first&rw23");
  const rawLeg="Squawk Field traffic Skyhawk 575 Yankee right down one for runway 23 Squawk Field";
  const interpretedLeg=rawLeg.replace("down one","downwind");
