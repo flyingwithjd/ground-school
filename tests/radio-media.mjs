@@ -15,7 +15,12 @@ try {
   // worker result because Chromium's fake audio device supplies a tone.
   await p.route("**/asr/p1/worker.mjs*",route=>route.fulfill({
     contentType:"text/javascript",
-    body:'self.onmessage=({data})=>postMessage(data.init?{ready:true}:{id:data.id,confidence:1,text:"rockfield traffic archer eight three one foxtrot whiskey right downwind three zero scott field"});'
+    body:[
+      'let calls=0;',
+      'self.onmessage=({data})=>postMessage(data.init?{ready:true}:++calls===1?',
+      '{id:data.id,confidence:1,text:"rockfield traffic archer eight three one foxtrot whiskey right downwind three zero scott field"}:',
+      '{id:data.id,confidence:0.5,text:"squawk field traffic archer eight three one foxtrot whiskey crossing midfield at one five hundred four eight teardrop to right downwind runway three zero squawk field"});'
+    ].join(" ")
   }));
   await p.goto("http://127.0.0.1:8765/radio/");
   const click=s=>p.locator(s).first().click();
@@ -42,6 +47,21 @@ try {
   await p.waitForSelector("audio");
   assert.match(await p.getAttribute("audio","src"),/^blob:/);
   await p.evaluate(()=>document.querySelector("audio").play());
+  await click("#rd-back-hub");
+  // The editable review and the score must agree even on low confidence.
+  await click("[data-tab='4']");
+  const crossing=p.locator("#single-list details").filter({hasText:"Announce crossing midfield at 1,500"});
+  await crossing.locator("summary").click();
+  await crossing.locator("button").filter({hasText:"Announce crossing midfield at 1,500"}).click();
+  await p.locator("#fs-ptt-btn").click({delay:800});
+  await p.waitForSelector(".fs-review-call");
+  assert.match(await p.inputValue("#fs-type-in"),/one five hundred for a teardrop to right downwind/);
+  assert.equal(await p.evaluate(()=>window.__rd.state.attempts.length),0);
+  await click(".fs-review-call button");
+  await p.waitForSelector("#fs-continue-btn");
+  assert.equal(await p.evaluate(()=>window.__rd.state.attempts[0].score),100);
+  assert.match(await p.innerText(".fs-fb"),/one thousand five hundred/);
+  await click("#fs-continue-btn");
   await click("#rd-back-hub");
   await click(".rd-prefs:has(#lighting) summary");
   await p.selectOption("#lighting","night");

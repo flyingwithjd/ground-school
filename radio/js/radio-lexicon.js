@@ -1,4 +1,4 @@
-import {decodeRadioIntents} from "./radio-intent.js?v=eab7417020";
+import {decodeRadioIntents} from "./radio-intent.js?v=9ca7760e36";
 
 // Shared speech vocabulary. Choose by airport environment, never by the answer
 // key. Each row is a spoken phrase followed by its common dictation variants.
@@ -156,6 +156,26 @@ const suffixes=[
   ["right",/wright$|right$|write$|rite$|ride$|r$/],
   ["left",/left$|lift$|lefft$|lef$|l$/],
 ];
+
+// P1 may spell "for a" as "four eight". Require a completed altitude
+// or position on one side and a named maneuver on the other. Never infer
+// the altitude, runway or direction from the exercise.
+const maneuver=/^(?:teardrop|touch and go|stop and go|full stop|low approach|go around|straight in|(?:left|right) (?:downwind|base|closed traffic)|departure)\b/i;
+export function linksManeuver(previous,following){
+  return /^(?:hundred|thousand|feet|ft|midfield|inbound|teardrop|\d{3,4})$/i.test(previous) && maneuver.test(following);
+}
+export function repairManeuverLinks(text){
+  return text.replace(/\b(hundred|thousand|feet|ft|midfield|inbound|teardrop|at \d,?\d00)(,?\s+)(for|four|two)(?:\s+(eight|a))?\s+/gi,
+    (original,prior,space,word,article,offset,input)=>{
+      const following=input.slice(offset+original.length);
+      if(!maneuver.test(following))return original;
+      if(word.toLowerCase()==="two"){
+        if(article || !/^(?:left|right) (?:downwind|base)\b/i.test(following))return original;
+        return prior+space+"to ";
+      }
+      return prior+space+(article?"for a ":"for ");
+    });
+}
 
 // Only allow a digit to stand for a connector when the following words
 // form a natural phrase with it. "2 follow" works, "2 full stop" does not.
@@ -337,5 +357,5 @@ export function matchRadioPhrases(raw,{airport,alternatives=[]}={}) {
   // "runway". Do not let "number to" turn into a runway assignment.
   const repaired=(result+raw.slice(cursor)).replace(/\bnumber\s+(to|for)\b/gi,
     (_,word)=>"number "+WORD_TO_DIGIT[word.toLowerCase()]);
-  return runwaySpeech(decodeRadioIntents(repaired,support),support);
+  return runwaySpeech(repairManeuverLinks(decodeRadioIntents(repaired,support)),support);
 }

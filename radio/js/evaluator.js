@@ -3,8 +3,9 @@
 // real-world slang ("nineteen one", "point niner", "wilco"), mandatory readbacks (AIM 4-4-7),
 // and returns a full item-by-item checklist for crisp retryable feedback.
 
-import {matchFieldName,matchRadioPhrases,startsRadioPhrase,WORD_TO_DIGIT,COMPOUND_NUMS} from "./radio-lexicon.js?v=eab7417020";
-import { PHONETIC, speakRunway } from "./callsign.js?v=eab7417020";
+import {matchFieldName,matchRadioPhrases,startsRadioPhrase,linksManeuver,WORD_TO_DIGIT,COMPOUND_NUMS} from "./radio-lexicon.js?v=9ca7760e36";
+import {altitudeWords} from "./phraseology.js?v=9ca7760e36";
+import { PHONETIC, speakRunway } from "./callsign.js?v=9ca7760e36";
 
 const PHONETIC_TO_CHAR = {};
 for (const [ch, word] of Object.entries(PHONETIC)) {
@@ -205,6 +206,7 @@ export function normalizeAviationText(raw) {
   };
   const isPreposition = (w,i) => {
     if (w !== "to" && w !== "for") return false;
+    if (linksManeuver(words[i-1],words.slice(i+1,i+4).join(" "))) return true;
     if (w === "to" && /^(?:climb|climbing|descend|descending|up|down)$/.test(words[i-1])) return true;
     // With a one-digit runway, use the whole following phrase to tell
     // "one for right closed traffic" from the two-digit value "one four".
@@ -308,6 +310,20 @@ function matchesRunway(norm, rwy) {
     new RegExp(`\\b0?${num}\\s+${sideWord}\\b`),
   ];
   return patterns.some((re) => re.test(norm.digitText) || re.test(norm.text));
+}
+
+// Recognizers can omit "thousand". Offer the standard wording without
+// inferring what the pilot actually pronounced or deducting points.
+function shortenedHundreds(words,feet) {
+  const count=feet/100;
+  if(!Number.isInteger(count) || count<10 || count>99)return false;
+  const value=w=>WORD_TO_DIGIT[w] ?? COMPOUND_NUMS[w] ?? w;
+  return words.some((word,i)=>{
+    if(word!=="hundred")return false;
+    const first=value(words[i-2]),last=value(words[i-1]);
+    return last===String(count) || (first===String(Math.floor(count/10)) && last===String(count%10)) ||
+      (first===String(count-count%10) && last===String(count%10));
+  });
 }
 
 function matchesAltitude(norm, altFt) {
@@ -545,6 +561,9 @@ export function evaluateTransmission(rawText, spec, ctx) {
   // 3b. Altitude (right after position, matching "10 miles south at 3,000")
   if (spec.altitude) {
     const ok = matchesAltitude(norm, spec.altitude);
+    if(ok && shortenedHundreds(norm.words,spec.altitude)){
+      positiveNotes.push("For "+Number(spec.altitude).toLocaleString("en-US")+" ft, say “"+altitudeWords(spec.altitude)+"” (AIM 4-2-9).");
+    }
     checkItem(ok, `Altitude (${Number(spec.altitude).toLocaleString()} ft)`, true,
       `Include the altitude in feet. For this call, use ${Number(spec.altitude).toLocaleString("en-US")} feet.`);
   }

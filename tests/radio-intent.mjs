@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {buildCallsign,speakRunway} from "../radio/js/callsign.js";
-import {evaluateTransmission,interpretTransmission} from "../radio/js/evaluator.js";
-import {matchRadioPhrases,speechHints} from "../radio/js/radio-lexicon.js";
+import {normalizeAviationText,evaluateTransmission,interpretTransmission} from "../radio/js/evaluator.js";
+import {repairManeuverLinks,matchRadioPhrases,speechHints} from "../radio/js/radio-lexicon.js";
 import {buildEncounter} from "../radio/data/encounters.js";
 import {situations} from "../radio/data/situations.js";
 import {runwayPlan} from "../radio/data/runways.js";
@@ -72,3 +72,45 @@ for(const raw of ["cross one four","cross one","climbing up one thousand","up on
   assert.equal(matchRadioPhrases(raw,{...ctx,alternatives:[call("right downwind",23)]}),raw,raw);
 }
 console.log("Pattern phrase interpretation, landing intentions, distances, headings and crossing instructions passed.");
+
+// Regression from a P1 midfield crossing. The decoder must never consult the
+// assigned runway or altitude to choose "for a" over "four eight".
+{
+  const airport=createAirport("KSQF",{field:3}),weather=randomWeather("KSQF",airport);
+  const overfly=situations.find(m=>m.id==="radio-overfly");
+  const scene=buildEncounter(overfly,situations,callsign,weather,{});
+  const spec=runwayPlan("KSQF",{field:3}).scenario(scene).steps.find(s=>s.evalSpec?.altitude===1500).evalSpec;
+  const context={voice:true,airport,callsign,weather};
+  const report=(alt,link)=>"squawk field traffic skyhawk five seven five yankee crossing midfield at "+alt+" "+link+" teardrop to right downwind runway three squawk field";
+  const grade=text=>evaluateTransmission(text,spec,context);
+  const standard="one thousand five hundred";
+  for(const alt of [standard,"one five hundred","fifteen hundred","1,500"]){
+    for(const link of ["four eight","for eight","four a","for a","for","four"]){
+      const text=report(alt,link),decoded=interpretTransmission(text,spec,context);
+      const article=link.includes(" ")?"for a":"for";
+      assert.equal(decoded.toLowerCase(),report(alt,article));
+      assert.equal(repairManeuverLinks(decoded),decoded);
+      assert.ok(normalizeAviationText(decoded).digitText.includes("1500 "+article+" teardrop to right downwind runway 3"));
+      const result=grade(text);
+      assert.equal(result.score,100,text);
+      assert.equal(result.polishTips.some(t=>t.includes(standard)),alt==="one five hundred" || alt==="fifteen hundred",text);
+    }
+  }
+  const example=report(standard,"four eight");
+  assert.equal(interpretTransmission(example,spec,{...context,voice:false}),example);
+  assert.ok(!grade(report("one thousand six hundred","four eight")).passed);
+  assert.ok(!grade(report("","four eight")).passed);
+  assert.ok(!grade(example.replace("runway three","runway four")).passed);
+  assert.ok(!grade(example.replace("right downwind","left downwind")).passed);
+  assert.ok(!grade(example.replace("five seven five","four eight five")).passed);
+  for(const maneuver of ["touch and go","full stop","low approach","right downwind","left base"]){
+    const text="inbound at four thousand five hundred four eight "+maneuver;
+    assert.equal(repairManeuverLinks(text),text.replace("four eight","for a"));
+  }
+  for(const text of ["runway one four eight miles out","skyhawk four eight yankee","heading zero four eight",
+    "squawk one two four eight","one two four point four eight","inbound four eight miles northeast",
+    "at four thousand eight hundred","midfield four eight hundred","runway four eight teardrop"]){
+    assert.equal(repairManeuverLinks(text),text);
+  }
+}
+console.log("P1 maneuver links, altitude coaching and protected number groups passed.");
