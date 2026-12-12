@@ -1,10 +1,10 @@
-import {buildChoices,assemble} from "./build-call.js?v=651b45da8b";
-import {situations,drawSituation} from "../data/situations.js?v=651b45da8b";
-import {spokenExample,spokenPilotCall} from "./phraseology.js?v=651b45da8b";
-import {runwayPlan,runwayNumber} from "../data/runways.js?v=651b45da8b";
-import {localClips} from "./voice.js?v=651b45da8b";
-import {welcome,library,bindTraining} from "./training.js?v=651b45da8b";
-import {createMapScene} from "./map-scene.js?v=651b45da8b";
+import {buildChoices,assemble} from "./build-call.js?v=5080fa52ea";
+import {situations,drawSituation} from "../data/situations.js?v=5080fa52ea";
+import {spokenExample,spokenPilotCall} from "./phraseology.js?v=5080fa52ea";
+import {runwayPlan,runwayNumber} from "../data/runways.js?v=5080fa52ea";
+import {localClips} from "./voice.js?v=5080fa52ea";
+import {welcome,library,bindTraining} from "./training.js?v=5080fa52ea";
+import {createMapScene} from "./map-scene.js?v=5080fa52ea";
 // Squawk School Radio Trainer — v3 Full-Screen Glass Cockpit Controller.
 // Hub: Callsign setup, natural multi-voice selector, Random Flight Generator, smooth in-place filtering,
 //      and research-backed Real-World Slang Decoder.
@@ -12,17 +12,17 @@ import {createMapScene} from "./map-scene.js?v=651b45da8b";
 //      moving map (with magenta Direct-To line + Class D ring), floating ATC subtitle, and an ALWAYS-VISIBLE
 //      bottom thumb dock (Hold-to-Talk PTT, compact Tap-to-Build drawer, Type bar, Retry Call & Continue).
 
-import { whenUnlocked } from "../../js/gate.js?v=651b45da8b";
-import { esc } from "../../js/core/util.js?v=651b45da8b";
-import { createAirport, FEET_PER_UNIT, randomWeather } from "../data/airports.js?v=651b45da8b";
-import { journey,secondLeg,MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=651b45da8b";
-import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail, speakRunway } from "./callsign.js?v=651b45da8b";
-import { createRadioAudio } from "./audio.js?v=651b45da8b";
-import {speechHints} from "./radio-lexicon.js?v=651b45da8b";
-import { interpretTransmission,evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=651b45da8b";
-import { createAirportScene } from "./scene3d.js?v=651b45da8b";
-import { createAirportDiagram } from "./diagram.js?v=651b45da8b";
-import { termify, initTermPopovers } from "./terms.js?v=651b45da8b";
+import { whenUnlocked } from "../../js/gate.js?v=5080fa52ea";
+import { esc } from "../../js/core/util.js?v=5080fa52ea";
+import { createAirport, FEET_PER_UNIT, randomWeather } from "../data/airports.js?v=5080fa52ea";
+import { journey,secondLeg,MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=5080fa52ea";
+import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail, speakRunway } from "./callsign.js?v=5080fa52ea";
+import { createRadioAudio } from "./audio.js?v=5080fa52ea";
+import {speechHints} from "./radio-lexicon.js?v=5080fa52ea";
+import { interpretTransmission,evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=5080fa52ea";
+import { createAirportScene } from "./scene3d.js?v=5080fa52ea";
+import { createAirportDiagram } from "./diagram.js?v=5080fa52ea";
+import { termify, initTermPopovers } from "./terms.js?v=5080fa52ea";
 
 const STORE_KEY = "sqs.radio.v1";
 
@@ -1551,7 +1551,7 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
     if (isComms && (store.inputMode === "type" || state.editHeard || (store.mode==="checkride" && store.inputMode==="builder"))) {
       html += `
         <form class="fs-typeform" id="fs-type-form" autocomplete="off">
-          <input type="text" id="fs-type-in" value="${esc(state.editHeard ? state.lastHeard : state.voiceDraft)}" placeholder="Type your radio call..." aria-label="Type your radio call" autocapitalize="off" autocorrect="off" spellcheck="false">
+          <input type="text" id="fs-type-in" value="${esc(state.editHeard ? (state.interpreted || state.lastHeard) : state.voiceDraft)}" placeholder="Type your radio call..." aria-label="Type your radio call" autocapitalize="off" autocorrect="off" spellcheck="false">
           <button type="submit" class="btn pri">Transmit</button>
         </form>
       `;

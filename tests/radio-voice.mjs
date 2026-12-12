@@ -13,23 +13,25 @@ try {
    const spacing=location.search.includes("radio-spacing");
    const occupied=location.search.includes("radio-occupied");
    const final=location.search.includes("rw02");
-   const practice=tower||occupied||spacing||final;
-   localStorage.setItem("sqs.radio.v1",JSON.stringify({natural:false,tail:practice?"N575Y":"N831FW",runways:{field:final?2:spacing?34:occupied?11:30,tower:location.search.includes("rw12")?12:30},inputMode:"ptt",light:true}));
+   const downwind=location.search.includes("rw23");
+   const practice=tower||occupied||spacing||final||downwind;
+   localStorage.setItem("sqs.radio.v1",JSON.stringify({natural:false,tail:practice?"N575Y":"N831FW",runways:{field:downwind?23:final?2:spacing?34:occupied?11:30,tower:location.search.includes("rw12")?12:30},inputMode:"ptt",light:true}));
    if(practice) speechSynthesis.speak=u=>{u.onstart?.();setTimeout(()=>u.onend?.(),10)};
    window.SpeechRecognitionPhrase=class{constructor(phrase){this.phrase=phrase}};
    window.SpeechRecognition=window.webkitSpeechRecognition=class {
      phrases=[];
      start(){window.hints=this.phrases.map(v=>v.phrase)}
      stop(){
-       const r=[{transcript:window.heard}];r.isFinal=true;
+       const r=[window.heard,...window.others].slice(0,this.maxAlternatives).map(transcript=>({transcript}));
+       r.isFinal=true;
        this.onresult({results:[r],resultIndex:0});
        this.onend();
      }
    };
  });
  await p.goto("http://127.0.0.1:8765/radio/?flight=sqf-pattern-first");
- async function say(t) {
-   await p.evaluate(t=>window.heard=t,t);
+ async function say(t,others=[]) {
+   await p.evaluate(([t,others])=>{window.heard=t;window.others=others},[t,others]);
    await p.locator("#fs-ptt-btn").click({delay:100});
    await p.waitForSelector(".fs-fb");
  }
@@ -69,6 +71,22 @@ try {
  await p.click("#fs-reset");
  await p.click("#confirm-reset");
  assert.deepEqual(await p.evaluate(()=>[window.__rd.state.stepIdx,window.__rd.state.attempts.length]),[0,0]);
+ await p.goto("http://127.0.0.1:8765/radio/?flight=sqf-pattern-first&rw23");
+ const rawLeg="Squawk Field traffic Skyhawk 575 Yankee right down one for runway 23 Squawk Field";
+ const interpretedLeg=rawLeg.replace("down one","downwind");
+ await say(rawLeg);
+ assert.match(await p.innerText(".fs-fb"),/Excellent · 100%/);
+ assert.equal(await p.innerText(".fs-heard p"),rawLeg);
+ await p.click(".fs-interpret summary");
+ assert.equal(await p.innerText(".fs-interpret p"),interpretedLeg);
+ await p.click("#fs-retry-btn");
+ await say(rawLeg.replace("down one","town won"),[rawLeg,rawLeg,rawLeg,interpretedLeg]);
+ assert.match(await p.innerText(".fs-fb"),/Excellent · 100%/);
+ await p.click("#fs-retry-btn");
+ await say(rawLeg.replace("23","32"),[interpretedLeg]);
+ assert.equal(await p.locator("#fs-continue-btn").count(),0);
+ await p.click("#fs-edit-heard");
+ assert.equal(await p.inputValue("#fs-type-in"),interpretedLeg.replace("23","32"));
  await p.goto("http://127.0.0.1:8765/radio/?flight=sqf-pattern-first&rw02");
  await p.click("#fs-exit");
  await p.click("[data-tab='4']");

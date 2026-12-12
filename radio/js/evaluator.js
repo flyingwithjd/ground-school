@@ -3,8 +3,8 @@
 // real-world slang ("nineteen one", "point niner", "wilco"), mandatory readbacks (AIM 4-4-7),
 // and returns a full item-by-item checklist for crisp retryable feedback.
 
-import {matchFieldName,matchRadioPhrases,startsRadioPhrase,WORD_TO_DIGIT,COMPOUND_NUMS} from "./radio-lexicon.js?v=651b45da8b";
-import { PHONETIC, speakRunway } from "./callsign.js?v=651b45da8b";
+import {matchFieldName,matchRadioPhrases,startsRadioPhrase,WORD_TO_DIGIT,COMPOUND_NUMS} from "./radio-lexicon.js?v=5080fa52ea";
+import { PHONETIC, speakRunway } from "./callsign.js?v=5080fa52ea";
 
 const PHONETIC_TO_CHAR = {};
 for (const [ch, word] of Object.entries(PHONETIC)) {
@@ -428,6 +428,7 @@ export function evaluateTransmission(rawText, spec, ctx) {
       phrases = kw.any.filter((p) => /\b(left|right)\b/i.test(p));
       if (!phrases.length) phrases = [`${side[0]} ${side[1]}`];
       const other = side[0] === "left" ? "right" : "left";
+      if (new RegExp(`\\b(?:not|no|never|unable to (?:join|enter)) (?:the )?${side[0]} ${side[1]}\\b`).test(norm.text))phrases=[];
       if (hasPhrase(`${other} ${side[1]}`)) {
         phrases = [];
         polishTips.push(`You said "${other} ${side[1]}", but this pattern is ${side[0]} traffic. Saying the wrong side can send other pilots looking in the wrong place (AC 90-66C).`);
@@ -799,7 +800,7 @@ export function createSpeechRecognizer() {
       // iOS Safari's continuous mode is unreliable; a single utterance per press works best there.
       rec.continuous = !isIOS;
       rec.interimResults = true;
-      rec.maxAlternatives = 3;
+      rec.maxAlternatives = 5;
       // Some browsers expose phrases but the selected speech service rejects
       // them. Keep ordinary dictation available in either case.
       let biased=false;
@@ -821,7 +822,9 @@ export function createSpeechRecognizer() {
         if (session !== rec) return;
         let interim = "";
         finalTranscript = "";
-        alternatives = [1,2].map(n => Array.from(event.results,r=>(r[n] || r[0]).transcript.trim()).join(" "));
+        // Keep up to four other readings as local evidence for weak sounds.
+        // Never choose the transcript with the highest exercise score.
+        alternatives = [1,2,3,4].map(n => Array.from(event.results,r=>(r[n] || r[0]).transcript.trim()).join(" "));
         for (let i = 0; i < event.results.length; i++) {
           const t = event.results[i][0].transcript;
           if (event.results[i].isFinal) {

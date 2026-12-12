@@ -1,8 +1,8 @@
 // Runway markings by runway type (AIM 2-3-3, TBL 2-3-1; AC 150/5340-1M). Pick a runway type, then tap a marking.
 // Plan view, approach from the left. Lengths along the runway are roughly to scale; width is exaggerated for legibility.
-import { frame, chips, row, svg, isolate, ACC, FAINT, FAINT2, INK } from "./base.js?v=651b45da8b";
-import { s } from "../core/util.js?v=651b45da8b";
-import { T } from "./shapes.js?v=651b45da8b";
+import { frame, chips, row, svg, isolate, ACC, FAINT, FAINT2, INK } from "./base.js?v=5080fa52ea";
+import { s } from "../core/util.js?v=5080fa52ea";
+import { T } from "./shapes.js?v=5080fa52ea";
 const K = 0.36, X0 = 360, CY = 360, HW = 120; // px per ft, threshold x, centerline y, half-width px
 const fx = (ft) => X0 + ft * K;
 const W = "rgba(242,241,236,.55)", Y = "rgba(242,241,236,.3)";
@@ -20,8 +20,8 @@ const INFO = {
 };
 const ORDER = ["desig", "center", "thresh", "aim", "tdz", "side", "disp", "bar", "demarc", "chev"];
 const HAS = { visual: ["desig", "center"], nonprec: ["desig", "center", "thresh", "aim"], prec: ["desig", "center", "thresh", "aim", "tdz", "side"], disp: ["chev", "demarc", "disp", "bar", "desig", "center", "thresh", "aim"] };
-import { responsive } from "./phone.js?v=651b45da8b";
-import { zoomer } from "./zoom.js?v=651b45da8b";
+import { responsive } from "./phone.js?v=5080fa52ea";
+import { zoomer } from "./zoom.js?v=5080fa52ea";
 export const mount = responsive(build);
 function build(host, opts, PH) {
   const F = frame(host, { cls: PH ? "zb capin" : "", corners: { tl: PH ? "Runway markings" : "Runway markings · plan view", tr: PH ? "AIM 2-3-3" : "AIM 2-3-3 · AC 150/5340-1M" } });

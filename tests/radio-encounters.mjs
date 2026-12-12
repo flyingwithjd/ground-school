@@ -8,6 +8,7 @@ import {evaluateTransmission} from "../radio/js/evaluator.js";
 import {voiceParts} from "../radio/js/voice-pack.js";
 
 const failures=new Map(),lengths=[],variants=new Set();
+let voiceChecks=0;
 const random=Math.random;
 let seed=15;
 Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
@@ -53,6 +54,15 @@ for(let n=1;n<=36;n++){
       if(!voiceParts(text,msg.role))failures.set(s.id+" "+msg.role,text);
     }
     if(!s.evalSpec)continue;
+    if(/\b(?:downwind|crosswind|upwind)\b/i.test(s.hint)){
+      for(const ending of ["one","won","1","wynn"]){
+        const heard=spokenExample(s.hint).replace(/\b(down|cross|up)wind\b/gi,"$1 "+ending)
+          .replace(/\bright\b/gi,"write").replace(/\bsquawk field\b/gi,"Scofield");
+        const result=evaluateTransmission(heard,s.evalSpec,{airport,callsign,weather,voice:true});
+        if(!result.perfect)failures.set("voice "+s.id,[heard,result.summary]);
+        voiceChecks++;
+      }
+    }
     if(s.id==="occupied-1"){
       const ctx={airport,callsign,weather,voice:true};
       assert.ok(evaluateTransmission("going around Skyhawk 575 Yankee",s.evalSpec,ctx).passed);
@@ -68,5 +78,5 @@ for(let n=1;n<=36;n++){
 }
 } finally {Math.random=random}
 for(const x of failures)console.log(...x);
-console.log(lengths.length,"flights",variants.size,"sequences",Math.min(...lengths),"-",Math.max(...lengths),"student calls");
+console.log(voiceChecks,"pattern transcripts",lengths.length,"flights",variants.size,"sequences",Math.min(...lengths),"-",Math.max(...lengths),"student calls");
 assert.equal(failures.size,0);

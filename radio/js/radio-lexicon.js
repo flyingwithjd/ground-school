@@ -1,3 +1,5 @@
+import {decodeRadioIntents} from "./radio-intent.js?v=5080fa52ea";
+
 // Shared speech vocabulary. Choose by airport environment, never by the answer
 // key. Each row is a spoken phrase followed by its common dictation variants.
 export const WORD_TO_DIGIT = {
@@ -29,6 +31,7 @@ const common=[
   ["stop and go","stop n go"],["go around","go a round","go round"],
   ["going around","going a round"],["straight in"],["inbound","in bound"],
   ["right downwind","write downwind","wright downwind"],
+  ["left crosswind"],["right crosswind"],["left downwind for runway"],["right downwind for runway"],
   ["left downwind","lift downwind"],["right base","right bass","write base","write bass"],
   ["left base","left bass","lift base"],["turning final","turning vinyl","turning finale"],
   ["clear of runway","clear of run way"],["taxiway","taxi way"],["say again"],
@@ -269,5 +272,5 @@ export function matchRadioPhrases(raw,{airport,alternatives=[]}={}) {
   // "runway". Do not let "number to" turn into a runway assignment.
   const repaired=(result+raw.slice(cursor)).replace(/\bnumber\s+(to|for)\b/gi,
     (_,word)=>"number "+WORD_TO_DIGIT[word.toLowerCase()]);
-  return runwaySpeech(repaired,support);
+  return runwaySpeech(decodeRadioIntents(repaired,support),support);
 }
