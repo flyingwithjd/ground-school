@@ -1,4 +1,4 @@
-import {decodeRadioIntents} from "./radio-intent.js?v=59fa17a879";
+import {decodeRadioIntents} from "./radio-intent.js?v=288e2303a6";
 
 // Shared speech vocabulary. Choose by airport environment, never by the answer
 // key. Each row is a spoken phrase followed by its common dictation variants.
@@ -111,7 +111,9 @@ const vocabulary=airport=>airport?.type==="nontowered"?uncontrolled:controlled;
 
 export function speechHints(airport,callsign) {
   return [...new Set([...vocabulary(airport).hints,...Object.values(airport?.freqs||{}).map(f=>f.label),
-    callsign?.fullSpoken,callsign?.abbrevSpoken].filter(Boolean))];
+    // Bias toward whole intentions without suggesting any runway number.
+    "for departure","to follow","for the option","for a full stop","for a touch and go",
+    "for right closed traffic","for left closed traffic",callsign?.fullSpoken,callsign?.abbrevSpoken].filter(Boolean))];
 }
 
 // Bounded edit distance. A second edit needs supporting evidence from a
@@ -155,11 +157,20 @@ const suffixes=[
   ["left",/left$|lift$|lefft$|lef$|l$/],
 ];
 
+// Only allow a digit to stand for a connector when the following words
+// form a natural phrase with it. "2 follow" works, "2 full stop" does not.
+const continuation={
+  for:/^(?:(?:a|an|the) )?(?:(?:(?:north|south)?(?:east|west)|north|south)(?:bound)? )?(?:departure|take ?off|landing|full stop|touch and go|stop and go|low approach|option|spacing|pattern work|(?:left |right )?(?:closed traffic|traffic pattern|traffic|pattern))\b/i,
+  to:/^(?:follow|join|avoid|land|depart|remain|cross|taxi|parking|make room|(?:the )?(?:(?:north|south)?(?:east|west)|north|south))\b/i
+};
+
 // A connector can end an existing number. An explicit "runway" opens
 // a number slot before an intention ("runway to full stop"). Keep true
 // connectors in "runway three to follow" and "runway two for departure".
-export function startsRadioPhrase(word,next,runwayDigits=null) {
+export function startsRadioPhrase(word,phrase="",runwayDigits=null) {
   if(word!=="to" && word!=="for")return false;
+  if(runwayDigits!==0 && continuation[word].test(phrase))return true;
+  const next=phrase.split(" ",1)[0];
   if(/^(?:full|touch|stop|low|approach|option|departure|takeoff|landing|traffic|pattern|closed)$/.test(next)){
     if(runwayDigits===0)return false;
     if(runwayDigits===1 && word==="to" && /^(?:full|touch|stop|low|departure)$/.test(next))return false;
@@ -188,6 +199,36 @@ function corroboratesFour(number,next,support){
   return confirmed;
 }
 
+// A designator is one complete number (1–36), optionally followed by
+// one side. Test the full number first so "niner" is never "nine R".
+function designator(spoken){
+  const key=spoken.replaceAll(" ","");
+  const plain=numbers.get(spoken) ?? numbers.get(key);
+  if(plain)return {number:plain};
+  const side=suffixes.find(([,pattern])=>pattern.test(key));
+  if(!side)return null;
+  const value=key.replace(side[1],"");
+  const number=numbers.get(spoken.replace(side[1],"").trim()) ?? numbers.get(value);
+  return number ? {number,side:side[0],value} : null;
+}
+
+// Speech engines can fuse a connector into the preceding digits, even
+// across token boundaries ("one 14", "11 four", "114"). Split only in an
+// explicit runway slot, with a complete designator on the left AND a
+// matching phrase on the right. Never truncate numbers to fit the lesson.
+const connectorEnd=/(?:4|four|fower|for|2|two|too|to)$/;
+function splitRunwayPhrase(spoken,tail){
+  const ending=spoken.match(connectorEnd)?.[0];
+  if(!ending)return null;
+  const word=(WORD_TO_DIGIT[ending] ?? ending)==="4" ? "for" : "to";
+  const next=tail.replace(/^[\s,‑–-]+/,"").replace(/[\s‑–-]+/g," ");
+  if(!continuation[word].test(next))return null;
+  const prefix=spoken.slice(0,-ending.length).trim();
+  const runway=designator(prefix);
+  if(!runway)return null;
+  return [runway.number,runway.side,word].filter(Boolean).join(" ");
+}
+
 function runwaySpeech(text,support){
   // A runway phrase, a bare readback, or the start of an instruction
   // opens a slot. A callsign, frequency, heading or position does not.
@@ -197,7 +238,8 @@ function runwaySpeech(text,support){
   for(const m of text.matchAll(slot)){
     const start=m.index+m[0].length;
     if(start<cursor)continue;
-    const part=text.slice(start).match(/^[a-z0-9]+(?:[\s‑–-]+[a-z0-9]+){0,2}/i)?.[0];
+    const explicit=/^runway\b/i.test(m[0]);
+    const part=text.slice(start).match(/^[a-z0-9]+(?:(?:[\s‑–-]+|,\s+(?=(?:4|four|fower|2|two|too)\b))[a-z0-9]+){0,3}/i)?.[0];
     if(!part)continue;
     // Try the longest local group first, e.g. "one to write", "1 too R",
     // "twelve wright", "12right". Do not consume a following instruction.
@@ -208,33 +250,40 @@ function runwaySpeech(text,support){
       // Use the same bounded number grammar with or without a parallel
       // suffix. Do this before the general number/phrase normalizer, so the
       // interpretation shown to the student includes the repaired number.
-      const plain=numbers.get(spoken) ?? numbers.get(key);
-      if(plain){
+      const end=start+tokens[i-1].index+tokens[i-1][0].length;
+      const runway=designator(spoken);
+      if(!runway){
+        const split=explicit && splitRunwayPhrase(spoken,text.slice(end));
+        if(!split)continue;
+        result+=text.slice(cursor,start)+split;
+        cursor=end;
+        break;
+      }
+      const {number,side,value}=runway;
+      if(!side){
         // Without "runway", "final to ..." or "downwind for ..." may just
         // introduce an intention. Never infer a missing runway from these.
-        if(!/^runway\b/i.test(m[0]) || i>2)continue;
+        if(!explicit || i>2)continue;
         const last=tokens[i-1][0].toLowerCase();
         const next=tokens[i]?.[0].toLowerCase();
-        if(startsRadioPhrase(last,next,i-1)){
+        // A separately formatted digit gives us a boundary ("3 for right
+        // closed traffic"). With undivided speech, "three for, right closed
+        // traffic" can itself be Runway 34 followed by a pattern direction.
+        const following=/^\d /.test(spoken) ? text.slice(end).trimStart().toLowerCase().replace(/[\s‑–-]+/g," ") : next;
+        if(startsRadioPhrase(last,following,i-1)){
           if(i!==2 || last!=="for" || /^\d/.test(spoken) || !single ||
-              !corroboratesFour(plain,next,support))continue;
+              !corroboratesFour(number,next,support))continue;
         }
         // Leave clear speech alone, including "niner" (never "nine R").
         if(!/\b(?:to|for)\b/.test(spoken) && (i>1 || /^\d+$/.test(key) ||
           WORD_TO_DIGIT[key] || COMPOUND_NUMS[key]))break;
-        result+=text.slice(cursor,start)+plain;
-        cursor=start+tokens[i-1].index+tokens[i-1][0].length;
+        result+=text.slice(cursor,start)+number;
+        cursor=end;
         break;
       }
-      const side=suffixes.find(([,pattern])=>pattern.test(key));
-      if(!side)continue;
-      const value=key.replace(side[1],"");
-      const number=numbers.get(spoken.replace(side[1],"").trim()) ?? numbers.get(value);
-      if(!number)continue;
-      if(/^(to|for)$/.test(value) && !/^runway\b/i.test(m[0]))continue;
-      const end=start+tokens[i-1].index+tokens[i-1][0].length;
+      if(/^(to|for)$/.test(value) && !explicit)continue;
       if(/^\s+(?:traffic|closed|turn|downwind|base|crosswind|pattern)\b/i.test(text.slice(end)))continue;
-      result+=text.slice(cursor,start)+number+" "+side[0];
+      result+=text.slice(cursor,start)+number+" "+side;
       cursor=end;
       break;
     }

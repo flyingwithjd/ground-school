@@ -221,6 +221,60 @@ for(const input of ["runway 1 for departure","runway 15 departure","runway three
     "runway one for departure runway 15","runway 34 to follow","runway two for the option","final to full stop"]){
   assert.equal(hear(input,"runway 14 departure"),input);
 }
+// A recognizer can consume a connector as part of a number, or split the
+// same sounds across tokens. Grade the actual rotating departure exercise.
+const departure=situations.find(m=>m.id==="radio-depart");
+let boundaries=0;
+for(let n=1;n<=36;n++){
+  const airport=createAirport("KSQF",{field:n}), weather=randomWeather("KSQF",airport);
+  const plan=runwayPlan("KSQF",{field:n});
+  const spec=plan.scenario(departure.build(callsign,weather)).steps.at(-1).evalSpec;
+  const context={voice:true,airport,weather,callsign};
+  const call=num=>`squawkfield traffic Skyhawk 575 Yankee taking Runway ${num} departure to the ${plan.text("north")} Scofield`;
+  // For 1–3 the unpadded form with a trailing 4 is a real runway.
+  const digits=String(n).padStart(2,"0");
+  for(const form of new Set([digits+"4",digits+" 4",digits+", 4",digits[0]+" "+digits[1]+"4",
+      digits.split("").join("-")+"-4",digits+"four",speakRunway(digits)+" four"])){
+    const raw=call(form), result=evaluateTransmission(raw,spec,context);
+    assert.equal(result.score,100,raw+" "+result.summary);
+    assert.ok(interpretTransmission(raw,spec,context).includes("Runway "+n+" for departure"),raw);
+    boundaries++;
+  }
+  assert.ok(!evaluateTransmission(call(digits+"4"),spec,{...context,voice:false}).passed);
+  for(const wrong of [String(n%36+1).padStart(2,"0")+"4",digits+"2",digits+"4 left",digits+"4 right",digits+"44"]){
+    assert.ok(!evaluateTransmission(call(wrong),spec,{...context,alternatives:[call(n+" for")]}).passed,call(wrong));
+  }
+  for(const side of [""," left"," right"," center"]){
+    for(const [suffix,word,phrases] of [
+      ["4","for",["departure","a full stop","the option","touch and go","right closed traffic","spacing"]],
+      ["2","to",["follow","join","land","the northeast"]]
+    ]){
+      for(const phrase of phrases){
+        const raw=`runway ${digits}${side}${suffix} ${phrase}`;
+        assert.equal(hear(raw),`runway ${n}${side} ${word} ${phrase}`,raw);
+        boundaries++;
+      }
+    }
+  }
+  if(n<=3)for(const [digit,word,phrase] of [["4","for","departure"],["2","to","follow"]]){
+    const raw=`runway ${n}${digit} ${phrase}`;
+    assert.equal(hear(raw,`runway ${n} ${word} ${phrase}`),raw);
+    assert.ok(!evaluateTransmission(call(n+digit),spec,context).passed);
+  }
+}
+for(const raw of ["Skyhawk 114 departure","heading 114 departure","contact departure 114.4","114 departure",
+    "runway 114","runway 114.5 departure","runway 114 miles","runway 114 left","runway 374 departure",
+    "runway 114 for departure","runway 114 to follow","runway 112 full stop","runway one four departure"]){
+  assert.equal(hear(raw,"runway 11 for departure"),raw);
+}
+for(const raw of ["runway 1 for right closed traffic","runway 2 for spacing","runway 3 for southeast departure"]){
+  assert.equal(normalizeAviationText(hear(raw)).digitText,raw);
+}
+assert.equal(hear("runway three for write closed traffic"),"runway 34 right closed traffic");
+assert.equal(hear("run way one to write 4 takeoff"),"runway 12 right for takeoff");
+assert.equal(hear("runway 114 a full stop, runway 342 follow"),"runway 11 for a full stop, runway 34 to follow");
+console.log(boundaries,"runway and connector combinations passed, with conflicting runways and non-runway numbers protected.");
+
 const tailCtx={...field,callsign:buildCallsign("N172SP")};
 for(const word of ["to","too","two","2"]){
   assert.ok(evaluateTransmission("Skyhawk one seven "+word+" Sierra Papa",{callsign:true},tailCtx).perfect);

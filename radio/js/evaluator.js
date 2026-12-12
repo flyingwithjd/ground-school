@@ -3,8 +3,8 @@
 // real-world slang ("nineteen one", "point niner", "wilco"), mandatory readbacks (AIM 4-4-7),
 // and returns a full item-by-item checklist for crisp retryable feedback.
 
-import {matchFieldName,matchRadioPhrases,startsRadioPhrase,WORD_TO_DIGIT,COMPOUND_NUMS} from "./radio-lexicon.js?v=59fa17a879";
-import { PHONETIC, speakRunway } from "./callsign.js?v=59fa17a879";
+import {matchFieldName,matchRadioPhrases,startsRadioPhrase,WORD_TO_DIGIT,COMPOUND_NUMS} from "./radio-lexicon.js?v=288e2303a6";
+import { PHONETIC, speakRunway } from "./callsign.js?v=288e2303a6";
 
 const PHONETIC_TO_CHAR = {};
 for (const [ch, word] of Object.entries(PHONETIC)) {
@@ -206,7 +206,10 @@ export function normalizeAviationText(raw) {
   const isPreposition = (w,i) => {
     if (w !== "to" && w !== "for") return false;
     if (w === "to" && /^(?:climb|climbing|descend|descending|up|down)$/.test(words[i-1])) return true;
-    return afterRunway(i) || startsRadioPhrase(w,words[i+1]);
+    // With a one-digit runway, use the whole following phrase to tell
+    // "one for right closed traffic" from the two-digit value "one four".
+    const next = runwayLead.test(words[i-2]) && /^\d$/.test(words[i-1]) ? words.slice(i+1,i+6).join(" ") : words[i+1];
+    return afterRunway(i) || startsRadioPhrase(w,next);
   };
 
   // Convert words to digit tokens
