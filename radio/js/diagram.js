@@ -1,4 +1,4 @@
-import {pavement} from "./pavement.js?v=be0a5aca16";
+import {pavement} from "./pavement.js?v=f321962051";
 // Live G1000 / ForeFlight-style GPS Moving Map & Airport Diagram (v5 — KSQR Class C & KSQF CTAF).
 // Supports true-heading rotated runways (10L/28R, 10R/28L, 12/30), Class C 5 NM magenta ring,
 // dynamic 10 NM auto-framing, live-moving choreographed ADS-B traffic, and pulsing active-speaker rings.
@@ -500,8 +500,9 @@ export function createAirportDiagram(host, airport, { compact = false, preview =
   // 90 units per NM. Interpolate between the airport's own labelled nodes so the live GPS readout
   // always agrees with the distances the prompts state.
   const distTable = (() => {
-    const pts = Object.values(airport.nodes || {})
-      .filter((n) => n && n.ground === false && n.distNm != null)
+    const pts = Object.entries(airport.nodes || {})
+      .filter(([key,n]) => n && n.ground === false && n.distNm != null && !/^(final_|short_fin)/.test(key))
+      .map(([,n])=>n)
       .map((n) => [Math.hypot(n.x - airportCenter.x, n.z - airportCenter.z), n.distNm])
       .sort((p, q) => p[0] - q[0]);
     const out = [[0, 0]];

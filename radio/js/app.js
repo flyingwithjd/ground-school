@@ -1,10 +1,10 @@
-import {buildChoices,assemble} from "./build-call.js?v=be0a5aca16";
-import {situations,drawSituation} from "../data/situations.js?v=be0a5aca16";
-import {spokenExample,spokenPilotCall} from "./phraseology.js?v=be0a5aca16";
-import {runwayPlan,runwayNumber} from "../data/runways.js?v=be0a5aca16";
-import {localClips} from "./voice.js?v=be0a5aca16";
-import {welcome,library,bindTraining} from "./training.js?v=be0a5aca16";
-import {createMapScene} from "./map-scene.js?v=be0a5aca16";
+import {buildChoices,assemble} from "./build-call.js?v=f321962051";
+import {situations,drawSituation} from "../data/situations.js?v=f321962051";
+import {spokenExample,spokenPilotCall} from "./phraseology.js?v=f321962051";
+import {runwayPlan,runwayNumber} from "../data/runways.js?v=f321962051";
+import {localClips} from "./voice.js?v=f321962051";
+import {welcome,library,bindTraining} from "./training.js?v=f321962051";
+import {createMapScene} from "./map-scene.js?v=f321962051";
 // Squawk School Radio Trainer — v3 Full-Screen Glass Cockpit Controller.
 // Hub: Callsign setup, natural multi-voice selector, Random Flight Generator, smooth in-place filtering,
 //      and research-backed Real-World Slang Decoder.
@@ -12,17 +12,17 @@ import {createMapScene} from "./map-scene.js?v=be0a5aca16";
 //      moving map (with magenta Direct-To line + Class D ring), floating ATC subtitle, and an ALWAYS-VISIBLE
 //      bottom thumb dock (Hold-to-Talk PTT, compact Tap-to-Build drawer, Type bar, Retry Call & Continue).
 
-import { whenUnlocked } from "../../js/gate.js?v=be0a5aca16";
-import { esc } from "../../js/core/util.js?v=be0a5aca16";
-import { createAirport, FEET_PER_UNIT, randomWeather } from "../data/airports.js?v=be0a5aca16";
-import { journey,secondLeg,MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=be0a5aca16";
-import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail, speakRunway } from "./callsign.js?v=be0a5aca16";
-import { createRadioAudio } from "./audio.js?v=be0a5aca16";
-import {speechHints} from "./radio-lexicon.js?v=be0a5aca16";
-import { interpretTransmission,evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=be0a5aca16";
-import { createAirportScene } from "./scene3d.js?v=be0a5aca16";
-import { createAirportDiagram } from "./diagram.js?v=be0a5aca16";
-import { termify, initTermPopovers } from "./terms.js?v=be0a5aca16";
+import { whenUnlocked } from "../../js/gate.js?v=f321962051";
+import { esc } from "../../js/core/util.js?v=f321962051";
+import { createAirport, FEET_PER_UNIT, randomWeather } from "../data/airports.js?v=f321962051";
+import { journey,secondLeg,MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=f321962051";
+import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail, speakRunway } from "./callsign.js?v=f321962051";
+import { createRadioAudio } from "./audio.js?v=f321962051";
+import {speechHints} from "./radio-lexicon.js?v=f321962051";
+import { interpretTransmission,evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=f321962051";
+import { createAirportScene } from "./scene3d.js?v=f321962051";
+import { createAirportDiagram } from "./diagram.js?v=f321962051";
+import { termify, initTermPopovers } from "./terms.js?v=f321962051";
 
 const STORE_KEY = "sqs.radio.v1";
 
@@ -535,7 +535,7 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
     if (!selected) return renderHub();
     for (const item of run.steps) {
       if (item===selected) break;
-      const end=item.choices?.find(c=>c.correct)?.path?.at(-1);
+      const end=item.replyPath?.at(-1) || item.choices?.find(c=>c.correct)?.path?.at(-1);
       if (end) run.startNode=end;
       previousMessage=item.atcReply || item.atcConfirm || item.arrivalAtc || item.broadcast || previousMessage;
     }
@@ -546,15 +546,11 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
   document.body.classList.add("in-sim");
   document.title = `${plan.text(meta.title)} · Radio · Squawk School`;
 
-  const CAM_ORDER = ["chase","cockpit","overhead","orbit",...(airport.towerPos?["tower"]:[])];
-  const CAM_LABELS = { chase: "Chase", cockpit: "Cockpit", overhead: "Overhead",orbit:"Orbit",tower:"Tower" };
-
   const state = {
     runways, stepIdx: 0,
     nodeId: run.startNode,
     activeFreq: run.startFreq,
     abbrevAllowed: false,
-    camMode: "chase",
     showTranscript: store.realism !== "real",
     showHint: false,
     lastAtc: null,
@@ -619,7 +615,6 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
         </div>
 
         <div class="fs-pillrow">
-          <button type="button" class="fs-iconbtn" id="fs-cam-btn" title="Cycle camera (C)">Chase</button>
           <details class="fs-tools"><summary class="fs-iconbtn" aria-label="More flight tools">•••</summary>
             <div class="fs-tool-list">
             <button type="button" class="fs-iconbtn" id="fs-kb-btn">Kneeboard</button>
@@ -673,7 +668,6 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
   const ledEl = main.querySelector("#fs-led");
   const atcEl = main.querySelector("#fs-atc");
   const dockEl = main.querySelector("#fs-dock");
-  const camBtn = main.querySelector("#fs-cam-btn");
   const fsMuteBtn = main.querySelector("#fs-mute-btn");
   const modalBg = main.querySelector("#fs-modal-bg");
   const modalTitle = main.querySelector("#fs-modal-title");
@@ -686,7 +680,6 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
   }
   if (!scene3d) {
     scene3d=createMapScene(canvasHost,airport);
-    camBtn.hidden=true;
   }
   const panel=main.querySelector(".fs-console");
   const flow=panel.querySelector(".fs-flow");
@@ -780,12 +773,19 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
     }
     const altFt = computeDisplayAlt(s);
     const hdgStr = String(Math.round(((s.hdg % 360) + 360) % 360) || 360).padStart(3, "0");
-    const exactDistNm = !s.moving && node && node.distNm != null ? node.distNm : null;
+    const threshold=airport.runways[0];
+    const dx=threshold.x2-threshold.x1, dz=threshold.z2-threshold.z1;
+    const length=Math.hypot(dx,dz);
+    const x=s.x-threshold.x2, z=s.z-threshold.z2;
+    const along=(dx*x+dz*z)/length;
+    const final=!s.onGround && along>0 && Math.abs(dx*z-dz*x)<2*length &&
+      (dx*Math.sin(s.hdg*Math.PI/180)-dz*Math.cos(s.hdg*Math.PI/180))<-.97*length;
+    const exactDistNm=final ? along/90 : !s.moving ? node?.distNm : null;
     const gps = miniGps.getGpsInfo(s.x, s.z, s.onGround, exactDistNm);
 
     gpsModeEl.textContent = "Map";
     if (!s.onGround) {
-      gpsTelemEl.innerHTML = `<em>${gps.distNm.toFixed(1)} NM · ${String(gps.brg).padStart(3, "0")}°</em><span>${altFt.toLocaleString()} FT</span>`;
+      gpsTelemEl.innerHTML = `<em>${gps.distNm.toFixed(1)} NM · ${final?"FINAL":String(gps.brg).padStart(3, "0")+"°"}</em><span>${altFt.toLocaleString()} FT</span>`;
     } else {
       gpsTelemEl.innerHTML = `<span>HDG ${hdgStr}°</span><span>${altFt.toLocaleString()} FT</span>`;
     }
@@ -803,15 +803,6 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
     fsMuteBtn.textContent = m ? "Unmute" : "Mute";
     fsMuteBtn.setAttribute("aria-pressed", m ? "true" : "false");
     setMutedUI();
-  });
-
-  camBtn.addEventListener("click", () => {
-    const nextIdx = (CAM_ORDER.indexOf(state.camMode) + 1) % CAM_ORDER.length;
-    state.camMode = CAM_ORDER[nextIdx];
-    scene3d.clearSpeakerFocus();
-    scene3d.setCamMode(state.camMode);
-    camBtn.textContent = CAM_LABELS[state.camMode];
-    if(state.camMode==="orbit") showToast("Drag the scene to look around.");
   });
 
   // Modals: Full GPS Diagram, Kneeboard, Radio Log
@@ -939,9 +930,11 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
     // (skip panning if our aircraft is currently flying/taxiing so we don't yank camera away mid-maneuver)
     miniGps.setActiveSpeaker(msg);
     if (fullDiagInstance) fullDiagInstance.setActiveSpeaker(msg);
-    // Keep calls on the map during movement. Do not take the camera away
-    // from a student mid-turn or override their selected viewpoint.
-    if (!state.moving && state.camMode==="chase") scene3d.focusSpeaker(msg);
+    // Keep the approach, runway and holding position visible during critical calls.
+    const node=airport.nodes[state.nodeId];
+    const protect=state.moving || node?.onRunway || /^(final|short_fin|hs_|base_|wide_base|go_around)/.test(state.nodeId);
+    if (!protect) scene3d.focusSpeaker(msg);
+    else scene3d.clearSpeakerFocus();
   }
 
   function endSpeakerVisualFocus(holdMs = 700) {
@@ -1016,7 +1009,7 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
     `;
     atcEl.querySelector("#fs-sayagain").addEventListener("click", () => {
       audio.unlock();
-      if(!state.pendingExchange?.speaking) playBroadcast(state.lastAtc, { alert: state.atcAlert });
+      if(!state.pendingExchange?.speaking && !(state.pendingExchange?.busy && currentStep()?.replyPath)) playBroadcast(state.lastAtc, { alert: state.atcAlert });
     });
     atcEl.querySelector("#fs-toggletxt").addEventListener("click", () => {
       state.showTranscript = !state.showTranscript;
@@ -1318,6 +1311,20 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
     }
     async function finishExchange() {
       await pilotDone;
+      if (reply && current() && liveStep.replyPath && state.nodeId!==liveStep.replyPath.at(-1)) {
+        // The approach progresses only after the pilot has acknowledged
+        // "continue". A failed readback or a replay never advances position.
+        state.movePath=liveStep.replyPath;
+        state.moving=true;
+        scene3d.clearSpeakerFocus();
+        renderDock();
+        await new Promise(onDone=>scene3d.animateToNodes(liveStep.replyPath,{onDone}));
+        if(!current())return;
+        state.nodeId=liveStep.replyPath.at(-1);
+        state.moving=false;
+        renderDock();
+        syncHud();
+      }
       if(reply && current())await playBroadcast(reply);
       pending.busy=false;
     }
@@ -1325,7 +1332,7 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
     state.pendingExchange = pending;
     renderDock();
     const pilotDone=speakPilot().then(()=>{if(!reply && pending)pending.busy=false});
-    if (reply && res.perfect) {
+    if (reply && (res.perfect || liveStep.replyPath)) {
       setTimeout(async () => {
         if (!dockEl.isConnected || state.pendingExchange !== pending) return;
         await pending.play();
@@ -1596,6 +1603,10 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
           </div>
         `;
       }
+    } else if (step.replyPath && state.pendingExchange?.busy && state.nodeId===step.replyPath.at(-1)) {
+      html += `<div class="fs-controls"><span class="fs-sidebtn">Listen to Tower</span></div>`;
+    } else if (state.moving && step.replyPath) {
+      html += `<div class="fs-controls"><span class="fs-sidebtn">Continuing on final…</span><button type="button" class="fs-sidebtn" id="fs-skip-anim">Skip ⏭</button></div>`;
     } else if (state.waitingForContinue) {
       html += `
         <div class="fs-controls">
@@ -1911,13 +1922,10 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
     if (state.modal || toolsMenu.open) return;
     if (e.code === "KeyR" && state.lastAtc) {
       e.preventDefault();
-      if(!state.pendingExchange?.speaking) playBroadcast(state.lastAtc, { alert: state.atcAlert });
+      if(!state.pendingExchange?.speaking && !(state.pendingExchange?.busy && currentStep()?.replyPath)) playBroadcast(state.lastAtc, { alert: state.atcAlert });
     } else if (e.code === "KeyM") {
       e.preventDefault();
       state.modal === "diagram" ? closeModal() : openModal("diagram");
-    } else if (e.code === "KeyC") {
-      e.preventDefault();
-      camBtn.click();
     } else if (e.code === "Space" && !e.repeat) {
       const ptt = actions.querySelector("#fs-ptt-btn");
       if (ptt && !ptt.disabled) {

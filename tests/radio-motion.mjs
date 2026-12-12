@@ -28,8 +28,8 @@ const sample=(id,n,path)=>{
   return [Math.round(dur),Math.round(maxRate),Math.round(rateTime*100)];
 };
 for(const [id,paths] of Object.entries({
-  KSQF:["ramp twy_a_w twy_a_mid twy_a_a3 twy_a_e hs_30","hs_30 rwy_30_lu rwy_30_mid upwind_30 cross_30 dep_ne","dw_30 dw_30_ext","dw_30_ext base_30","base_30 final_30","final_30 short_fin rwy_30_td rwy_30_rot upwind_30","final_30 short_fin rwy_30_mid rwy_30_ex clear_mid","midfield_over teardrop_out entry_45 dw_30","inbound_ne entry_45 dw_30"],
-  KSQR:["outside dw_entry dw_mid","dw_mid dw_ext base_28r final_28r short_fin rwy_28r_md rwy_28r_ex clear_f","hs_28r rwy_28r_lu","hs_28r rwy_28r_lu rwy_28r_md upwind_28r dep_west","dw_mid base_28r short_fin","ramp ramp_edge twy_b_w twy_b_f twy_b_c twy_b_d runup","clear_f twy_b_f twy_b_w ramp_edge ramp","dw_mid dw_ext base_28r final_28r short_fin rwy_28r_td rwy_28r_rot upwind_28r crosswind dw_mid"]
+  KSQF:["ramp twy_a_w twy_a_mid twy_a_a3 twy_a_e hs_30","hs_30 rwy_30_lu rwy_30_mid upwind_30 cross_30 dep_ne","dw_30 dw_30_ext","dw_30_ext base_30 final_30","base_30 final_30","final_30 short_fin rwy_30_td rwy_30_rot upwind_30","final_30 short_fin rwy_30_td rwy_30_mid rwy_30_ex clear_mid","midfield_over teardrop_out entry_45 dw_30","inbound_ne entry_45 dw_30"],
+  KSQR:["dw_mid short_base short_fin","dw_mid extend_28r","extend_28r wide_base final_2mi","final_2mi final_28r","short_fin go_around upwind_28r crosswind dw_mid","outside dw_entry dw_mid","dw_mid dw_ext base_28r final_28r short_fin rwy_28r_td rwy_28r_md rwy_28r_ex clear_f","hs_28r rwy_28r_lu","hs_28r rwy_28r_lu rwy_28r_md upwind_28r dep_west","dw_mid base_28r short_fin","ramp ramp_edge twy_b_w twy_b_f twy_b_c twy_b_d runup","clear_f twy_b_f twy_b_w ramp_edge ramp","dw_mid dw_ext base_28r final_28r short_fin rwy_28r_td rwy_28r_rot upwind_28r crosswind dw_mid"]
 })){
  for(const path of paths){
    const [ms,rate]=sample(id,36,path);
@@ -40,4 +40,23 @@ for(const [id,paths] of Object.entries({
    }
  }
 }
-console.log("17 taxi, arrival, takeoff, landing and circuit paths passed at seven orientations.");
+// Approach distance is measured to the active threshold, including after
+// runway rotation. At every sample the aircraft must be aligned and descending.
+for(let n=1;n<=36;n++)for(const id of ["KSQF","KSQR"]){
+  const {nodes,runways:[r]}=createAirport(id,{tower:n,field:n});
+  const pts=id==="KSQF"?[nodes.final_3mi,nodes.final_30]:[nodes.final_2mi,nodes.final_28r];
+  pts.push(nodes.short_fin);
+  const dx=r.x2-r.x1,dz=r.z2-r.z1,len=Math.hypot(dx,dz);
+  const dist=p=>Math.hypot(p.x-r.x2,p.z-r.z2);
+  for(const p of pts)assert.ok(Math.abs(dist(p)-p.distNm*90)<.02);
+  const curve=buildFlightCurve(buildShapedWaypoints(pts[0],pts.slice(1)));
+  let prev=curve.getPointAt(0);
+  for(let i=1;i<=100;i++){
+    const p=curve.getPointAt(i/100);
+    assert.ok(p.y<prev.y && dist(p)<dist(prev));
+    assert.ok(Math.abs((p.x-r.x2)*dz-(p.z-r.z2)*dx)/len<.02);
+    prev=p;
+  }
+  if(id==="KSQR")assert.equal(nodes.dw_mid.hdg,nodes.extend_28r.hdg);
+}
+console.log("Taxi and circuit motion passed at seven orientations and finals on all 36 runways.");

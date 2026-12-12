@@ -1,4 +1,4 @@
-import {createAirportDiagram} from "./diagram.js?v=be0a5aca16";
+import {createAirportDiagram} from "./diagram.js?v=f321962051";
 
 // Render the same lesson at checkpoint positions without a WebGL context.
 export function createMapScene(host,airport) {
@@ -29,6 +29,6 @@ export function createMapScene(host,airport) {
     },
     focusSpeaker:diagram.setActiveSpeaker,clearSpeakerFocus:()=>diagram.setActiveSpeaker(null),
     setRouteHint:diagram.setRouteHint,setSpeakerFocusListener:noop,flashIncursion:noop,
-    skipAnimation:noop,setCamMode:noop,destroy:noop
+    skipAnimation:noop,destroy:noop
   };
 }

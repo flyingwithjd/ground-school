@@ -333,11 +333,11 @@ test("touch-and-go loop: circuits repeat until the pilot says full stop (non-tow
   ids = st.run.steps.map((s) => s.id);
   assert.equal(ids[ids.length - 1], "pf-l2-clear");
   assert.equal(ids.filter((x) => /tng-runway/.test(x)).length, 2, "two touch-and-goes then a full stop");
-  // Base/final prompts start at the turn
+  // Call turning base, then report final after rolling onto centerline.
   const lastNode = (step) => (step.choices || []).find((c) => c.correct)?.path?.slice(-1)[0];
   const iB = ids.indexOf("pf-l1-base"), iF = ids.indexOf("pf-l1-final");
   assert.equal(lastNode(st.run.steps[iB - 1]), "dw_30_ext");
-  assert.equal(lastNode(st.run.steps[iF - 1]), "base_30");
+  assert.equal(lastNode(st.run.steps[iF - 1]), "final_30");
 
   const wt = randomWeather("KSQR");
   const arr = MISSION_CATALOG.find((x) => x.id === "sqr-arrival");

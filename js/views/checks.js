@@ -1,11 +1,11 @@
 // Stage checks (timed written), the pre-solo written practice exam, and the syllabus coverage checklist.
-import { h, esc, shuffle, goHash } from "../core/util.js?v=be0a5aca16";
-import { S, save } from "../core/store.js?v=be0a5aca16";
-import { STAGES, STAGE_CHECK } from "../../data/course.js?v=be0a5aca16";
-import { LESSONS, QUESTIONS, TOPICS, lessonItems } from "../../data/index.js?v=be0a5aca16";
-import { stats, reachedSet, isReached } from "../core/progress.js?v=be0a5aca16";
-import { session } from "./quiz.js?v=be0a5aca16";
-import { rich } from "../core/rich.js?v=be0a5aca16";
+import { h, esc, shuffle, goHash } from "../core/util.js?v=f321962051";
+import { S, save } from "../core/store.js?v=f321962051";
+import { STAGES, STAGE_CHECK } from "../../data/course.js?v=f321962051";
+import { LESSONS, QUESTIONS, TOPICS, lessonItems } from "../../data/index.js?v=f321962051";
+import { stats, reachedSet, isReached } from "../core/progress.js?v=f321962051";
+import { session } from "./quiz.js?v=f321962051";
+import { rich } from "../core/rich.js?v=f321962051";
 const page = (host) => { const p = h("div", { class: "page" }); host.append(p); return p; };
 const foot = `<div class="footer">Squawk School is a study aid. Your school's syllabus, your instructor and the FAA sources decide what a stage check covers and how it is graded.</div>`;
 const sid = (k) => STAGES.find((s) => s.id === k);

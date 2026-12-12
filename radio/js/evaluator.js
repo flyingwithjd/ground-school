@@ -3,8 +3,8 @@
 // real-world slang ("nineteen one", "point niner", "wilco"), mandatory readbacks (AIM 4-4-7),
 // and returns a full item-by-item checklist for crisp retryable feedback.
 
-import {matchFieldName,matchRadioPhrases} from "./radio-lexicon.js?v=be0a5aca16";
-import { PHONETIC, speakRunway } from "./callsign.js?v=be0a5aca16";
+import {matchFieldName,matchRadioPhrases} from "./radio-lexicon.js?v=f321962051";
+import { PHONETIC, speakRunway } from "./callsign.js?v=f321962051";
 
 const WORD_TO_DIGIT = {
   zero: "0", oh: "0", o: "0",

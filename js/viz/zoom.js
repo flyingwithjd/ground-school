@@ -1,7 +1,7 @@
 // Reusable zoom-to-focus for dense 2D (SVG) visuals. Animates the viewBox, on demand only (0 frames when idle).
 // const Z = zoomer(svgEl, "0 0 1600 900"); Z.to([cx, cy, width]); Z.reset(); Z.zoomed
 // A box is [centerX, centerY, width]; height follows the picture's aspect so the focus always fills the view.
-import { tween } from "./base.js?v=be0a5aca16";
+import { tween } from "./base.js?v=f321962051";
 export function zoomer(el, full, { dur = 650, onchange } = {}) {
   const F = full.split(/[ ,]+/).map(Number), asp = F[3] / F[2]; let cur = F.slice(), stop = null, zoomed = false;
   const rect = ([cx, cy, w]) => { w = Math.min(w, F[2]); const h = w * asp; return [Math.min(Math.max(cx - w / 2, F[0]), F[0] + F[2] - w), Math.min(Math.max(cy - h / 2, F[1]), F[1] + F[3] - h), w, h]; };

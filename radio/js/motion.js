@@ -1,4 +1,4 @@
-import {LEAD_RADIUS} from "./pavement.js?v=be0a5aca16";
+import {LEAD_RADIUS} from "./pavement.js?v=f321962051";
 // Plan speed against distance once per leg. A time-compressed straight can
 // run quickly, but the same groundspeed through a taxi corner looks like a skid.
 const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
@@ -21,7 +21,7 @@ export function paceFlight(curve,minimumMs,groundOnly=false) {
     const local=Math.abs(delta(angle(at(i-1),p),angle(p,at(i+1))))/ds;
     const bend=i>0&&i<count?Math.max(wide,local*.87):wide;
     const straight=groundOnly?95:ground?118:clamp(length*.32,125,260);
-    return clamp((ground?75:54)/Math.max(bend,.01),ground?5:12,straight);
+    return clamp((ground?66:50)/Math.max(bend,.01),ground?5:12,straight);
   });
   // Bound acceleration in both directions so braking starts before a turn.
   speeds[0]=speeds[count]=0;
@@ -34,7 +34,7 @@ export function paceFlight(curve,minimumMs,groundOnly=false) {
   // Preserve scripted holds and long ambient flybys. A whole circuit can
   // take longer than a straight leg, even for the same requested duration.
   const dur=Math.max(minimumMs,seconds*1000);
-  function distance(t){
+  function rawDistance(t){
     if(t<=0)return 0;
     if(t>=1)return 1;
     let a=0,b=count;
@@ -46,6 +46,15 @@ export function paceFlight(curve,minimumMs,groundOnly=false) {
     }
     const dt=target-time[a],u=dt/(time[b]-time[a]);
     return (a+dt*(speeds[a]+.5*(speeds[b]-speeds[a])*u)/ds)/count;
+  }
+  // Blend velocity changes over a short time window. A symmetric kernel
+  // keeps straight-line speed and monotonicity. Ease the radius down to
+  // zero at the endpoints so every checkpoint is reached exactly.
+  function distance(t){
+    if(t<=0 || t>=1) return t<=0 ? 0 : 1;
+    const r=Math.min(groundOnly?45:65, t*dur*.4, (1-t)*dur*.4)/dur;
+    return (rawDistance(t-2*r)+4*rawDistance(t-r)+6*rawDistance(t)
+      +4*rawDistance(t+r)+rawDistance(t+2*r))/16;
   }
   return {dur,distance};
 }

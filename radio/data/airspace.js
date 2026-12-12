@@ -1,4 +1,4 @@
-import {towerAtis,afterLanding} from "./regional.js?v=be0a5aca16";
+import {towerAtis,afterLanding} from "./regional.js?v=f321962051";
 // Additional airspace exercises on the shared parallel-runway training layout.
 const keyword=(label,...any)=>({label,any,critical:true});
 const runway={runway:"28R",runwayCritical:true};
@@ -49,12 +49,12 @@ function arrival(cs,bravo,w,realism) {
     response("report","tower","Make your midfield report.",tower+"|midfield right downwind runway 28 right",cs,
       {...runway,keywords:[keyword("Midfield","midfield"),keyword("Right downwind","right downwind")]},
       heard("tower",short+", runway two eight right, continue. Traffic departing."),true),
-    maneuver("verify","You have reached base with the runway in view. Have you received landing clearance?","Continue the approach and verify",["dw_ext","base_28r"],null,"Treat continue as cleared to land","Continue is not a landing clearance. Ask Tower and be prepared to go around."),
-    response("check","tower","Ask Tower to verify your landing clearance.",tower+"|verify cleared to land runway 28 right",cs,
+    maneuver("verify","You’re on downwind. Has Tower cleared you to land?","Continue the approach and verify",["dw_ext","base_28r"],null,"Treat continue as cleared to land","Continue is not a landing clearance. Ask Tower and be prepared to go around."),
+    response("check","tower","On base, ask Tower to verify your landing clearance.",tower+"|verify cleared to land runway 28 right",cs,
       {...runway,keywords:[keyword("Clarification","verify","confirm","check landing clearance","request landing clearance")]},
       heard("tower",short+", runway two eight right, cleared to land."),true),
     response("land","tower","Read back the landing clearance.","Runway 28 right cleared to land",cs,{...runway,keywords:[keyword("Landing clearance","cleared to land")]}),
-    maneuver("exit","After landing, clear the runway completely.","Land and exit on Foxtrot",["final_28r","short_fin","rwy_28r_md","rwy_28r_ex","clear_f"])
+    maneuver("exit","After landing, clear the runway completely.","Land and exit on Foxtrot",["final_28r","short_fin","rwy_28r_td","rwy_28r_md","rwy_28r_ex","clear_f"])
   );
   return {startNode:"outside",startFreq:"127.4",initialTraffic:[],steps:afterLanding(steps,cs,name,realism)};
 }
@@ -74,7 +74,7 @@ export function normalPattern(cs,realism) {
     response("normal-readback","tower","Acknowledge the revised sequencing.","Extend downwind, Tower will call base",cs,{keywords:[keyword("Extend downwind","extend downwind","extending downwind")]}),
     extended,
     response("normal-landing","tower","Acknowledge the base turn and clearance.","Right base runway 28 right cleared to land",cs,{...runway,keywords:[keyword("Base","right base"),keyword("Landing clearance","cleared to land")]}),
-    maneuver("normal-exit","Fly a normal base and final. Clear the runway on Foxtrot.","Land and clear",["base_28r","final_28r","short_fin","rwy_28r_md","rwy_28r_ex","clear_f"])
+    maneuver("normal-exit","Fly a normal base and final. Clear the runway on Foxtrot.","Land and clear",["base_28r","final_28r","short_fin","rwy_28r_td","rwy_28r_md","rwy_28r_ex","clear_f"])
   ],cs,"Squawk",realism);
 }
 

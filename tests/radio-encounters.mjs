@@ -26,8 +26,13 @@ for(let n=1;n<=36;n++){
   lengths.push(count);
   assert.ok(count>=3,m.id);
   assert.ok(airport.nodes[run.startNode]);
-  let actors=run.initialTraffic;
+  let actors=run.initialTraffic, position=run.startNode;
   for(const s of run.steps){
+    if(s.id==="continue-0" || s.id==="continue-1")assert.equal(position,"final_2mi");
+    if(s.id==="continue-2")assert.equal(position,"final_28r");
+    if(s.id==="around-0")assert.equal(position,"short_fin");
+    if(s.id==="continue-1")assert.deepEqual(s.replyPath,["final_28r"]);
+    position=s.replyPath?.at(-1) || s.choices?.find(c=>c.correct)?.path?.at(-1) || position;
     if(s.stageTraffic)actors=s.stageTraffic;
     for(const a of actors)assert.ok(airport.nodes[a.nodeId]);
     for(const ch of s.choices||[]) if(ch.correct){

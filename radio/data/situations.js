@@ -1,7 +1,7 @@
-import {buildEncounter} from "./encounters.js?v=be0a5aca16";
+import {buildEncounter} from "./encounters.js?v=f321962051";
 // Short radio exchanges, in teaching order. All distances, positions and runway
 // references use the same airport frame as the full flights (runwayPlan).
-import {AIRPORTS} from "./airports.js?v=be0a5aca16";
+import {AIRPORTS} from "./airports.js?v=f321962051";
 const traffic=[
   ["Bonanza eight eight Bravo","Bonanza 88B","bonanza","traffic2"],
   ["Skyhawk five zero niner Kilo","Skyhawk 509K","c172","traffic3"],
@@ -47,6 +47,7 @@ function situation(id,title,airportId,startNode,freqKey,script) {
             ...(field && {ctafClosing:true,runway:"30",runwayCritical:true}),...spec}};
         if(reply) step.atcReply={role:freqKey,speaker:freq.label,text:call+", "+reply+"."};
         steps.push(step);
+        return step;
       }
       function level(values) {
         const ft=pick(values);
@@ -173,7 +174,7 @@ tower("option","Another circuit","dw_mid",({say})=>{
     {...rwy,keywords:kw("cleared for the option|cleared option|cleared for option")});
 });
 tower("base","Wait for the base call","dw_mid",({listen,say})=>{
-  listen("You’re about to reach your usual base turn. Listen to Tower.","extend downwind, I will call your base");
+  listen("You’re on right downwind. Listen for a sequencing instruction.","extend downwind, I will call your base");
   say("Acknowledge the extension and who will call the turn.","extending downwind, you’ll call my base","turning base now",
     {keywords:kw("extend|extending","base"),forbid:["turning base"]});
 });
@@ -193,11 +194,12 @@ for(const exampleSeen of [false,true]) tower(exampleSeen?"sighted":"searching",e
   }
 });
 tower("continue","Still waiting to land","final_2mi",({listen,say})=>{
-  listen("You’re two miles out. Listen for what’s authorized.","Runway 28R, continue");
-  say("Acknowledge the approach instruction with the runway. Do not assume a landing clearance.",
+  listen("Two-mile final. Listen for what Tower authorizes.","Runway 28R, continue");
+  const continuing=say("Acknowledge the runway and continue the approach. You still need landing clearance.",
     "continuing Runway 28R","cleared to land Runway 28R",{...rwy,keywords:kw("continue|continuing"),forbid:["cleared","landing"]},
     "Runway 28R, cleared to land");
-  say("Now read back the landing clearance.","Runway 28R, cleared to land","Runway 28L, cleared to land",{...rwy,keywords:kw("cleared to land|cleared land")});
+  continuing.replyPath=["final_28r"];
+  say("One mile final. Read back the landing clearance.","Runway 28R, cleared to land","Runway 28L, cleared to land",{...rwy,keywords:kw("cleared to land|cleared land")});
 });
 tower("around","A late change on final","final_28r",({listen,say})=>{
   listen("You were cleared to land. An aircraft is slow to exit.","go around, fly runway heading");

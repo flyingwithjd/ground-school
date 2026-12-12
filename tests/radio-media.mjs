@@ -47,12 +47,11 @@ try {
   await p.selectOption("#lighting","night");
   await click("[data-mission='international-arrival'] h3");
   await p.waitForSelector("#fs-canvas canvas");
-  for (const name of ["cockpit","overhead","orbit","tower"]) {
-    await click("#fs-cam-btn");
-    assert.equal(await p.evaluate(()=>window.__rd.scene.getState().camMode),name);
-  }
+  assert.equal(await p.locator("#fs-cam-btn").count(),0);
+  await p.keyboard.press("c");
+  assert.equal(await p.evaluate(()=>window.__rd.scene.getState().camMode),undefined);
   await p.waitForTimeout(1600);
   await p.screenshot({path:"/tmp/sqsnight.png"});
   assert.deepEqual(errors,[]);
-  console.log("Day, night, local recorded playback, camera modes passed");
+  console.log("Day, night, local recorded playback, automatic camera passed");
 } finally {await b.close()}
