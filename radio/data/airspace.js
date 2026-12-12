@@ -1,3 +1,4 @@
+import {towerAtis,afterLanding} from "./regional.js?v=41c369ba4b";
 // Additional airspace exercises on the shared parallel-runway training layout.
 const keyword=(label,...any)=>({label,any,critical:true});
 const runway={runway:"28R",runwayCritical:true};
@@ -16,7 +17,7 @@ function response(id,freqKey,prompt,phrase,cs,spec,atcReply,initial=false) {
 function maneuver(id,prompt,label,path,arrivalAtc,wrong,lesson) {
   return {id,prompt,kind:"taxi",arrivalAtc,routeHint:path,choices:[{label,correct:true,path},...(wrong?[{label:wrong,correct:false,lesson,incursion:true}]:[])]};
 }
-function arrival(cs,bravo) {
+function arrival(cs,bravo,w,realism) {
   const name=bravo?"International":"Municipal";
   const tower=name+" Tower";
   const first=bravo?"International Approach":tower;
@@ -24,8 +25,9 @@ function arrival(cs,bravo) {
   const full=cs.fullSpoken;
   const short=cs.fullSpoken;
   const steps=[
-    response("initial",role,"You are 12 miles east at 5,500 feet. Call "+first+" for a full-stop arrival.",first+"|12 miles east at 5,500 inbound full stop",cs,
-      {facility:[first.toLowerCase()],facilityCritical:true,altitude:5500,keywords:[keyword("Position","12 miles east","12 east"),keyword("Arrival","inbound","full stop","to land")]},
+    towerAtis(w,"Squawk "+name),
+    response("initial",role,"You are 12 miles east at 5,500 feet. Call "+first+" for a full-stop arrival with the ATIS letter.",first+"|12 miles east at 5,500 with information "+w.atisWord+", inbound full stop",cs,
+      {facility:[first.toLowerCase()],atis:true,facilityCritical:true,altitude:5500,keywords:[keyword("Position","12 miles east","12 east"),keyword("Arrival","inbound","full stop","to land")]},
       heard(role,bravo?full+", International Approach, radar contact, standby.":"Aircraft calling Municipal Tower, standby."),true),
     maneuver("boundary","You are still outside the airspace. What does the last message allow?","Remain outside",["outside"],
       heard(role,bravo?full+", cleared into the Bravo, maintain five thousand five hundred.":full+", Municipal Tower, enter right downwind runway two eight right, report midfield."),
@@ -54,26 +56,26 @@ function arrival(cs,bravo) {
     response("land","tower","Read back the landing clearance.","Runway 28 right cleared to land",cs,{...runway,keywords:[keyword("Landing clearance","cleared to land")]}),
     maneuver("exit","After landing, clear the runway completely.","Land and exit on Foxtrot",["final_28r","short_fin","rwy_28r_md","rwy_28r_ex","clear_f"])
   );
-  return {startNode:"outside",startFreq:bravo?"124.6":"118.1",initialTraffic:[],steps};
+  return {startNode:"outside",startFreq:"127.4",initialTraffic:[],steps:afterLanding(steps,cs,name,realism)};
 }
 export const airspaceMissions=[false,true].map(bravo=>({
   id:bravo?"international-arrival":"municipal-arrival",airportId:bravo?"KSQI":"KSQM",kind:"towered",
   badge:bravo?"Class B":"Class D",level:bravo?"Class B":"Class D",order:bravo?11:5.5,
   title:bravo?"International · Beyond radar contact":"Municipal · Your first Tower arrival",
   short:bravo?"Secure a Bravo clearance, read back the altitude and change to Tower before joining the pattern.":"Call Tower directly, decide whether to enter Class D and verify the landing clearance.",
-  duration:"5 min",skills:["Airspace entry","Tower","Landing clearance"],build:cs=>arrival(cs,bravo)
+  duration:"5 min",skills:["Airspace entry","Tower","Landing clearance"],build:(cs,w,realism)=>arrival(cs,bravo,w,realism)
 }));
 
-export function normalPattern(cs) {
+export function normalPattern(cs,realism) {
   const extended=maneuver("normal-base","Stay on downwind until Tower calls your base.","Extend downwind",["dw_ext"],
     heard("tower",cs.abbrevSpoken+", turn right base, runway two eight right cleared to land."),"Turn short base","Tower instructed you to extend. If you cannot, advise Tower.");
   extended.choices[0].trafficMoves=[{id:"c172-94k",path:["rwy_28r_md","rwy_28r_ex","clear_f"],durationMs:3400}];
-  return [
+  return afterLanding([
     response("normal-readback","tower","Acknowledge the revised sequencing.","Extend downwind, Tower will call base",cs,{keywords:[keyword("Extend downwind","extend downwind","extending downwind")]}),
     extended,
     response("normal-landing","tower","Acknowledge the base turn and clearance.","Right base runway 28 right cleared to land",cs,{...runway,keywords:[keyword("Base","right base"),keyword("Landing clearance","cleared to land")]}),
     maneuver("normal-exit","Fly a normal base and final. Clear the runway on Foxtrot.","Land and clear",["base_28r","final_28r","short_fin","rwy_28r_md","rwy_28r_ex","clear_f"])
-  ];
+  ],cs,"Squawk",realism);
 }
 
 export function enroute(cs) {
@@ -85,7 +87,7 @@ export function enroute(cs) {
     response("transponder","approach","Read back the assigned transponder code.","Squawk 4263",cs,{keywords:[keyword("Assigned code","squawk 4263")]},
       heard("approach",id+", radar contact. Traffic eleven o’clock, two miles, opposite direction, altitude unknown.")),
     response("traffic","approach","You have looked for traffic but cannot locate it. Tell Approach.","Negative contact, looking",cs,
-      {keywords:[keyword("Traffic status","negative contact","looking","not in sight","no contact")]},
+      {trafficReport:"unseen"},
       heard("approach",id+", traffic no factor. Radar service terminated, squawk V F R, frequency change approved.")),
     response("release","approach","Acknowledge the transponder change before monitoring ATIS.","Squawk VFR, frequency change approved",cs,
       {keywords:[keyword("VFR code","squawk vfr","squawk v f r","squawk 1200")]})

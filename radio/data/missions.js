@@ -1,4 +1,5 @@
-import {airspaceMissions,normalPattern,enroute} from "./airspace.js?v=7820f031d4";
+import {departureInfo,departureHandoff,approachCode,approachTransfer,approachCheckIn,towerAtis,afterLanding} from "./regional.js?v=41c369ba4b";
+import {airspaceMissions,normalPattern,enroute} from "./airspace.js?v=41c369ba4b";
 // 9 Generic Aviation Radio Missions + Dynamic Random Flight Generator.
 // - 5 Towered Class C missions at KSQR (Squawk Regional, Squawk Regional ID)
 // - 4 Non-Towered CTAF missions at KSQF (Squawk Field Airport, Squawk Field ID — Right Traffic Rwy 30!)
@@ -10,7 +11,7 @@ import {
   speakRunway,
   speakFreq,
   speakAltimeter,
-} from "../js/callsign.js?v=7820f031d4";
+} from "../js/callsign.js?v=41c369ba4b";
 
 function wrongAtisWord(currentWord) {
   const pool = ["Alfa", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Kilo", "Mike", "Romeo", "Tango"];
@@ -18,21 +19,9 @@ function wrongAtisWord(currentWord) {
   return others[Math.floor(Math.random() * others.length)];
 }
 
-function buildAtisBroadcast(airport, w, realism) {
+function buildAwosBroadcast(airport, w) {
   const windSpoken = `${String(w.windDir).padStart(3, "0").split("").join(" ")} at ${w.windSpd}`;
   const altSpoken = speakAltimeter(w.altimeter);
-  if (airport.type === "towered") {
-    return {
-      role: "atis",
-      speaker: `${airport.shortName} ATIS · ${airport.freqs.atis.freq}`,
-      text:
-        realism === "real"
-          ? `${airport.name} information ${w.atisWord}, wind ${windSpoken}, sky clear, temp ${w.temp}, dew point ${w.dew}, altimeter ${w.altimeter}. Landing and departing Runways 28 Right and 28 Left. Notice to airmen, Taxiway Foxtrot crosses Runway 28 Right at Hot Spot 1. Advise on initial contact you have ${w.atisWord}.`
-          : `${airport.name} Airport information ${w.atisWord}. Wind ${w.windDir} at ${w.windSpd}. Visibility 10, sky clear. Temperature ${w.temp}, dew point ${w.dew}. Altimeter ${w.altimeter}. Visual approaches in use, landing and departing Runways 28 Right and 28 Left. Advise on initial contact you have information ${w.atisWord}.`,
-      tts:
-        `${airport.name} information ${w.atisWord}. Wind ${windSpoken}. Visibility one zero, sky clear. Altimeter ${altSpoken}. Landing and departing runways two eight right and two eight left. Advise on initial contact you have information ${w.atisWord}.`,
-    };
-  }
   return {
     role: "awos",
     speaker: `${airport.shortName} AWOS · ${airport.freqs.awos.freq}`,
@@ -281,7 +270,7 @@ function buildFieldPatternTail(cs, isTnG, { prefix = "ctaf", fromExt = false, cl
  * Touch-and-go: land -> power up -> climb out -> right closed traffic -> midfield report with intentions ->
  * Tower clearance for the next circuit -> readback -> next circuit. Repeats until "full stop".
  */
-function buildRegionalLandingTail(cs, w, realism, isTnG, { prefix = "rgn", fromNode = "dw_mid", includeGroundHandoff = false, includeFboTaxi = false, intents = [], lap = 0 } = {}) {
+function buildRegionalLandingTail(cs, w, realism, isTnG, { prefix = "rgn", fromNode = "dw_mid", intents = [], lap = 0 } = {}) {
   const real = realism === "real";
   const shortCall = real ? cs.slangSpoken : cs.abbrevSpoken;
   const shortTts = real ? cs.slangTts : cs.abbrevTts;
@@ -374,7 +363,7 @@ function buildRegionalLandingTail(cs, w, realism, isTnG, { prefix = "rgn", fromN
           { label: "Callsign", opts: [cs.abbrevSpoken, cs.fullSpoken] },
         ],
       },
-      ...buildRegionalLandingTail(cs, w, realism, nextTnG, { prefix, fromNode: "dw_mid", includeGroundHandoff, includeFboTaxi, intents, lap: nextLap }),
+      ...buildRegionalLandingTail(cs, w, realism, nextTnG, { prefix, fromNode: "dw_mid", intents, lap: nextLap }),
     ];
   }
 
@@ -393,84 +382,10 @@ function buildRegionalLandingTail(cs, w, realism, isTnG, { prefix = "rgn", fromN
           path: [...lead, "base_28r", "final_28r", "short_fin", "rwy_28r_md", "rwy_28r_ex", "clear_f"],
         },
       ],
-      ...(includeGroundHandoff
-        ? {
-            arrivalAtc: {
-              role: "tower",
-              speaker: "Squawk Tower · 118.1",
-              text: real ? `${shortCall}, contact ground point seven, good day.` : `${cs.abbrevSpoken}, contact Squawk Ground one two one point seven.`,
-              tts: real ? `${shortTts}, contact ground point seven, good day.` : `${cs.abbrevTts}, contact Squawk Ground one two one point seven.`,
-            },
-          }
-        : {}),
     },
   ];
-
-  if (includeGroundHandoff) {
-    steps.push({
-      id: lap ? id("rb-gnd") : (prefix === "arr" ? "readback-point-seven" : `${prefix}-rb-gnd`),
-      lap,
-      kind: "readback",
-      freqKey: "tower",
-      prompt: real
-        ? `Tower said "contact ground point seven". That's shorthand for Squawk Ground 121.7. Acknowledge, then switch.`
-        : "Acknowledge Tower's handoff to Squawk Ground (121.7).",
-      hint: `Ground point seven, ${cs.abbrevSpoken}.`,
-      evalSpec: { callsign: true, allowAbbrev: true, freq: "121.7", freqCritical: true },
-      builder: [
-        { label: "Handoff", opts: ["Ground point seven", "Ground 121.7", "Tower 118.1"] },
-        { label: "Callsign", opts: [cs.abbrevSpoken, "Good day"] },
-      ],
-    });
-  }
-
-  if (includeFboTaxi) {
-    steps.push(
-      {
-        id: lap ? id("call-ground-ramp") : "call-ground-ramp",
-        lap,
-        kind: "transmit",
-        freqKey: "ground",
-        prompt: "Switch COM1 to Squawk Ground (121.7). Tell them where you are (clear of Runway 28R on Foxtrot) and what you want (taxi to the FBO).",
-        hint: `Squawk Ground, ${cs.abbrevSpoken}, clear of Runway 28 Right on Foxtrot, taxi to the FBO.`,
-        ref: "AIM 4-2-3",
-        evalSpec: {
-          facility: ["squawk ground", "ground"],
-          facilityLabel: "Squawk Ground",
-          callsign: true,
-          allowAbbrev: true,
-          taxiways: ["F"],
-          keywords: [
-            { any: ["clear"], label: "Position (clear of the runway)" },
-            { any: ["fbo", "ramp", "parking"], label: "Destination (the FBO)" },
-          ],
-        },
-        builder: [
-          { label: "Facility", opts: ["Squawk Ground", "Squawk Tower"] },
-          { label: "Callsign", opts: [cs.abbrevSpoken, cs.fullSpoken] },
-          { label: "Position", opts: ["clear of Runway 28 Right on Foxtrot", "on Runway 28 Right"] },
-          { label: "Request", opts: ["taxi to the FBO", "ready for departure"] },
-        ],
-        atcReply: {
-          role: "ground",
-          speaker: "Squawk Ground · 121.7",
-          text: `${cs.abbrevSpoken}, Squawk Ground, taxi to the FBO via Bravo.`,
-          tts: `${cs.abbrevTts}, Squawk Ground, taxi to the F B O via bravo.`,
-        },
-      },
-      {
-        id: lap ? id("taxi-to-fbo") : "taxi-to-fbo",
-        lap,
-        kind: "taxi",
-        routeHint: ["clear_f", "twy_b_f", "twy_b_w", "ramp_edge", "ramp"],
-        prompt: "Taxi via Bravo to the FBO ramp.",
-        choices: [
-          { label: "Taxi via Bravo to the FBO ramp", detail: "Turn left on Bravo and pull into parking", correct: true, path: ["twy_b_f", "twy_b_w", "ramp_edge", "ramp"] },
-        ],
-      }
-    );
-  }
-  return steps;
+  const handoffId=lap ? id("rb-gnd") : prefix==="arr" ? "readback-point-seven" : prefix+"-rb-gnd";
+  return afterLanding(steps,cs,"Squawk",realism,handoffId,lap?id("call-ground-ramp"):"call-ground-ramp");
 }
 
 export const MISSION_CATALOG = [
@@ -482,8 +397,8 @@ export const MISSION_CATALOG = [
     kind: "towered",
     badge: "Towered · Departure",
     level: "Towered 1",
-    title: "Towered departure: ATIS, Ground, Tower",
-    short: "Copy the ATIS, get a taxi clearance from Ground and read it back, do your run-up, and get cleared for takeoff from Tower on Runway 28R.",
+    title: "Towered departure from the ramp",
+    short: "Copy ATIS, request taxi from Ground, then call Tower for takeoff. After liftoff, wait for the handoff to Departure.",
     duration: "4 min",
     skills: ["ATIS letter", "Taxi readback", "Ready for departure", "Takeoff clearance"],
     order: 6,
@@ -500,16 +415,7 @@ export const MISSION_CATALOG = [
           { id: "boi-jet1", nodeId: "twy_a_c", model: "jet", label: "Express 412" },
         ],
         steps: [
-          {
-            id: "atis",
-            kind: "listen",
-            freqKey: "atis",
-            prompt: "Listen to Squawk ATIS on 127.4. Note the ATIS letter, wind, altimeter, and active parallel runways (28R / 28L).",
-            broadcast: buildAtisBroadcast({ name: "Squawk Regional", shortName: "Squawk Regional", type: "towered", activeRunway: "28R", freqs: { atis: { freq: "127.4" } } }, w, realism),
-            nextLabel: "Switch to Squawk Ground (121.7)",
-            autoTuneNext: "121.7",
-            coaching: "Always copy ATIS on 127.4 before calling Squawk Ground so you can state the current information letter on initial contact.",
-          },
+          towerAtis(w),
           {
             id: "call-ground",
             kind: "transmit",
@@ -574,6 +480,7 @@ export const MISSION_CATALOG = [
               tts: `${gndTts}, readback correct.`,
             },
           },
+          ...departureInfo(cs),
           {
             id: "taxi-to-runup",
             kind: "taxi",
@@ -691,17 +598,18 @@ export const MISSION_CATALOG = [
           {
             id: "takeoff-roll",
             kind: "taxi",
-            routeHint: ["hs_28r", "rwy_28r_lu", "rwy_28r_md", "upwind_28r", "dep_west"],
+            routeHint: ["hs_28r", "rwy_28r_lu", "rwy_28r_md", "upwind_28r"],
             prompt: "Cleared for takeoff Runway 28R, straight out westbound toward Squawk Field! Check final and depart.",
             choices: [
               {
                 label: "Take Runway 28R & Depart Westbound",
                 detail: "Full power, rotate 55 kt, climb runway heading 280°",
                 correct: true,
-                path: ["rwy_28r_lu", "rwy_28r_md", "upwind_28r", "dep_west"],
+                path: ["rwy_28r_lu", "rwy_28r_md", "upwind_28r"],
               },
             ],
           },
+          ...departureHandoff(cs),
         ],
       };
     },
@@ -726,12 +634,13 @@ export const MISSION_CATALOG = [
 
       return {
         startNode: "ramp",
-        startFreq: "121.7",
+        startFreq: "127.4",
         initialTraffic: [
           // High-poly Express regional jet on 2-mile final for Runway 28R!
           { id: "sw412", nodeId: "final_2mi", model: "jet", role: "traffic1", label: "Express 412" },
         ],
         steps: [
+          towerAtis(w),
           {
             id: "call-ground-hs",
             kind: "transmit",
@@ -795,6 +704,7 @@ export const MISSION_CATALOG = [
               tts: `${gndTts}, readback correct.`,
             },
           },
+          ...departureInfo(cs),
           {
             id: "taxi-to-hs28r",
             kind: "taxi",
@@ -915,6 +825,7 @@ export const MISSION_CATALOG = [
               allowAbbrev: true,
               runway: "28L",
               runwayCritical: true,
+              forbid:["takeoff","take off","departing"],
               keywords: [{ any: ["line up and wait","line up wait","lining up and waiting"], label: "Line up and wait", critical: true }],
             },
             builder: [
@@ -982,6 +893,7 @@ export const MISSION_CATALOG = [
               { label: "Takeoff Runway 28L", detail: "Climb runway heading 280°", correct: true, path: ["rwy_28l_md", "upwind_28l"] },
             ],
           },
+          ...departureHandoff(cs),
         ],
       };
     },
@@ -994,7 +906,7 @@ export const MISSION_CATALOG = [
     badge: "Towered · Arrival",
     level: "Towered 3",
     title: "Class C arrival: Approach, Tower, Ground",
-    short: "Call Squawk Approach 10 miles out with the ATIS, switch to Tower, extend downwind behind a Cherokee, say your intentions, land 28R, and taxi in with Ground.",
+    short: "Copy ATIS, call Squawk Approach 12 miles out with the ATIS, switch to Tower, extend downwind behind a Cherokee, say your intentions, land 28R, and taxi in with Ground.",
     duration: "5 min",
     skills: ["Initial call", "Extend downwind", "Landing clearance", "Ground handoff"],
     order: 8,
@@ -1009,12 +921,13 @@ export const MISSION_CATALOG = [
 
       return {
         startNode: "outside",
-        startFreq: "124.6",
+        startFreq: "127.4",
         initialTraffic: [
           // High-poly low-wing Cherokee on 2-mile final for Runway 28R!
           { id: "ch412", nodeId: "final_2mi", model: "lowwing", role: "traffic1", label: "Cherokee 412M" },
         ],
         steps: [
+          towerAtis(w),
           {
             id: "inbound-approach",
             kind: "transmit",
@@ -1039,30 +952,9 @@ export const MISSION_CATALOG = [
               { label: "Position & Altitude", opts: ["12 miles east at 5,500", "12 miles east (no altitude)"] },
               { label: "ATIS & Intent", opts: [`with information ${w.atisWord}, inbound Squawk Regional ${intent}`, `with information ${w.atisWord}, inbound Squawk Regional ${altIntent}`, `with information ${badAtis}, inbound ${intent}`, "with the numbers, inbound"] },
             ],
-            atcReply: {
-              role: "approach",
-              speaker: "Squawk Approach · 124.6",
-              text: real
-                ? `${cs.abbrevSpoken}, Squawk Approach, radar contact, Squawk Regional altimeter ${w.altimeter}, contact Squawk Tower eighteen-one.`
-                : `${cs.abbrevSpoken}, Squawk Approach, radar contact, Squawk Regional altimeter ${w.altimeter}. Contact Squawk Tower on one one eight point one.`,
-              tts: real
-                ? `${cs.abbrevTts}, Squawk Approach, radar contact, contact Squawk Tower eighteen one.`
-                : `${cs.abbrevTts}, Squawk Approach, radar contact, contact Squawk Tower one one eight point one.`,
-              setsAbbrev: true,
-            },
+            atcReply: approachCode(cs),
           },
-          {
-            id: "readback-tower-ho",
-            kind: "readback",
-            freqKey: "approach",
-            prompt: "Acknowledge the handoff to Squawk Tower (118.1).",
-            hint: `Squawk Tower 118.1, ${cs.abbrevSpoken}.`,
-            evalSpec: { callsign: true, allowAbbrev: true, freq: "118.1", freqCritical: true },
-            builder: [
-              { label: "Handoff", opts: ["Squawk Tower 118.1", "Tower eighteen-one", "Squawk Ground 121.7"] },
-              { label: "Callsign", opts: [cs.abbrevSpoken, "See ya"] },
-            ],
-          },
+          ...approachTransfer(cs),
           {
             id: "inbound-tower",
             kind: "transmit",
@@ -1073,7 +965,7 @@ export const MISSION_CATALOG = [
               facility: ["squawk tower", "tower"],
               facilityLabel: "Squawk Tower",
               callsign: true,
-              allowAbbrev: true,
+              allowAbbrev: false,
               altitude: 5500,
               keywords: [
                 { any: ["12 miles east", "12 east"], label: "Position (12 miles east)", critical: true },
@@ -1093,6 +985,13 @@ export const MISSION_CATALOG = [
               tts: `${cs.abbrevTts}, Squawk Tower, enter right downwind runway two eight right, report midfield.`,
               setsAbbrev: true,
             },
+          },
+          {
+            id:"readback-entry",kind:"readback",freqKey:"tower",
+            prompt:"Confirm the assigned pattern entry and where Tower wants your next report.",
+            hint:`Right downwind Runway 28 Right, report midfield, ${cs.abbrevSpoken}.`,
+            evalSpec:{callsign:true,allowAbbrev:true,runway:"28R",runwayCritical:true,
+              keywords:[{any:["right downwind"],label:"Right downwind",critical:true},{any:["midfield"],label:"Report midfield",critical:true}]},
           },
           {
             id: "fly-midfield",
@@ -1145,7 +1044,8 @@ export const MISSION_CATALOG = [
             evalSpec: {
               callsign: true,
               allowAbbrev: true,
-              keywords: [{ any: ["extend downwind","extending downwind","extend right downwind"],label:"Extend downwind",critical:true }, {any:["looking","negative contact","traffic in sight"],label:"Traffic report",critical:true }],
+              trafficReport:"either",
+              keywords: [{ any: ["extend downwind","extending downwind","extend right downwind"],label:"Extend downwind",critical:true }],
             },
             builder: [
               { label: "Response", opts: ["Extend downwind, traffic in sight", "Extend downwind, looking for traffic", "Turning base now"] },
@@ -1225,8 +1125,6 @@ export const MISSION_CATALOG = [
           ...buildRegionalLandingTail(cs, w, realism, isTnG, { intents: opts.intents || [], lap: 0,
             prefix: "arr",
             fromNode: "dw_ext",
-            includeGroundHandoff: true,
-            includeFboTaxi: true,
           }),
         ],
       };
@@ -1299,7 +1197,7 @@ export const MISSION_CATALOG = [
               { label: "Callsign", opts: [cs.abbrevSpoken, cs.fullSpoken] },
             ],
           },
-          ...(opts.unable ? normalPattern(cs) : [
+          ...(opts.unable ? normalPattern(cs,realism) : [
           {
             id: "fly-short-app",
             kind: "taxi",
@@ -1413,8 +1311,6 @@ export const MISSION_CATALOG = [
           ...buildRegionalLandingTail(cs, w, realism, isTnG, { intents: opts.intents || [], lap: 0,
             prefix: "pat",
             fromNode: "dw_mid",
-            includeGroundHandoff: false,
-            includeFboTaxi: false,
           }),
           ]),
         ],
@@ -1444,12 +1340,13 @@ export const MISSION_CATALOG = [
 
       return {
         startNode: "outside",
-        startFreq: "124.6",
+        startFreq: "127.4",
         initialTraffic: [
           { id: "m77x", nodeId: "dw_mid", model: "lowwing", label: "Mooney 77X" },
           { id: "sw901", nodeId: "final_2mi", model: "jet", label: "Express 901" },
         ],
         steps: [
+          towerAtis(w),
           {
             id: "st-call1",
             kind: "transmit",
@@ -1511,13 +1408,9 @@ export const MISSION_CATALOG = [
                 lesson: "14 CFR 91.130 & AIM 3-2-4: 'Aircraft calling, standby' does NOT establish two-way comms. You MUST hear YOUR callsign before entering Class C!",
               },
             ],
-            arrivalAtc: {
-              role: "approach",
-              speaker: "Squawk Approach · 124.6",
-              text: `${cs.fullSpoken}, Squawk Approach, radar contact 10 east, squawk 0421 — contact Squawk Tower 118.1.`,
-              tts: `${cs.fullTts}, Squawk Approach, radar contact, contact Squawk Tower one one eight point one.`,
-            },
+            arrivalAtc: approachCode(cs),
           },
+          ...approachTransfer(cs),
           {
             id: "st-call-twr",
             kind: "transmit",
@@ -1528,7 +1421,7 @@ export const MISSION_CATALOG = [
               facility: ["squawk tower", "tower"],
               facilityLabel: "Squawk Tower",
               callsign: true,
-              allowAbbrev: true,
+              allowAbbrev: false,
               altitude: 5500,
               keywords: [
                 { any: ["12 miles east", "12 east"], label: "Position (12 miles east)", critical: true },
@@ -1559,10 +1452,8 @@ export const MISSION_CATALOG = [
               allowAbbrev: true,
               runway: "28R",
               runwayCritical: true,
-              keywords: [
-                { any: ["right downwind", "downwind"], label: "Right downwind", critical: true },
-                { any: ["looking", "traffic in sight", "negative contact", "mooney", "sight"], label: "Traffic status (in sight / looking)", critical: true },
-              ],
+              trafficReport:"either",
+              keywords: [{ any: ["right downwind", "downwind"], label: "Right downwind", critical: true }],
             },
             builder: [
               { label: "Entry", opts: ["Enter right downwind Runway 28 Right", "Straight in Runway 10 Left"] },
@@ -1629,8 +1520,6 @@ export const MISSION_CATALOG = [
           ...buildRegionalLandingTail(cs, w, realism, isTnG, { intents: opts.intents || [], lap: 0,
             prefix: "st",
             fromNode: "dw_mid",
-            includeGroundHandoff: false,
-            includeFboTaxi: false,
           }),
         ],
       };
@@ -1715,7 +1604,7 @@ export const MISSION_CATALOG = [
             kind: "listen",
             freqKey: "awos",
             prompt: "Listen to Squawk Field AWOS on 118.325 to determine wind, altimeter, and active runway (Runway 30 = right traffic, Runway 12 = left traffic).",
-            broadcast: buildAtisBroadcast({ name: "Squawk Field", shortName: "Squawk Field", type: "nontowered", activeRunway: "30", freqs: { awos: { freq: "118.325" } } }, w, realism),
+            broadcast: buildAwosBroadcast({ name: "Squawk Field", shortName: "Squawk Field", type: "nontowered", activeRunway: "30", freqs: { awos: { freq: "118.325" } } }, w, realism),
             nextLabel: "Switch to Squawk Field CTAF (122.8)",
             autoTuneNext: "122.8",
             coaching: "KSQF Runway 30 uses RIGHT traffic (northeast of the field) to stay clear of the helicopter training area to the southwest!",
@@ -2276,15 +2165,7 @@ export function generateRandomMission(scope = "any") {
           const assignedRwy = doHoldShort ? "28L" : "28R";
 
           const steps = [
-            {
-              id: "rd-atis",
-              kind: "listen",
-              freqKey: "atis",
-              prompt: "Copy fresh Squawk ATIS on 127.4 before calling Ground.",
-              broadcast: buildAtisBroadcast({ name: "Squawk Regional", shortName: "Squawk Regional", type: "towered", activeRunway: "28R", freqs: { atis: { freq: "127.4" } } }, w, realism),
-              nextLabel: "Switch to Squawk Ground (121.7)",
-              autoTuneNext: "121.7",
-            },
+            towerAtis(w),
             {
               id: "rd-gnd",
               kind: "transmit",
@@ -2341,6 +2222,7 @@ export function generateRandomMission(scope = "any") {
                 { label: "Callsign", opts: [cs.abbrevSpoken, "Roger"] },
               ],
             },
+            ...departureInfo(cs),
           ];
 
           if (doHoldShort) {
@@ -2441,17 +2323,18 @@ export function generateRandomMission(scope = "any") {
             {
               id: "rd-depart",
               kind: "taxi",
-              routeHint: doHoldShort ? ["hs_28l", "rwy_28l_lu", "rwy_28l_md", "upwind_28l"] : ["hs_28r", "rwy_28r_lu", "rwy_28r_md", "upwind_28r", "dep_west"],
+              routeHint: doHoldShort ? ["hs_28l", "rwy_28l_lu", "rwy_28l_md", "upwind_28l"] : ["hs_28r", "rwy_28r_lu", "rwy_28r_md", "upwind_28r"],
               prompt: `Take Runway ${assignedRwy} and climb out!`,
               choices: [
                 {
                   label: `Takeoff Runway ${assignedRwy}`,
                   detail: "Rotate 55 kt, climb runway heading 280°",
                   correct: true,
-                  path: doHoldShort ? ["rwy_28l_lu", "rwy_28l_md", "upwind_28l"] : ["rwy_28r_lu", "rwy_28r_md", "upwind_28r", "dep_west"],
+                  path: doHoldShort ? ["rwy_28l_lu", "rwy_28l_md", "upwind_28l"] : ["rwy_28r_lu", "rwy_28r_md", "upwind_28r"],
                 },
               ],
-            }
+            },
+            ...departureHandoff(cs)
           );
 
           return {
@@ -2488,12 +2371,15 @@ export function generateRandomMission(scope = "any") {
         const badAtis = wrongAtisWord(w.atisWord);
         return {
           startNode: "outside",
-          startFreq: "118.1",
+          startFreq: "127.4",
           altitudeOverride: { outside: inboundAlt },
           initialTraffic: [
             { id: actorA.id, nodeId: "final_2mi", model: actorA.model, role: actorA.role, label: actorA.call },
           ],
           steps: [
+            towerAtis(w),
+            approachCheckIn(cs,w,inboundAlt,intent),
+            ...approachTransfer(cs),
             {
               id: "ra-in",
               kind: "transmit",
@@ -2532,7 +2418,7 @@ export function generateRandomMission(scope = "any") {
               freqKey: "tower",
               prompt: "Read back right downwind Runway 28R and traffic status.",
               hint: `Right downwind Runway 28 Right, looking for the ${actorA.short}, ${cs.abbrevSpoken}.`,
-              evalSpec: { callsign: true, allowAbbrev: true, runway: "28R", runwayCritical: true, keywords: [{ any: ["right downwind", "downwind"], label: "Right downwind", critical: true }] },
+              evalSpec: { trafficReport:"either", callsign: true, allowAbbrev: true, runway: "28R", runwayCritical: true, keywords: [{ any: ["right downwind", "downwind"], label: "Right downwind", critical: true }] },
               builder: [
                 { label: "Entry", opts: ["Right downwind Runway 28 Right, traffic in sight", "Right downwind Runway 28 Right, looking for traffic", "Straight in Runway 10 Left"] },
                 { label: "Callsign", opts: [cs.abbrevSpoken, "Roger"] },
@@ -2642,8 +2528,6 @@ export function generateRandomMission(scope = "any") {
             ...buildRegionalLandingTail(cs, w, realism, isTnG, { intents: opts.intents || [], lap: 0,
               prefix: "ra",
               fromNode: "dw_mid",
-              includeGroundHandoff: true,
-              includeFboTaxi: false,
             }),
           ],
         };
@@ -2832,13 +2716,13 @@ export const journey={
 export const secondLeg={...journey,airportId:"KSQR",kind:"towered",arrival:true,
   build(cs,w,realism,options) {
     const arrival=MISSION_CATALOG.find(m=>m.id==="sqr-arrival").build(cs,w,realism,options);
-    const atis=MISSION_CATALOG.find(m=>m.id==="sqr-cold-dep").build(cs,w,realism).steps[0];
-    return {...arrival,startNode:"cruise",steps:[
+    const [atis,...inbound]=arrival.steps;
+    return {...arrival,initialTraffic:[],startNode:"cruise",startFreq:"124.6",steps:[
       ...enroute(cs),
-      {...atis,autoTuneNext:"124.6",nextLabel:"Return to Approach"},
-      {id:"inbound-leg",kind:"taxi",prompt:"Fly toward Regional, staying outside Class C until communications are established.",
+      atis,
+      {id:"inbound-leg",kind:"taxi",stageTraffic:arrival.initialTraffic,prompt:"Fly toward Regional, staying outside Class C until communications are established.",
         choices:[{label:"Proceed to 12 miles east",correct:true,path:["outside"]}]},
-      ...arrival.steps
+      ...inbound
     ]};
   }
 };

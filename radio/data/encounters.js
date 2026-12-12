@@ -1,13 +1,13 @@
 // Each random draw keeps its original teaching objective, but places it in a
 // longer sequence. The flight seed fixes the choices for Restart lesson.
-import {AIRPORTS} from "./airports.js?v=7820f031d4";
+import {AIRPORTS} from "./airports.js?v=41c369ba4b";
 const pick=list=>list[Math.floor(Math.random()*list.length)];
 const check=(...keys)=>keys.map(k=>({label:k.split("|")[0],any:k.split("|"),critical:true}));
 const right={runway:"28R",runwayCritical:true};
 const field={runway:"30",runwayCritical:true};
 const landing={...right,keywords:check("cleared to land|cleared land")};
 
-export function buildEncounter(anchor,cases,cs,weather) {
+export function buildEncounter(anchor,cases,cs,weather,options) {
   const airport=AIRPORTS[anchor.airportId], key=anchor.id.slice(6);
   const run={steps:[],initialTraffic:[],altitudeOverride:{}};
   const who=cs.fullSpoken;
@@ -15,7 +15,7 @@ export function buildEncounter(anchor,cases,cs,weather) {
   const push=(...steps)=>run.steps.push(...steps);
   function part(name,start=false) {
     const meta=cases.find(m=>m.id==="radio-"+name);
-    const scene=meta.build(cs,weather);
+    const scene=meta.build(cs,weather,undefined,options);
     if(start) {
       run.startNode=position=scene.startNode;
       run.startFreq=scene.startFreq;
@@ -156,17 +156,18 @@ export function buildEncounter(anchor,cases,cs,weather) {
   function arriveTower() {
     const start=key==="continue"?pick(["base","searching"]):["base","searching","sighted","option"].includes(key)?key:pick(["base","searching","sighted"]);
     const first=part(start,true);
+    const following=first.initialTraffic.length && (options?.contact || start)==="sighted";
     if(start==="option"){
       call("tower","You have decided on a full stop. Advise Tower before turning base.","right downwind Runway 28R, full stop",
         {...right,keywords:check("full stop")},"touch and go");
-    } else if(start!=="sighted"){
+    } else if(!following){
       move("At your normal turn point, who is responsible for calling base?","Keep extending",["dw_ext"],"Turn base now","Tower said it would call the turn.",
         first.initialTraffic.length?[{id:"on-final",path:["final_28r","short_fin","rwy_28r_md","rwy_28r_ex","clear_f"],durationMs:3800,removeOnDone:true}]:null);
       call("tower","Acknowledge the turn.","turning right base now",{keywords:check("right base")},"turning left base","turn right base now");
     }
     move("Check final before turning.","Fly right base to final",[...(position==="dw_mid"?["dw_ext"]:[]),"base_28r","final_28r"],null,null,
-      start==="sighted"?[{id:"on-final",path:["final_28r","short_fin","rwy_28r_md","rwy_28r_ex","clear_f"],durationMs:4500,removeOnDone:true}]:null);
-    if(start==="base"||start==="searching"){
+      following?[{id:"on-final",path:["final_28r","short_fin","rwy_28r_md","rwy_28r_ex","clear_f"],durationMs:4500,removeOnDone:true}]:null);
+    if(!following && start!=="option"){
       const c=part("continue");
       c.steps[0].prompt="You’re on final. Listen for what’s authorized.";
     }
@@ -192,7 +193,7 @@ export function buildEncounter(anchor,cases,cs,weather) {
     } else if(key==="vector"){
       const vector=run.steps.splice(0);
       call("approach","You’re receiving flight following and can’t find the reported traffic. Respond accurately.",
-        "negative contact",{keywords:[{label:"Traffic status",any:["negative contact","looking","searching","not in sight"],critical:true}]},
+        "negative contact",{trafficReport:"unseen"},
         "traffic in sight","traffic twelve o’clock two miles same altitude");
       push(...vector);
       call("approach","Traffic is no longer a factor. Acknowledge the end of vectors.",

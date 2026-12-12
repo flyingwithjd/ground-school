@@ -3,7 +3,7 @@
 // real-world slang ("nineteen one", "point niner", "wilco"), mandatory readbacks (AIM 4-4-7),
 // and returns a full item-by-item checklist for crisp retryable feedback.
 
-import { PHONETIC, speakRunway } from "./callsign.js?v=7820f031d4";
+import { PHONETIC, speakRunway } from "./callsign.js?v=41c369ba4b";
 
 const WORD_TO_DIGIT = {
   zero: "0", oh: "0", o: "0",
@@ -87,7 +87,7 @@ const MISHEARD = [
   [/\brun\s*way(s)?\b|\brunaway\b/g, "runway"],
   [/\btaxi\s+way\b/g, "taxiway"],
   [/\bmid\s*(field|feel|feeld|filled)\b/g, "midfield"],
-  [/\b(squak|squalk|squock|squawks|skwak|squawked|squad|squaw)\s+(field|tower|ground|approach|traffic|regional|atis)\b/g, "squawk $2"],
+  [/\b(squak|squalk|squock|squawks|skwak|squawked|squad|squaw)\s+(field|tower|ground|approach|departure|traffic|regional|atis)\b/g, "squawk $2"],
   [/\b(nina|ninah|nine her|niner's)\b/g, "niner"],
   [/\bthe auction\b/g, "the option"],
   [/\bclear to land\b/g, "cleared to land"],
@@ -447,10 +447,13 @@ export function evaluateTransmission(rawText, spec, ctx) {
   // 1. Facility / Airport name
   if (spec.facility) {
     const opts = [].concat(spec.facility).map((x) => x.toLowerCase());
+    const towered=airport?.type==="towered";
+    // Match the addressed station, not a later request like "ready for departure".
     const ok = spec.ctafClosing && airport
       ? norm.text.startsWith(airport.shortName.toLowerCase()+" traffic ")
+      : towered ? opts.some(o=>norm.text.startsWith(o+" "))
       : opts.some(o => norm.text.includes(o));
-    checkItem(ok, spec.facilityLabel || `Facility (${opts[0]})`, Boolean(spec.facilityCritical));
+    checkItem(ok, spec.facilityLabel || `Facility (${opts[0]})`, towered || Boolean(spec.facilityCritical));
   }
 
   // 2. Callsign — always required
@@ -511,7 +514,22 @@ export function evaluateTransmission(rawText, spec, ctx) {
     scoreKeyword(kw);
   }
 
-  if (spec.keywords?.some(k=>k.label==="Traffic status") && /(?<!not )\bin sight\b/.test(norm.text)) checkItem(false,"Report traffic status accurately",true);
+  // Drawing a target doesn't mean the pilot has identified it.
+  let contact;
+  if (spec.trafficReport) {
+    const text=norm.text.replace(/\bin (?:site|cite)\b|\binsight\b/g,"in sight");
+    const negative=/\b(?:negative contact|no contact|looking|searching|not in sight|no traffic in sight|don t have (?:the )?traffic|do not have (?:the )?traffic)\b/g;
+    const rest=text.replace(negative," ");
+    const searching=rest!==text || /\bnegative\b/.test(text);
+    const seen=/\b(?:in sight|have (?:the )?traffic)\b/.test(rest);
+    if (seen!==searching) contact=seen?"sighted":"searching";
+    const unseen=spec.trafficReport==="unseen";
+    const valid=unseen?contact==="searching":!!contact;
+    checkItem(valid,"Traffic status",true);
+    if(!valid) polishTips.push(unseen
+      ? "In this exercise the reported aircraft is out of view. Report negative contact."
+      : "Give one report. Say “traffic in sight” only if you visually identify the aircraft. Otherwise say “negative contact”.");
+  }
   // 4b. Runway assignment / readback
   if (spec.runway) {
     const assigned = spec.holdShort ? norm.digitText.replace(/\bhold(?:ing)? short (?:of )?(?:the )?(?:runway )?\d+(?:\s*(?:left|right|center|l|r|c))?\b/g,"") : norm.digitText;
@@ -612,7 +630,9 @@ export function evaluateTransmission(rawText, spec, ctx) {
   // 4f. Frequency readback
   if (spec.freq) {
     const fr = matchesFreq(norm, spec.freq);
-    checkItem(fr.ok, `Frequency ${spec.freq}`, true);
+    const conflicting=Object.entries(airport?.freqs || {}).some(([role,f])=>
+      f.freq!==spec.freq && (new RegExp("\\b"+role+" (?=\\d|point)").test(norm.digitText) || norm.digitText.split(" ").includes(f.freq)));
+    checkItem(fr.ok && !conflicting, `Frequency ${spec.freq}`, true);
     if (fr.ok && fr.usedSlang) {
       positiveNotes.push(`Nice real-world shorthand — ATC knows "${spec.freq}" from that call.`);
     }
@@ -709,6 +729,7 @@ export function evaluateTransmission(rawText, spec, ctx) {
     summary,
     score,
     intent: heardIntent,
+    contact,
     heard: norm.text,
   };
 }

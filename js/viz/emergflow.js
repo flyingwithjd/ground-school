@@ -1,7 +1,7 @@
 // Emergency flows: pick a scenario, choose the first action, then step through the rest. Content mirrors the lesson text (AFH 11/18, C172S POH 3).
-import { htmlScene } from "./kit.js?v=7820f031d4";
-import { chips } from "./base.js?v=7820f031d4";
-import { h, shuffle } from "../core/util.js?v=7820f031d4";
+import { htmlScene } from "./kit.js?v=41c369ba4b";
+import { chips } from "./base.js?v=41c369ba4b";
+import { h, shuffle } from "../core/util.js?v=41c369ba4b";
 // scenario: [chip label, cue, first-step options (first is right), why, [steps...], source]
 const SETS = {
   fire: [

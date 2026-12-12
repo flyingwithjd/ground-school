@@ -1,7 +1,7 @@
 // Work from the actual exchange after runway rotation and weather selection.
 // Keep the choice boundaries separate from the more permissive speech parser.
-import {reciprocal} from "../data/runways.js?v=7820f031d4";
-import {buildCallsign} from "./callsign.js?v=7820f031d4";
+import {reciprocal} from "../data/runways.js?v=41c369ba4b";
+import {buildCallsign} from "./callsign.js?v=41c369ba4b";
 
 const directions=["north","northeast","east","southeast","south","southwest","west","northwest"];
 const bearing=/\b(north(?:east|west)?|south(?:east|west)?|east|west)(?=bound|\b)/i;
@@ -37,8 +37,6 @@ const alternatives=[
   [/^(fly )?runway heading$/i,"Flight path","turn left on departure","turn right on departure"],
   [/^extend(ing)? downwind$/i,"Sequence","turning base now","making a right 360"],
   [/^turn(ing)? (right )?base/i,"Sequence","extending downwind","turning left base now"],
-  [/^looking for/i,"Traffic","traffic in sight","traffic no factor"],
-  [/^looking$/i,"Traffic","turning left","turning right"],
   [/^staying with you/i,"Frequency","switching to ground","switching to departure"],
   [/^remaining in the pattern/i,"Intentions","departing the pattern","returning to parking"],
   [/^Tower will call base/i,"Sequence","turning base now","I’ll call base"],
@@ -56,7 +54,6 @@ const alternatives=[
   [/^(crossing midfield|overflying midfield|inbound to overfly)/i,"Entry","entering on the 45","joining on a straight-in"],
   [/^(staying outside|extending to follow|extending downwind to follow)/i,"Spacing","turning base ahead of traffic","joining behind the traffic on final"],
   [/^you’ll call/i,"Sequence","turning base now","extending downwind","making a right 360"],
-  [/^(negative contact|traffic in sight)/i,"Traffic","traffic in sight","negative contact","traffic no factor"],
   [/^(final|going around|continuing)$/i,"Approach","final","going around","continuing"],
   [/^number two/i,"Sequence","number one","number three"],
   [/^report midfield/i,"Report","report base","report final"],
@@ -87,9 +84,9 @@ export function buildChoices(step,cs,airport,abbrevAllowed=false) {
       const other=[1,2,3].map(n=>buildCallsign("N"+cs.body.replace(/\d(?=\D*$)/,(d,i)=>String(i?(+d+n)%10:1+(+d+n-1)%9)),cs.type).fullSpoken);
       return add("Callsign",[...valid,...other,"Skyhawk Eight One Romeo","Archer Five Two Kilo"].filter(x=>x!==text).slice(0,3),valid);
     }
-    if(/^(Squawk Field traffic|(?:Squawk|International|Municipal) (Tower|Ground|Approach))$/i.test(text)){
-      const name=text.split(" ")[0];
-      return add("Station",field?["Squawk Regional traffic","Squawk Field tower"]:[name+" Tower",name+" Ground",name+" Approach"]);
+    if(/^(Squawk Field traffic|(?:Squawk|International|Municipal) (Tower|Ground|Approach|Departure))$/i.test(text)){
+      return add("Station",field?["Squawk Regional traffic","Squawk Field tower"]:
+        Object.entries(airport.freqs).filter(([key])=>key!=="atis").map(([,f])=>f.label));
     }
     if(text==="Squawk Field")return add("Closing",["Squawk Regional","Squawk Municipal"]);
     if(/^(with )?information /i.test(text))return add("ATIS",["Bravo","Delta","Kilo","Mike"].map(v=>text.replace(/\S+$/,v)).filter(v=>v!==text).slice(0,2));
@@ -102,9 +99,17 @@ export function buildChoices(step,cs,airport,abbrevAllowed=false) {
       if(text.includes("miles"))others.push(text.replace(/^\S+/,m=>({eight:"ten",ten:"eight",twelve:"ten","10":"8"}[m]||"10")));
       return add(text.includes("miles")?"Position":"Direction",others);
     }
+    if(step.evalSpec.trafficReport && /^(negative contact|traffic in sight|looking for)/i.test(text)){
+      const reports=["traffic in sight","negative contact"];
+      const valid=step.evalSpec.trafficReport==="unseen"?[text]:options([text,...reports]);
+      return add("Traffic",[...reports,"traffic no factor"].filter(v=>!text.toLowerCase().startsWith(v)),valid);
+    }
+    if(/^passing 700$/i.test(text))return add("Altitude",["passing 1,700","passing 2,700"]);
+    if(/^climbing VFR$/i.test(text))return add("Flight path",["level VFR","descending VFR"]);
+    if(/^Taxi to the FBO via Bravo$/i.test(text))return add("Taxi route",["Taxi to the FBO via Alfa","Taxi to the FBO via Charlie"]);
     if(/^heading /i.test(text))return add("Heading",["zero niner zero","one eight zero","two seven zero","three six zero"].map(v=>"heading "+v));
     if(/^squawk \d/i.test(text))return add("Transponder",["squawk 4236","squawk 4623","squawk 4265"]);
-    if(/\b(point|118\.|121\.)/i.test(text))return add("Handoff",/ground/i.test(text)?["Ground 121.9","Tower 118.1"]:["Tower 118.7","Ground 121.7"]);
+    if(/\b(point|118\.|121\.|125\.)/i.test(text))return add("Handoff",/departure/i.test(text)?["Departure 125.7","Approach 124.6"]:/ground/i.test(text)?["Ground 121.9","Tower 118.1"]:["Tower 118.7","Ground 121.7"]);
     if(legs.test(text) && !/turning right base now/i.test(text)){
       const [,side,leg]=text.match(legs);
       return add("Pattern",[
@@ -140,7 +145,7 @@ export function buildChoices(step,cs,airport,abbrevAllowed=false) {
     push("Response",accept,[unable,"Make short approach, cleared to land"],[accept,unable]);
     phrase(body.slice(body.lastIndexOf(", ")+2));
   }else{
-    for(const part of body.split(/,\s+/)){
+    for(const part of body.split(/,\s+(?!looking,)/i)){
       const segments=part.split(/\s+at (?=\d,\d{3})|\s+(?=with information |inbound full stop|runway \d)|(?<=\d|\dR|\dL|right|left)\s+(?=(?:via|on|at) (?:Alpha|Alfa|Foxtrot|Mike|Bravo)\b|cleared (?:to land|for the option|touch and go))|(?<=\d)\s+(?=for right downwind)/i);
       for(const [i,s] of segments.entries())phrase(s,!i?", ":/^\d,/.test(s)?" at ":" ");
     }

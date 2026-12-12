@@ -1,5 +1,5 @@
-import {LEAD_RADIUS} from "../js/pavement.js?v=7820f031d4";
-import {runwayPlan} from "./runways.js?v=7820f031d4";
+import {LEAD_RADIUS} from "../js/pavement.js?v=41c369ba4b";
+import {runwayPlan} from "./runways.js?v=41c369ba4b";
 // Fictional generic training airports for Squawk School Radio Trainer:
 //  - KSQR: Squawk Regional  — Class C Towered, Parallel Runways 10L/28R & 10R/28L
 //  - KSQF: Squawk Field Airport (Fictional training airport) — Non-Towered CTAF 122.8, Runway 12/30 (Right Traffic 30 / Left Traffic 12)
@@ -63,6 +63,7 @@ function buildKSQR(delta=0) {
       atis:     { freq: "127.4", label: "Squawk ATIS", short: "ATIS" },
       ground:   { freq: "121.7", label: "Squawk Ground", short: "GND" },
       tower:    { freq: "118.1", label: "Squawk Tower", short: "TWR" },
+      departure:{ freq: "125.2", label: "Squawk Departure", short: "DEP" },
       approach: { freq: "124.6", label: "Squawk Approach", short: "APP" },
     },
     defaultWind: { dir: 280, speed: 9 },
@@ -354,6 +355,7 @@ function airspaceLab(bravo,delta) {
     airspace:bravo?"Class B":"Class D",airspaceRadiusNm:bravo?7:4,
     description:"Fictional "+name+" exercise on the shared training diagram."});
   for(const freq of Object.values(airport.freqs)) freq.label=freq.label.replace("Squawk",name);
+  delete airport.freqs.departure;
   if (!bravo) delete airport.freqs.approach;
   return airport;
 }

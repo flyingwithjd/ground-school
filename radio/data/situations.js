@@ -1,7 +1,7 @@
-import {buildEncounter} from "./encounters.js?v=7820f031d4";
+import {buildEncounter} from "./encounters.js?v=41c369ba4b";
 // Short radio exchanges, in teaching order. All distances, positions and runway
 // references use the same airport frame as the full flights (runwayPlan).
-import {AIRPORTS} from "./airports.js?v=7820f031d4";
+import {AIRPORTS} from "./airports.js?v=41c369ba4b";
 const traffic=[
   ["Bonanza eight eight Bravo","Bonanza 88B","bonanza","traffic2"],
   ["Skyhawk five zero niner Kilo","Skyhawk 509K","c172","traffic3"],
@@ -20,7 +20,7 @@ const remain="remain outside|remaining outside|stay outside|staying outside|will
 const cases=[];
 function situation(id,title,airportId,startNode,freqKey,script) {
   cases.push({id:"radio-"+id,title,airportId,situation:true,order:cases.length+1,
-    badge:AIRPORTS[airportId].freqs[freqKey].short,build(cs,w) {
+    badge:AIRPORTS[airportId].freqs[freqKey].short,build(cs,w,realism,{contact}={}) {
       const ap=AIRPORTS[airportId], freq=ap.freqs[freqKey], field=freqKey==="ctaf";
       const call=cs.fullSpoken;
       const steps=[],initialTraffic=[],altitudeOverride={};
@@ -54,9 +54,10 @@ function situation(id,title,airportId,startNode,freqKey,script) {
         return {ft,alt:ft.toLocaleString("en-US")};
       }
       if(id==="sighted" || id==="searching") {
-        initialTraffic.push({id:"on-final",nodeId:"final_2mi",model:"lowwing",role:"traffic1",label:"Cherokee 412M"});
+        const actor=id==="searching"?traffic[2]:traffic[0];
+        initialTraffic.push({id:"on-final",nodeId:"final_2mi",model:actor[2],role:actor[3],label:actor[1]});
       }
-      script({hear,listen,say,level,info:w.atisWord});
+      script({hear,listen,say,level,info:w.atisWord,contact});
       steps.forEach((step,i)=>step.id=id+"-"+i);
       return {startNode,startFreq:freq.freq,initialTraffic,altitudeOverride,steps};
     }});
@@ -176,15 +177,17 @@ tower("base","Wait for the base call","dw_mid",({listen,say})=>{
   say("Acknowledge the extension and who will call the turn.","extending downwind, you’ll call my base","turning base now",
     {keywords:kw("extend|extending","base"),forbid:["turning base"]});
 });
-for(const seen of [false,true]) tower(seen?"sighted":"searching",seen?"Traffic in sight":"Traffic still missing","dw_mid",({listen,say})=>{
+// The example shows one possible report. The pilot's report drives sequencing.
+for(const exampleSeen of [false,true]) tower(exampleSeen?"sighted":"searching",exampleSeen?"Bonanza on final":"Cherokee on final","dw_mid",({listen,say,contact})=>{
   listen("You’re on downwind. Tower points out traffic on final.","traffic on a two mile final, report in sight");
-  if(seen) {
-    say("You positively identify the aircraft. Report it.","traffic in sight","negative contact",{keywords:kw("traffic in sight|have the traffic|in sight"),forbid:["negative","not in sight","no traffic"]},
+  const prompt="Look for the aircraft on two-mile final. Report whether you can see it. A map symbol alone doesn’t count.";
+  if(contact ? contact==="sighted" : exampleSeen) {
+    say(prompt,"traffic in sight","traffic no factor",{trafficReport:"sequence"},
       "follow that traffic, number two, Runway 28R, cleared to land");
     say("Read back the sequence, runway and landing clearance.","number two, Runway 28R, cleared to land","number one, Runway 28L",
       {...rwy,keywords:kw("number two|number 2|following|follow","cleared to land|cleared land")});
   } else {
-    say("You cannot see the traffic. Report that accurately.","negative contact","traffic in sight",{keywords:[{...kw("negative contact|looking|searching|not in sight|no contact")[0],label:"Traffic status"}]},
+    say(prompt,"negative contact","traffic no factor",{trafficReport:"sequence"},
       "extend downwind, I will call your base");
     say("Acknowledge the spacing instruction.","extending downwind, you’ll call my base","turning base now",{keywords:kw("extend|extending","base")});
   }
@@ -254,5 +257,5 @@ export function drawSituation(store) {
   }
   const meta=pick(pool);
   store.situationHistory=[...seen,meta.id];
-  return {...meta,isRandom:true,randomScope:"situation",build:(cs,w)=>buildEncounter(meta,cases,cs,w)};
+  return {...meta,isRandom:true,randomScope:"situation",build:(cs,w,realism,opts)=>buildEncounter(meta,cases,cs,w,opts)};
 }

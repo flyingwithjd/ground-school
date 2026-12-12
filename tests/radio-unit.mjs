@@ -146,6 +146,13 @@ function verifyMissionMeta(meta, cs, realism, opts = {}, selection) {
 
   let abbrevAllowed = false;
   for (const step of run.steps) {
+    if (step.stageTraffic) {
+      trafficIds.clear();
+      for(const actor of step.stageTraffic) {
+        assert.ok(ap.nodes[actor.nodeId],actor.nodeId);
+        trafficIds.add(actor.id);
+      }
+    }
     if (step.freqKey) {
       assert.ok(ap.freqs[step.freqKey], `${meta.id}/${step.id}: freqKey ${step.freqKey} exists`);
     }
@@ -161,7 +168,7 @@ function verifyMissionMeta(meta, cs, realism, opts = {}, selection) {
           assert.ok(ap.nodes[nid], `${meta.id}/${step.id}: path node ${nid} exists`);
         }
         for (const mv of ch.trafficMoves || []) {
-          assert.ok(trafficIds.has(mv.id), `${meta.id}/${step.id}: trafficMove id ${mv.id} matches initialTraffic`);
+          assert.ok(trafficIds.has(mv.id), `${meta.id}/${step.id}: trafficMove id ${mv.id} matches active traffic`);
           for (const nid of mv.path || []) {
             assert.ok(ap.nodes[nid], `${meta.id}/${step.id}: trafficMove node ${nid} exists`);
           }

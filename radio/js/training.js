@@ -1,11 +1,11 @@
-import {situations} from "../data/situations.js?v=7820f031d4";
-import {runwayPlan} from "../data/runways.js?v=7820f031d4";
-import { lessons } from "../data/decisions.js?v=7820f031d4";
-import { questions,startDrill,identificationRound,phoneticRound } from "./drills.js?v=7820f031d4";
-import { esc } from "../../js/core/util.js?v=7820f031d4";
-import { createAirportDiagram } from "./diagram.js?v=7820f031d4";
-import { createAirport } from "../data/airports.js?v=7820f031d4";
-import { MISSION_CATALOG } from "../data/missions.js?v=7820f031d4";
+import {situations} from "../data/situations.js?v=41c369ba4b";
+import {runwayPlan} from "../data/runways.js?v=41c369ba4b";
+import { lessons } from "../data/decisions.js?v=41c369ba4b";
+import { questions,startDrill,identificationRound,phoneticRound } from "./drills.js?v=41c369ba4b";
+import { esc } from "../../js/core/util.js?v=41c369ba4b";
+import { createAirportDiagram } from "./diagram.js?v=41c369ba4b";
+import { createAirport } from "../data/airports.js?v=41c369ba4b";
+import { MISSION_CATALOG } from "../data/missions.js?v=41c369ba4b";
 
 const ordered = [...MISSION_CATALOG].sort((a,b)=>a.order-b.order);
 const find = id=>ordered.find(m=>m.id===id);
