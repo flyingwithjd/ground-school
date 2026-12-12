@@ -1,4 +1,4 @@
-import {voiceParts,composeVoice} from "./voice-pack.js?v=41c369ba4b";
+import {voiceParts,composeVoice} from "./voice-pack.js?v=2873e3ded8";
 // VHF Radio Audio Engine for Squawk School Radio Trainer (v2 — Natural Multi-Voice).
 // Ranks browser voices to prefer Neural / Natural / Premium / Enhanced / Google / Apple Siri voices
 // and filters out robotic/novelty legacy voices. Spreads distinct voices across ATIS, Ground, Tower,
@@ -130,7 +130,33 @@ export function createRadioAudio() {
     return bp;
   }
 
-  function playKeyDown() {
+  // Squelch opens before speech. Narrow the passband and level the voice
+  // before adding receiver hiss, so hiss never drives the compressor.
+  function radioChannel(c,source,output) {
+    const filter=(type,hz,q,gain=0)=>{
+      const f=c.createBiquadFilter();
+      f.type=type;
+      f.frequency.value=hz;
+      f.Q.value=q;
+      f.gain.value=gain;
+      return f;
+    };
+    const compressor=c.createDynamicsCompressor();
+    compressor.threshold.value=-29;
+    compressor.knee.value=9;
+    compressor.ratio.value=6;
+    compressor.attack.value=.004;
+    compressor.release.value=.115;
+    const level=c.createGain();
+    level.gain.value=2.3;
+    const saturation=c.createWaveShaper();
+    saturation.curve=Float32Array.from({length:513},(_,i)=>.32*Math.tanh(1.45*(i/256-1)));
+    const chain=[source,filter("highpass",320,.72),filter("peaking",1850,.85,3.5),
+      compressor,level,saturation,filter("lowpass",3150,.72),filter("lowpass",3350,.72),output];
+    for(let i=1;i<chain.length;i++)chain[i-1].connect(chain[i]);
+  }
+
+  function playKeyDown(volume=1) {
     if (muted) return;
     const c = ensureCtx();
     if (!c || !noiseBuf) return;
@@ -139,7 +165,7 @@ export function createRadioAudio() {
     src.buffer = noiseBuf;
     const bp = makeBandpass(c, 1900, 2.2);
     const g = c.createGain();
-    g.gain.setValueAtTime(0.18, now);
+    g.gain.setValueAtTime(0.23*volume, now);
     g.gain.exponentialRampToValueAtTime(0.001, now + 0.028);
     src.connect(bp); bp.connect(g); g.connect(c.destination);
     src.start(now, Math.random() * 0.5, 0.035);
@@ -280,7 +306,7 @@ export function createRadioAudio() {
       transmitting = true;
       if (onStart) onStart();
       // The radio-static graph must never block speech: any WebAudio failure is ignored.
-      try { playKeyDown(); if(!clean) startStaticBed(prof.staticVol*volume); } catch (e) {}
+      try { if(!clean && volume) { playKeyDown(volume); startStaticBed(prof.staticVol*volume); } } catch (e) {}
 
       let done = false;
       const finish = (spoken = true) => {
@@ -289,7 +315,7 @@ export function createRadioAudio() {
         cancelSpeech=null;
         if (mySeq === speechSeq) transmitting = false;
         if (activeTimer) { clearTimeout(activeTimer); activeTimer = null; }
-        try { stopStaticBed(); playSquelchTail(0.12); } catch (e) {}
+        try { stopStaticBed(); if(!clean && volume)playSquelchTail(.15*volume); } catch (e) {}
         if (onEnd) onEnd();
         resolve({ spoken });
       };
@@ -382,26 +408,25 @@ export function createRadioAudio() {
           clearTimeout(activeTimer);
           activeTimer=null;
           const gain=c.createGain();
-          gain.gain.value=volume*(clean?1:1.4);
+          gain.gain.value=volume;
           gain.connect(c.destination);
           source=c.createBufferSource();
           source.buffer=buf;
           source.playbackRate.value=Math.min(1.28,Math.max(.78,speed*(realism==="real"?1.07:1)));
           if(clean) source.connect(gain);
-          else {
-            const bp=makeBandpass(c,1550,.55);
-            const comp=c.createDynamicsCompressor();
-            comp.threshold.value=-22;
-            comp.ratio.value=4;
-            source.connect(bp);bp.connect(comp);comp.connect(gain);
-          }
+          else radioChannel(c,source,gain);
           source.onended=()=>{
             if(done)return;
-            release();playSquelchTail(.12);onEnd?.();resolve({spoken:true});
+            release();
+            if(!clean && volume)playSquelchTail(.17*volume);
+            onEnd?.();resolve({spoken:true});
           };
-          source.start();
-          onStart?.();playKeyDown();
-          if(!clean)startStaticBed(prof.staticVol*volume);
+          source.start(c.currentTime+(clean?0:.055));
+          onStart?.();
+          if(!clean && volume){
+            playKeyDown(volume);
+            startStaticBed(prof.staticVol*volume);
+          }
         }).catch(()=>{
           if(done)return;
           abort.abort();

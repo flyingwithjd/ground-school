@@ -9,7 +9,8 @@ for(const q of questions) assert.ok(clipsByText[q.text],q.text);
 for(const id of Object.values(clipsByText))assert.ok(existsSync(new URL("../radio/audio/"+id+".mp3",import.meta.url)),id);
 try {
   const p=await b.newPage({viewport:{width:390,height:844}});
-  const errors=[];
+  const errors=[],clips=[];
+  p.on("request",r=>{if(r.url().endsWith(".mp3"))clips.push(r.url())});
   p.on("pageerror",e=>errors.push(e));
   p.setDefaultTimeout(7500);
   await p.addInitScript(()=>{
@@ -28,6 +29,8 @@ try {
   await p.click(".rd-prefs:has(#natural) summary");
   await p.click("#natural-test");
   await p.waitForFunction(()=>window.started>0);
+  assert.ok(await p.isChecked("#natural"));
+  assert.ok(clips.some(u=>u.endsWith("/mfc426775cbfc.mp3")));
   await p.click("#natural-test");
   await p.check("#natural");
   await p.click("[data-mission='sqf-busy-saturday']");

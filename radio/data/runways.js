@@ -1,4 +1,4 @@
-import {speakRunway} from "../js/callsign.js?v=41c369ba4b";
+import {speakRunway} from "../js/callsign.js?v=2873e3ded8";
 
 export function runwayNumber(value, fallback) {
   return Number.isInteger(value) && value>=1 && value<=36 ? value : fallback;

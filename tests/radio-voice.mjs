@@ -9,9 +9,13 @@ try {
  p.on("pageerror",e=>errors.push(e));
  await p.addInitScript(()=>{
    localStorage.setItem("sqs.access","1");
-   localStorage.setItem("sqs.radio.v1",JSON.stringify({tail:"N831FW",inputMode:"ptt",light:true}));
+   const tower=location.search.includes("radio-continue");
+   localStorage.setItem("sqs.radio.v1",JSON.stringify({natural:false,tail:tower?"N575Y":"N831FW",runways:{field:30,tower:30},inputMode:"ptt",light:true}));
+   if(tower) speechSynthesis.speak=u=>{u.onstart?.();setTimeout(()=>u.onend?.(),10)};
+   window.SpeechRecognitionPhrase=class{constructor(phrase){this.phrase=phrase}};
    window.SpeechRecognition=window.webkitSpeechRecognition=class {
-     start(){}
+     phrases=[];
+     start(){window.hints=this.phrases.map(v=>v.phrase)}
      stop(){
        const r=[{transcript:window.heard}];r.isFinal=true;
        this.onresult({results:[r],resultIndex:0});
@@ -25,7 +29,7 @@ try {
    await p.locator("#fs-ptt-btn").click({delay:100});
    await p.waitForSelector(".fs-fb");
  }
- await say("rockfield traffic skyhawk eight three one foxtrot whiskey right downwind three zero scott field");
+ await say("quack field traffic skyhawk eight three one foxtrot whiskey right downwind three zero quackfield");
  assert.match(await p.innerText(".fs-fb"),/Excellent/);
  await p.click("#fs-continue-btn");
  await p.click(".fs-taxi-btn");
@@ -61,6 +65,15 @@ try {
  await p.click("#fs-reset");
  await p.click("#confirm-reset");
  assert.deepEqual(await p.evaluate(()=>[window.__rd.state.stepIdx,window.__rd.state.attempts.length]),[0,0]);
+ await p.goto("http://127.0.0.1:8765/radio/?flight=radio-continue");
+ await p.click("#fs-listen-next");
+ await say("continuing Runway 30 right Skyhawk 575 Yankee");
+ await p.waitForFunction(()=>window.__rd.step.id==="continue-2");
+ await say("clear DeLand Runway 30 right Skyhawk 575 Yankee");
+ assert.ok(await p.evaluate(()=>window.hints.includes("cleared to land")));
+ assert.match(await p.innerText(".fs-fb"),/Excellent/);
+ await p.click(".fs-interpret summary");
+ assert.match(await p.innerText(".fs-fb"),/cleared to land/i);
  await p.addInitScript(()=>{speechSynthesis.speak=u=>{u.onstart?.();if(u.text.trim()) window.lastVoice=u}});
  await p.goto("http://127.0.0.1:8765/radio/?flight=sqf-busy-saturday");
  await p.click("#fs-listen-next");

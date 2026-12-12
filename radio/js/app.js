@@ -1,10 +1,10 @@
-import {buildChoices,assemble} from "./build-call.js?v=41c369ba4b";
-import {situations,drawSituation} from "../data/situations.js?v=41c369ba4b";
-import {spokenExample,spokenPilotCall} from "./phraseology.js?v=41c369ba4b";
-import {runwayPlan,runwayNumber} from "../data/runways.js?v=41c369ba4b";
-import {localClips} from "./voice.js?v=41c369ba4b";
-import {welcome,library,bindTraining} from "./training.js?v=41c369ba4b";
-import {createMapScene} from "./map-scene.js?v=41c369ba4b";
+import {buildChoices,assemble} from "./build-call.js?v=2873e3ded8";
+import {situations,drawSituation} from "../data/situations.js?v=2873e3ded8";
+import {spokenExample,spokenPilotCall} from "./phraseology.js?v=2873e3ded8";
+import {runwayPlan,runwayNumber} from "../data/runways.js?v=2873e3ded8";
+import {localClips} from "./voice.js?v=2873e3ded8";
+import {welcome,library,bindTraining} from "./training.js?v=2873e3ded8";
+import {createMapScene} from "./map-scene.js?v=2873e3ded8";
 // Squawk School Radio Trainer — v3 Full-Screen Glass Cockpit Controller.
 // Hub: Callsign setup, natural multi-voice selector, Random Flight Generator, smooth in-place filtering,
 //      and research-backed Real-World Slang Decoder.
@@ -12,16 +12,17 @@ import {createMapScene} from "./map-scene.js?v=41c369ba4b";
 //      moving map (with magenta Direct-To line + Class D ring), floating ATC subtitle, and an ALWAYS-VISIBLE
 //      bottom thumb dock (Hold-to-Talk PTT, compact Tap-to-Build drawer, Type bar, Retry Call & Continue).
 
-import { whenUnlocked } from "../../js/gate.js?v=41c369ba4b";
-import { esc } from "../../js/core/util.js?v=41c369ba4b";
-import { createAirport, FEET_PER_UNIT, randomWeather } from "../data/airports.js?v=41c369ba4b";
-import { journey,secondLeg,MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=41c369ba4b";
-import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail, speakRunway } from "./callsign.js?v=41c369ba4b";
-import { createRadioAudio } from "./audio.js?v=41c369ba4b";
-import { interpretAirport,evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=41c369ba4b";
-import { createAirportScene } from "./scene3d.js?v=41c369ba4b";
-import { createAirportDiagram } from "./diagram.js?v=41c369ba4b";
-import { termify, initTermPopovers } from "./terms.js?v=41c369ba4b";
+import { whenUnlocked } from "../../js/gate.js?v=2873e3ded8";
+import { esc } from "../../js/core/util.js?v=2873e3ded8";
+import { createAirport, FEET_PER_UNIT, randomWeather } from "../data/airports.js?v=2873e3ded8";
+import { journey,secondLeg,MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=2873e3ded8";
+import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail, speakRunway } from "./callsign.js?v=2873e3ded8";
+import { createRadioAudio } from "./audio.js?v=2873e3ded8";
+import {speechHints} from "./radio-lexicon.js?v=2873e3ded8";
+import { interpretTransmission,evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=2873e3ded8";
+import { createAirportScene } from "./scene3d.js?v=2873e3ded8";
+import { createAirportDiagram } from "./diagram.js?v=2873e3ded8";
+import { termify, initTermPopovers } from "./terms.js?v=2873e3ded8";
 
 const STORE_KEY = "sqs.radio.v1";
 
@@ -89,7 +90,7 @@ function loadStore() {
         filter: parsed.filter || "all",
         voice: parsed.voice || "auto",
         mode: parsed.mode || (parsed.realism==="real"?"practice":"learn"),
-        situationHistory:Array.isArray(parsed.situationHistory)?parsed.situationHistory:[],natural:!!parsed.natural,drills:parsed.drills || {}, resume:parsed.resume, rate:parsed.rate || 1, tap:!!parsed.tap,
+        situationHistory:Array.isArray(parsed.situationHistory)?parsed.situationHistory:[],natural:parsed.natural ?? true,drills:parsed.drills || {}, resume:parsed.resume, rate:parsed.rate || 1, tap:!!parsed.tap,
         lighting:parsed.lighting || "dusk",haze:!!parsed.haze,radioVolume:parsed.radioVolume??1,trafficVolume:parsed.trafficVolume??1,
         light:!!parsed.light,clean:!!parsed.clean,left:!!parsed.left,weak:parsed.weak || [],
         missions: migrateMissions(parsed.missions || {}),
@@ -104,6 +105,7 @@ function loadStore() {
     inputMode: "ptt",
     filter: "all",
     voice: "auto",
+    natural:true,
     missions: {}, lighting:"dusk",radioVolume:1,trafficVolume:1,mode:"learn", drills:{}, rate:1, weak:[],
   };
 }
@@ -227,7 +229,7 @@ function renderHub() {
         <section aria-label="Realism and voice">
           <span class="label">Guidance and voices</span>
           <div class="rd-natural"><label><input id="natural" type="checkbox" ${store.natural?"checked":""}> Natural voices</label><button class="rd-mini-btn" id="natural-test">Preview</button></div>
-          <p class="rd-realism-desc" id="natural-caption">Distinct pilots, controller calls and examples. Your device voice fills in when a recording is unavailable.</p>
+          <p class="rd-realism-desc" id="natural-caption"><a href="https://huggingface.co/kyutai/pocket-tts-without-voice-cloning" target="_blank" rel="noopener">Pocket TTS</a> by Kyutai voices ATC with Marius. Pilots use separate voices. Select Clear audio to remove the radio effects. Your device fills in for missing recordings.</p>
           <div class="chips" role="group" aria-label="Realism mode">
             ${["learn","practice","checkride"].map(mode=>`<button type="button" class="chip ${store.mode===mode?"on":""}" data-realism="${mode}">${mode}</button>`).join("")}
           </div>
@@ -1149,10 +1151,11 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
     const partial=state.partial && !state.editHeard && !/\b(?:tower|approach|ground)\b/i.test(rawText);
     const gradingText=partial?state.partial+" "+rawText:rawText;
     const spec=decline?{callsign:true,allowAbbrev:true,keywords:[{label:"Unable",any:["unable"],critical:true}]}:step.evalSpec;
-    const interpreted=interpretAirport(rawText,spec,{voice,airport});
+    const alternatives=voice ? state.alternatives : [];
+    const interpreted=interpretTransmission(rawText,spec,{voice,airport,alternatives});
     state.interpreted=interpreted.toLowerCase()!==rawText.toLowerCase()?interpreted:"";
     const res = evaluateTransmission(gradingText, spec, {
-      voice,
+      voice,alternatives,
       callsign,
       weather,
       airport,
@@ -1304,7 +1307,7 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
       pending.speaking=true;
       try {
         await audio.speak({text:spokenPilotCall(rawText,callsign),role:"pilot",
-          speed:store.rate,volume:store.radioVolume,clean:true,
+          speed:store.rate,volume:store.radioVolume,clean:store.clean,
           onStart:()=>{ledEl.className="rd-com-led tx"},
           onNoVoice:()=>showToast("Pilot voice unavailable. Your call is shown on screen.")});
       } finally {
@@ -1834,6 +1837,7 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
         }
         pttBtn.querySelector("span:last-child").textContent = store.tap?"Tap to finish":"Listening… Release";
         recognizer.start({
+          hints:speechHints(airport,callsign),
           onEnd: (best, alternatives) => {
             if (!dockEl.isConnected || currentStep() !== step) return;
             state.alternatives = alternatives || [];

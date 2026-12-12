@@ -1,9 +1,17 @@
-import {phrases} from "../data/phrases.js?v=41c369ba4b";
-import {clipsByText} from "../data/natural.js?v=41c369ba4b";
+import {marius} from "../data/marius.js?v=2873e3ded8";
+import {spellString} from "./callsign.js?v=2873e3ded8";
+import {phrases} from "../data/phrases.js?v=2873e3ded8";
+import {clipsByText} from "../data/natural.js?v=2873e3ded8";
 
 // Match the entire spoken message in a single voice. Never substitute a similar
 // callsign or an adjacent runway when one piece of a recording is unavailable.
 export function voiceParts(text,role) {
+  if(["tower","approach","departure","ground"].includes(role)){
+    const words=text.replace(/\b\d+\b/g,n=>spellString(n)).toLowerCase()
+      .replace(/[,.!?:]/g," ").replace(/\s+/g," ").trim();
+    const line=matchLine(marius,words);
+    if(line)return line;
+  }
   if(Object.hasOwn(clipsByText,text)) return [clipsByText[text]];
   const clean=text.toLowerCase().replace(/[,.!?:]/g," ").replace(/\s+/g," ").trim();
   let voice="control";
@@ -11,7 +19,11 @@ export function voiceParts(text,role) {
   else if(/^(?:squawk field traffic|appreciate that)/.test(clean)) {
     voice=/\bbonanza\b/.test(clean)?"bonanza":/\b(?:cherokee|mooney)\b/.test(clean)?"cherokee":"skyhawk";
   }
-  const bank=phrases[voice];
+  return matchLine(phrases[voice],clean);
+}
+
+function matchLine(bank,clean){
+  if(Object.hasOwn(bank,clean))return [bank[clean]];
   const words=clean.split(" ");
   const paths=Array(words.length+1);
   paths[words.length]=[];
@@ -19,9 +31,8 @@ export function voiceParts(text,role) {
     for(let j=Math.min(i+16,words.length);j>i;j--) {
       if(!paths[j])continue;
       const part=words.slice(i,j).join(" ");
-      if(Object.hasOwn(bank,part)) {
+      if(Object.hasOwn(bank,part) && (!paths[i] || paths[i].length>paths[j].length+1)){
         paths[i]=[bank[part],...paths[j]];
-        break;
       }
     }
   }

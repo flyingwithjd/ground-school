@@ -9,7 +9,7 @@ try {
  p.on("pageerror",e=>errors.push(e));
  await p.addInitScript(()=>{
    localStorage.setItem("sqs.access","1");
-   localStorage.setItem("sqs.radio.v1",JSON.stringify({tail:"N575Y",inputMode:"ptt",light:true,runways:{field:21,tower:35}}));
+   localStorage.setItem("sqs.radio.v1",JSON.stringify({natural:false,tail:"N575Y",inputMode:"ptt",light:true,runways:{field:21,tower:35}}));
    speechSynthesis.speak=u=>{u.onstart?.();setTimeout(()=>u.onend?.(),10)};
    window.SpeechRecognition=window.webkitSpeechRecognition=class {
      start(){}

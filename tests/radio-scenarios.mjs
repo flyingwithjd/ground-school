@@ -9,7 +9,7 @@ try {
  p.on("pageerror",e=>{errors.push(e);console.error(e)});
  await p.addInitScript(()=>{
    localStorage.setItem("sqs.access","1");
-   localStorage.setItem("sqs.radio.v1",JSON.stringify({tail:"N831FW",inputMode:"type",light:true}));
+   localStorage.setItem("sqs.radio.v1",JSON.stringify({natural:false,tail:"N831FW",inputMode:"type",light:true}));
    speechSynthesis.speak=u=>{u.onstart?.();setTimeout(()=>u.onend?.(),10)};
  });
  for (const [flight,branch] of [["sqr-cold-dep"],["sqr-holdshort-hs1"],["sqr-standby-trap"],["municipal-arrival"],["international-arrival"],["sqr-pattern-slang","unable"],["sqf-pattern-first","low approach"],["sqf-pattern-first","stop and go"],["field-to-regional"],["sqr-arrival","clarify"]]) {

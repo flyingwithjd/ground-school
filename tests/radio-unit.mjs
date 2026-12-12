@@ -438,8 +438,8 @@ test("Squawk Field voice only aliases in airport positions",()=>{
   const callsign=buildCallsign("N831FW","Skyhawk");
   const ctx={callsign,airport:AIRPORTS.KSQF,voice:true};
   const spec=MISSION_CATALOG.find(m=>m.id==="sqf-pattern-first").build(callsign,{},"guided").steps.find(s=>s.id==="pf-base").evalSpec;
-  for(const first of ["scott field","rockfield","Scottfield","Rock Field"]) {
-    for (const end of ["Scott Field","rockfield","rock-field.","scott field traffic"]) {
+  for(const first of ["scott field","rockfield","Scottfield","Rock Field","quack field","kwock-filled","QuawkField","Quackfeeld"]) {
+    for (const end of ["Scott Field","rockfield","rock-field.","scott field traffic","quack field","kwalkfield."]) {
       const text=first+" traffic Skyhawk 1 foxtrot whiskey turning right base 30 "+end;
       assert.ok(evaluateTransmission(text,spec,ctx).perfect,text);
       assert.ok(!evaluateTransmission(text,spec,{...ctx,voice:false}).passed);

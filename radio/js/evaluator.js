@@ -3,7 +3,8 @@
 // real-world slang ("nineteen one", "point niner", "wilco"), mandatory readbacks (AIM 4-4-7),
 // and returns a full item-by-item checklist for crisp retryable feedback.
 
-import { PHONETIC, speakRunway } from "./callsign.js?v=41c369ba4b";
+import {matchFieldName,matchRadioPhrases} from "./radio-lexicon.js?v=2873e3ded8";
+import { PHONETIC, speakRunway } from "./callsign.js?v=2873e3ded8";
 
 const WORD_TO_DIGIT = {
   zero: "0", oh: "0", o: "0",
@@ -128,7 +129,7 @@ function editDistance(a, b) {
 
 const NEVER_FUZZ = new Set(["left", "right", "base", "final", "land", "stop", "go", "hold", "cross", "north", "south", "east", "west", "short"]);
 function fuzzToken(w) {
-  if (w.length < 5 || NEVER_FUZZ.has(w) || /\d/.test(w) || VOCAB.includes(w)) return w;
+  if (w.length < 5 || /^(?:un|non|cancel)/.test(w) || NEVER_FUZZ.has(w) || /\d/.test(w) || VOCAB.includes(w)) return w;
   let best = null, bestD = 9;
   for (const v of VOCAB) {
     if (NEVER_FUZZ.has(v)) continue;
@@ -346,18 +347,15 @@ function matchesTaxiway(norm, twy) {
  * Evaluate a pilot transmission (from voice, typed text, or Tap-to-Build) against step expectations.
  * Returns { passed, perfect, needsReadback, checklist, missingCritical, missingStandard, polishTips, summary, score }.
  */
-export function interpretAirport(text,spec,ctx) {
+export function interpretTransmission(text,spec,ctx) {
   text = normalizePosition(text);
-  if (!ctx.voice || ctx.airport?.id!=="KSQF" || !spec.ctafClosing) return text;
-  // Only the airport positions of a CTAF voice call. Preserve ambiguous names
-  // everywhere else, including typed calls and references to other traffic.
-  return text
-    .replace(/^\s*(?:scott|scot|rock|squawk|squat)[\s-]*(?:field|filled|feeld)\b(?=[\s,.:;-]+traffic\b)/i,"Squawk Field")
-    .replace(/\b(?:scott|scot|rock|squawk|squat)[\s-]*(?:field|filled|feeld)\b(?=(?:[\s,.-]+traffic)?[\s,.!?]*$)/i,"Squawk Field");
+  if(!ctx.voice)return text;
+  if(ctx.airport?.id==="KSQF" && spec.ctafClosing)text=matchFieldName(text);
+  return matchRadioPhrases(text,ctx);
 }
 
 export function evaluateTransmission(rawText, spec, ctx) {
-  const norm = normalizeAviationText(interpretAirport(rawText,spec,ctx));
+  const norm = normalizeAviationText(interpretTransmission(rawText,spec,ctx));
   const { callsign, weather, airport, abbrevAllowed } = ctx;
 
   if (!spec.requestRepeat && /\bsay again\b|\brepeat\b/.test(norm.text) && norm.words.length <= 8) {
@@ -616,8 +614,10 @@ export function evaluateTransmission(rawText, spec, ctx) {
     const continuation=normalizeAviationText(norm.text.replace(/\bto (?=(?:runway )?(?:\d|one|two|three|four|five|six|seven|eight|nine))/g,"to runway ")).digitText.split(/\b(?:cross|crossing)\b/).at(-1).replace(/^\s*(?:runway )?\d+\s*(?:left|right|l|r)?/,"");
     checkItem(matchesRunway({digitText:continuation,text:continuation},spec.destination),"Continue to "+spec.destination,true);
   }
-  if ((spec.holdShort || spec.crossRunway || spec.taxiCritical || spec.runwayCritical) &&
-      /\b(?:do not|dont|not cleared|cancel|unable|negative clearance)\b/.test(norm.text)) {
+  const landingConflict=hasPhrase("cleared to land") &&
+    /\b(?:go around|going around|cleared for takeoff|line up and wait|hold short|cleared for the option)\b/.test(norm.text);
+  if (landingConflict || ((spec.holdShort || spec.crossRunway || spec.taxiCritical || spec.runwayCritical) &&
+      /\b(?:do not|don t|dont|not cleared|not clear|uncleared|cancel(?:ed|led)?|unable|negative clearance|negative cleared|no clearance|no cleared|never cleared)\b/.test(norm.text))) {
     checkItem(false,"Clarify conflicting instructions",true);
   }
   if(spec.forbid?.some(hasPhrase) || (spec.holdShort && /\b(?:cleared for takeoff|line up and wait|taking runway|cross(?:ing)? runway)\b/.test(norm.text) && !spec.crossRunway)) {
@@ -749,11 +749,14 @@ export function createSpeechRecognizer() {
 
   let rec = null;
   let active = false;
+  let hintsSupported=true;
+  let stopping=false;
   const api = {
     supported: true,
     denied: false,
     isListening: () => active,
-    start({ onInterim, onFinal, onError, onEnd } = {}) {
+    start({ onInterim, onFinal, onError, onEnd, hints=[] } = {}) {
+      stopping=false;
       if (active && rec) {
         try { rec.abort(); } catch (e) {}
       }
@@ -763,6 +766,15 @@ export function createSpeechRecognizer() {
       rec.continuous = !isIOS;
       rec.interimResults = true;
       rec.maxAlternatives = 3;
+      // Some browsers expose phrases but the selected speech service rejects
+      // them. Keep ordinary dictation available in either case.
+      let biased=false;
+      if(hintsSupported && hints.length && "phrases" in rec && window.SpeechRecognitionPhrase){
+        try {
+          rec.phrases=hints.map(p=>new window.SpeechRecognitionPhrase(p,1.5));
+          biased=true;
+        } catch { hintsSupported=false; }
+      }
       const session = rec;
       let alternatives = [];
       active = true;
@@ -788,8 +800,16 @@ export function createSpeechRecognizer() {
         if (onInterim) onInterim(lastInterim);
       };
 
+      const retryUnbiased=()=>{
+        hintsSupported=false;
+        active=false;
+        rec=null;
+        api.start({onInterim,onFinal,onError,onEnd});
+      };
       rec.onerror = (event) => {
+        if(session!==rec)return;
         const err = event.error || "speech-error";
+        if(err==="phrases-not-supported" && biased && !stopping && !lastInterim)return retryUnbiased();
         if (err === "not-allowed" || err === "service-not-allowed") api.denied = true;
         if (err === "aborted" || err === "no-speech") return;
         if (onError) onError(err);
@@ -808,11 +828,13 @@ export function createSpeechRecognizer() {
       try {
         rec.start();
       } catch (e) {
+        if(biased && e.name==="NotSupportedError")return retryUnbiased();
         active = false;
         if (onError) onError("start-failed");
       }
     },
     stop() {
+      stopping=true;
       if (rec && active) {
         try { rec.stop(); } catch (e) {}
       }
