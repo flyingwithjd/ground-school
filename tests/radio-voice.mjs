@@ -10,8 +10,9 @@ try {
  await p.addInitScript(()=>{
    localStorage.setItem("sqs.access","1");
    const tower=location.search.includes("radio-continue");
-   localStorage.setItem("sqs.radio.v1",JSON.stringify({natural:false,tail:tower?"N575Y":"N831FW",runways:{field:30,tower:30},inputMode:"ptt",light:true}));
-   if(tower) speechSynthesis.speak=u=>{u.onstart?.();setTimeout(()=>u.onend?.(),10)};
+   const occupied=location.search.includes("radio-occupied");
+   localStorage.setItem("sqs.radio.v1",JSON.stringify({natural:false,tail:tower||occupied?"N575Y":"N831FW",runways:{field:occupied?11:30,tower:30},inputMode:"ptt",light:true}));
+   if(tower||occupied) speechSynthesis.speak=u=>{u.onstart?.();setTimeout(()=>u.onend?.(),10)};
    window.SpeechRecognitionPhrase=class{constructor(phrase){this.phrase=phrase}};
    window.SpeechRecognition=window.webkitSpeechRecognition=class {
      phrases=[];
@@ -65,6 +66,21 @@ try {
  await p.click("#fs-reset");
  await p.click("#confirm-reset");
  assert.deepEqual(await p.evaluate(()=>[window.__rd.state.stepIdx,window.__rd.state.attempts.length]),[0,0]);
+ await p.goto("http://127.0.0.1:8765/radio/?flight=radio-occupied");
+ await p.click("#fs-listen-next");
+ await say("going around Skyhawk 575 Yankee");
+ assert.match(await p.innerText(".fs-fb"),/Good call · 92%/);
+ assert.match(await p.innerText(".fs-fb"),/Nearby airports/);
+ await p.click("#fs-continue-btn");
+ assert.equal(await p.locator(".rd-stat b").first().innerText(),"92%");
+ await p.click("#restart-top");
+ await p.click("#fs-listen-next");
+ await say("Squawk Field traffic Skyhawk 575 Yankee going around runway 11 Squawk Field");
+ assert.match(await p.innerText(".fs-fb"),/Excellent · 100%/);
+ assert.doesNotMatch(await p.innerText(".fs-fb"),/each digit/);
+ assert.equal(await p.evaluate(()=>window.__rd.state.attempts.at(-1).score),100);
+ await p.click("#fs-continue-btn");
+ assert.equal(await p.locator(".rd-stat b").first().innerText(),"100%");
  await p.goto("http://127.0.0.1:8765/radio/?flight=radio-continue");
  await p.click("#fs-listen-next");
  await say("continuing Runway 30 right Skyhawk 575 Yankee");

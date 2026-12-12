@@ -3,8 +3,8 @@
 // real-world slang ("nineteen one", "point niner", "wilco"), mandatory readbacks (AIM 4-4-7),
 // and returns a full item-by-item checklist for crisp retryable feedback.
 
-import {matchFieldName,matchRadioPhrases} from "./radio-lexicon.js?v=2873e3ded8";
-import { PHONETIC, speakRunway } from "./callsign.js?v=2873e3ded8";
+import {matchFieldName,matchRadioPhrases} from "./radio-lexicon.js?v=be0a5aca16";
+import { PHONETIC, speakRunway } from "./callsign.js?v=be0a5aca16";
 
 const WORD_TO_DIGIT = {
   zero: "0", oh: "0", o: "0",
@@ -442,6 +442,21 @@ export function evaluateTransmission(rawText, spec, ctx) {
   // -> 4. What you want / Readback (Intentions/Clearance, Runway, Taxiways, Hold/Cross, Freq)
   // -> 5. CTAF Closing airport name
 
+  // A time-critical CTAF alert can be brief. Omitted context earns one
+  // coaching note. Explicit conflicts and tower instructions stay strict.
+  const brief = spec.ctafGoAround && spec.ctafClosing && airport?.type==="nontowered" && hasPhrase("go around");
+  let coachAirport=false, coachRunway=false;
+  if (brief) {
+    const otherStation=norm.text.replaceAll(airport.shortName.toLowerCase(),"")
+      .replace(/\b(?:left|right)(?: closed)? traffic\b/g,"");
+    if (/\b(?:tower|regional|municipal|field|airport)\b|^[a-z]+ traffic\b/.test(otherStation)) {
+      checkItem(false,"Check the airport name",true);
+    }
+    if (/\b(?:(?:not|never|no|negative|unable|cancel|dont|don t|won t|wont) (?:to )?go around|landing|continuing to land|full stop|touch and go)\b/.test(norm.text)) {
+      checkItem(false,"Confirm the go-around",true);
+    }
+  }
+
   // 1. Facility / Airport name
   if (spec.facility) {
     const opts = [].concat(spec.facility).map((x) => x.toLowerCase());
@@ -451,7 +466,8 @@ export function evaluateTransmission(rawText, spec, ctx) {
       ? norm.text.startsWith(airport.shortName.toLowerCase()+" traffic ")
       : towered ? opts.some(o=>norm.text.startsWith(o+" "))
       : opts.some(o => norm.text.includes(o));
-    checkItem(ok, spec.facilityLabel || `Facility (${opts[0]})`, towered || Boolean(spec.facilityCritical));
+    if (brief && !ok) coachAirport=true;
+    else checkItem(ok, spec.facilityLabel || `Facility (${opts[0]})`, towered || Boolean(spec.facilityCritical));
   }
 
   // 2. Callsign — always required
@@ -537,15 +553,18 @@ export function evaluateTransmission(rawText, spec, ctx) {
     // On a single strip, “runway three zero, right closed traffic” describes a turn.
     const numbered=/[lrc]$/i.test(spec.runway)?assigned:
       assigned.replace(/\b(?:left|right) (?:closed traffic|traffic|pattern|turn|crosswind|downwind|base)\b/g,"");
+    const runwayReports = brief ? numbered.replace(/\bgo around (?:on |over )?(?=\d{1,2}\b)/g,"runway ") : numbered;
     const ok = matchesRunway({digitText:runwayText,text:runwayText}, spec.runway)
-      && ![...numbered.matchAll(/\brunway (\d{1,2})\s*(left|right|center|l|r|c)?\b/g)]
+      && ![...runwayReports.matchAll(/\brunway (\d{1,2})\s*(left|right|center|l|r|c)?\b/g)]
         .some(m=>String(+m[1])+(m[2]?.[0]||"")!==spec.runway.toLowerCase());
-    checkItem(ok, `Runway ${spec.runway}`, Boolean(spec.runwayCritical));
+    const omitted = brief && !/\brunway\b|\b(?:go around|on|over) \d+\b|\b\d{1,2}[lrc]?\b/.test(runwayText);
+    if (omitted) coachRunway=true;
+    else checkItem(ok, `Runway ${spec.runway}`, Boolean(spec.runwayCritical));
   }
 
-  // Speech engines often render both "three zero" and "thirty" as 30.
-  // Only explicit grouped words in runway context justify a phraseology deduction.
-  for (const rwy of new Set([spec.runway,spec.holdShort,spec.crossRunway,spec.destination].filter(Boolean))) {
+  // Dictation can output "one one", "11" or "eleven" for identical audio.
+  // Score the runway value and side. Only coach spelling in text input.
+  if (!ctx.voice) for (const rwy of new Set([spec.runway,spec.holdShort,spec.crossRunway,spec.destination].filter(Boolean))) {
     const digits = String(rwy).match(/^\d{2}/)?.[0];
     if (!digits) continue;
     const tens=Object.keys(COMPOUND_NUMS).find(k=>COMPOUND_NUMS[k]===(+digits<20?digits:digits[0]+"0"));
@@ -616,8 +635,9 @@ export function evaluateTransmission(rawText, spec, ctx) {
   }
   const landingConflict=hasPhrase("cleared to land") &&
     /\b(?:go around|going around|cleared for takeoff|line up and wait|hold short|cleared for the option)\b/.test(norm.text);
+  const instructions=brief ? norm.text.replace(/\bunable to land\b/g,"") : norm.text;
   if (landingConflict || ((spec.holdShort || spec.crossRunway || spec.taxiCritical || spec.runwayCritical) &&
-      /\b(?:do not|don t|dont|not cleared|not clear|uncleared|cancel(?:ed|led)?|unable|negative clearance|negative cleared|no clearance|no cleared|never cleared)\b/.test(norm.text))) {
+      /\b(?:do not|don t|dont|not cleared|not clear|uncleared|cancel(?:ed|led)?|unable|negative clearance|negative cleared|no clearance|no cleared|never cleared)\b/.test(instructions))) {
     checkItem(false,"Clarify conflicting instructions",true);
   }
   if(spec.forbid?.some(hasPhrase) || (spec.holdShort && /\b(?:cleared for takeoff|line up and wait|taking runway|cross(?:ing)? runway)\b/.test(norm.text) && !spec.crossRunway)) {
@@ -647,8 +667,13 @@ export function evaluateTransmission(rawText, spec, ctx) {
       norm.text.endsWith(`${short} executive`);
     const hasClosing = endsWithApt;
     const ctafFreq = airport.freqs?.ctaf?.freq || "122.8";
-    checkItem(hasClosing, `Closing (${airport.shortName})`, false);
-    if (!hasClosing && ctx.voice && /\b(?:squat|squawk|scott|rock) traffic$/.test(norm.text)) {
+    if (brief && !hasClosing) coachAirport=true;
+    else checkItem(hasClosing, `Closing (${airport.shortName})`, false);
+    if (coachAirport || coachRunway) {
+      polishTips.push(coachAirport
+        ? `When able, name ${airport.shortName} at the start and end${coachRunway?" and include Runway "+spec.runway:""}. Nearby airports can share this frequency.`
+        : `When able, include Runway ${spec.runway} so other pilots know where to look.`);
+    } else if (!hasClosing && ctx.voice && /\b(?:squat|squawk|scott|rock) traffic$/.test(norm.text)) {
       polishTips.push("I couldn’t confirm the closing airport name. If you said "+airport.shortName+", edit the transcript to correct it.");
     } else if (!hasClosing) {
       polishTips.push(
@@ -714,6 +739,8 @@ export function evaluateTransmission(rawText, spec, ctx) {
     summary = `Include ${missingStandard.join(", ")}.`;
   } else if (missingStandard.length > 0) {
     summary = `Close, but you missed: ${missingStandard.join(", ")}.`;
+  } else if (coachAirport || coachRunway) {
+    summary = "You announced the go-around and identified yourself.";
   } else if (polishTips.length > 0) {
     summary = `Your message was clear. See the coaching note below.`;
   }

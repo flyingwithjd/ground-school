@@ -61,3 +61,38 @@ assert.equal(sessions[1].phrases.length,0);
 sessions[1].onend();
 assert.equal(ends,1);
 console.log("Aviation vocabulary, alternate hypotheses, negations and incorrect readbacks passed");
+
+const fieldAirport=createAirport("KSQF",{field:11});
+const occupied=situations.find(m=>m.id==="radio-occupied");
+const goAround=runwayPlan("KSQF",{field:11}).scenario(occupied.build(callsign,{})).steps.at(-1).evalSpec;
+const grade=(text,voice=true)=>evaluateTransmission(text,goAround,{voice,callsign,airport:fieldAirport});
+const brief="going around Skyhawk 575 Yankee";
+for (const input of [brief,"unable to land "+brief,"Skyhawk 575 Yankee going around","Squawk Field traffic Skyhawk 575 Yankee going around",
+  "Skyhawk 575 Yankee going around runway 11","Skyhawk 575 Yankee going around traffic on runway 11"]) {
+  const result=grade(input);
+  assert.ok(result.passed && !result.perfect && !result.needsReadback,input);
+  assert.equal(result.polishTips.length,1,input);
+  assert.ok(result.checklist.every(c=>c.ok),input);
+}
+assert.ok(grade(brief,false).passed);
+for(const input of ["going around","Skyhawk 575 Yankee","not "+brief,"going around Skyhawk 573 Yankee",
+  "Boulder traffic "+brief,"Boulder Field traffic "+brief,"Squawk Field tower "+brief,
+  brief+" runway 12",brief+" runway 11 right",brief+" landing","going around 29 Skyhawk 575 Yankee","going around 11 right Skyhawk 575 Yankee"]){
+  assert.ok(!grade(input).passed,input);
+}
+for (const number of ["11","one one","1 1","1-1","eleven"]) {
+  const full="Squawk Field traffic Skyhawk 575 Yankee going around runway "+number+" Squawk Field";
+  const result=grade(full);
+  assert.equal(result.score,100,number);
+  assert.deepEqual(result.polishTips,[]);
+  assert.ok(result.perfect);
+}
+for(const number of ["30","three zero","thirty"]){
+  const result=evaluateTransmission(raw.replace("30",number),spec,ctx);
+  assert.equal(result.score,100,number);
+  assert.deepEqual(result.polishTips,[]);
+}
+const towerGo=situations.find(m=>m.id==="radio-around").build(callsign,weather).steps.at(-1).evalSpec;
+assert.ok(!evaluateTransmission(brief,towerGo,ctx).passed);
+assert.ok(evaluateTransmission("going around runway heading Skyhawk 575 Yankee",towerGo,ctx).perfect);
+console.log("Brief CTAF go-arounds, tower instructions and voice runway scores passed");

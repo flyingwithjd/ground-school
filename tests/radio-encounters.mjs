@@ -48,6 +48,12 @@ for(let n=1;n<=36;n++){
       if(!voiceParts(text,msg.role))failures.set(s.id+" "+msg.role,text);
     }
     if(!s.evalSpec)continue;
+    if(s.id==="occupied-1"){
+      const ctx={airport,callsign,weather,voice:true};
+      assert.ok(evaluateTransmission("going around Skyhawk 575 Yankee",s.evalSpec,ctx).passed);
+      assert.equal(evaluateTransmission(s.hint,s.evalSpec,ctx).score,100);
+      assert.ok(!evaluateTransmission("going around runway "+(n%36+1)+" Skyhawk 575 Yankee",s.evalSpec,ctx).passed);
+    }
     for(const input of [s.hint,spokenExample(s.hint),s.builder.map(slot=>slot.opts[0]).join(", ")]){
       const r=evaluateTransmission(input,s.evalSpec,{airport,callsign,weather});
       if(!r.perfect)failures.set("grade "+s.id,[input,r.summary]);

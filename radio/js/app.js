@@ -1,10 +1,10 @@
-import {buildChoices,assemble} from "./build-call.js?v=2873e3ded8";
-import {situations,drawSituation} from "../data/situations.js?v=2873e3ded8";
-import {spokenExample,spokenPilotCall} from "./phraseology.js?v=2873e3ded8";
-import {runwayPlan,runwayNumber} from "../data/runways.js?v=2873e3ded8";
-import {localClips} from "./voice.js?v=2873e3ded8";
-import {welcome,library,bindTraining} from "./training.js?v=2873e3ded8";
-import {createMapScene} from "./map-scene.js?v=2873e3ded8";
+import {buildChoices,assemble} from "./build-call.js?v=be0a5aca16";
+import {situations,drawSituation} from "../data/situations.js?v=be0a5aca16";
+import {spokenExample,spokenPilotCall} from "./phraseology.js?v=be0a5aca16";
+import {runwayPlan,runwayNumber} from "../data/runways.js?v=be0a5aca16";
+import {localClips} from "./voice.js?v=be0a5aca16";
+import {welcome,library,bindTraining} from "./training.js?v=be0a5aca16";
+import {createMapScene} from "./map-scene.js?v=be0a5aca16";
 // Squawk School Radio Trainer — v3 Full-Screen Glass Cockpit Controller.
 // Hub: Callsign setup, natural multi-voice selector, Random Flight Generator, smooth in-place filtering,
 //      and research-backed Real-World Slang Decoder.
@@ -12,17 +12,17 @@ import {createMapScene} from "./map-scene.js?v=2873e3ded8";
 //      moving map (with magenta Direct-To line + Class D ring), floating ATC subtitle, and an ALWAYS-VISIBLE
 //      bottom thumb dock (Hold-to-Talk PTT, compact Tap-to-Build drawer, Type bar, Retry Call & Continue).
 
-import { whenUnlocked } from "../../js/gate.js?v=2873e3ded8";
-import { esc } from "../../js/core/util.js?v=2873e3ded8";
-import { createAirport, FEET_PER_UNIT, randomWeather } from "../data/airports.js?v=2873e3ded8";
-import { journey,secondLeg,MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=2873e3ded8";
-import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail, speakRunway } from "./callsign.js?v=2873e3ded8";
-import { createRadioAudio } from "./audio.js?v=2873e3ded8";
-import {speechHints} from "./radio-lexicon.js?v=2873e3ded8";
-import { interpretTransmission,evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=2873e3ded8";
-import { createAirportScene } from "./scene3d.js?v=2873e3ded8";
-import { createAirportDiagram } from "./diagram.js?v=2873e3ded8";
-import { termify, initTermPopovers } from "./terms.js?v=2873e3ded8";
+import { whenUnlocked } from "../../js/gate.js?v=be0a5aca16";
+import { esc } from "../../js/core/util.js?v=be0a5aca16";
+import { createAirport, FEET_PER_UNIT, randomWeather } from "../data/airports.js?v=be0a5aca16";
+import { journey,secondLeg,MISSION_CATALOG, generateRandomMission, pickAmbientChatter } from "../data/missions.js?v=be0a5aca16";
+import { AIRCRAFT_TYPES, buildCallsign, randomTail, sanitizeTail, speakRunway } from "./callsign.js?v=be0a5aca16";
+import { createRadioAudio } from "./audio.js?v=be0a5aca16";
+import {speechHints} from "./radio-lexicon.js?v=be0a5aca16";
+import { interpretTransmission,evaluateTransmission, createSpeechRecognizer } from "./evaluator.js?v=be0a5aca16";
+import { createAirportScene } from "./scene3d.js?v=be0a5aca16";
+import { createAirportDiagram } from "./diagram.js?v=be0a5aca16";
+import { termify, initTermPopovers } from "./terms.js?v=be0a5aca16";
 
 const STORE_KEY = "sqs.radio.v1";
 
@@ -1288,7 +1288,8 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
     const reply = single ? null : liveStep.atcReply || liveStep.atcConfirm;
     state.feedback = {
       kind: "ok",
-      title: res.perfect ? "Excellent" : `Good call`,
+      title: res.perfect ? "Excellent" : "Good call",
+      score: res.score,
       body: res.summary,
       checklist: res.checklist,
       tips: res.polishTips,
@@ -1511,7 +1512,7 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
         : "";
       html += `
         <div role="status" class="fs-fb ${esc(state.feedback.kind)}">
-          <div><b>${esc(state.feedback.title)}</b> ${state.feedback.title==="Excellent"?"":termify(state.feedback.body, seenT)}</div>
+          <div><b>${esc(state.feedback.title)}${state.feedback.score != null ? " · "+state.feedback.score+"%" : ""}</b> ${state.feedback.title==="Excellent"?"":termify(state.feedback.body, seenT)}</div>
           ${heardHtml}
           ${checksHtml}
           ${state.interpreted?`<details class="fs-interpret"><summary>How the trainer read it</summary><p>${esc(state.interpreted)}</p></details>`:""}
@@ -2020,7 +2021,7 @@ function startMission(meta, resume=null, single=null, carry=null, restart=null) 
         <div class="btns rd-restart-row"><button class="btn" id="restart-top">${single?"Repeat call":"Restart lesson"}</button><button class="btn" id="return-top">Flight library</button></div>
         <div class="rd-card">
           <span class="label">Radio notes</span>
-          <p class="rd-score-note">A call scores 100% only when it has every expected element (who you're calling, who you are, where you are, what you want, and the airport name again on a CTAF) with no phraseology slips. All critical items are required. You can continue with one minor omission. Transcript corrections replace the original score.</p>
+          <p class="rd-score-note">Your score averages all attempts. Correcting a transcript replaces that attempt. For voice calls, we check the runway number and side. The way your device writes the digits costs no points.</p>
           ${tips.length
             ? `<ul class="rd-tips-list">${tips.map((t) => `<li>${termify(t, seenT)}</li>`).join("")}</ul>`
             : `<p style="margin:0;color:var(--ink2)">No safety flags and clean readbacks. Try a random flight at real-world pace next.</p>`

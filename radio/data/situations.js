@@ -1,7 +1,7 @@
-import {buildEncounter} from "./encounters.js?v=2873e3ded8";
+import {buildEncounter} from "./encounters.js?v=be0a5aca16";
 // Short radio exchanges, in teaching order. All distances, positions and runway
 // references use the same airport frame as the full flights (runwayPlan).
-import {AIRPORTS} from "./airports.js?v=2873e3ded8";
+import {AIRPORTS} from "./airports.js?v=be0a5aca16";
 const traffic=[
   ["Bonanza eight eight Bravo","Bonanza 88B","bonanza","traffic2"],
   ["Skyhawk five zero niner Kilo","Skyhawk 509K","c172","traffic3"],
@@ -110,8 +110,8 @@ field("merge","Two joining downwind","entry_45",({hear,say})=>{
 });
 field("occupied","Runway still occupied","final_30",({hear,say})=>{
   hear("rwy_30_mid","still on Runway 30","You’re on final. Listen for the aircraft ahead.");
-  say("The runway is occupied. You’ve initiated a go-around. When workload permits, announce it for Runway 30.",
-    "going around Runway 30","landing Runway 30",{keywords:kw(go)});
+  say("The runway is occupied and you’re going around on Runway 30. Fly first. When able, announce the go-around and identify yourself.",
+    "going around Runway 30","landing Runway 30",{ctafGoAround:true,keywords:kw(go)});
 });
 field("clear","Tail past the line","clear_mid",({hear,say})=>{
   hear("final_3mi","three mile straight in Runway 30, full stop","You’ve turned onto Alfa. Check where the entire aircraft is.");
