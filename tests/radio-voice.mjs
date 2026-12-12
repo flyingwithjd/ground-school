@@ -88,6 +88,13 @@ try {
  await p.click("#fs-edit-heard");
  assert.equal(await p.inputValue("#fs-type-in"),interpretedLeg.replace("23","32"));
  await p.goto("http://127.0.0.1:8765/radio/?flight=sqf-pattern-first&rw02");
+ const fieldName="squac field traffic Skyhawk 575 Yankee right down when Runway 2 at 1,000 ft squawkfield";
+ await say(fieldName);
+ assert.match(await p.innerText(".fs-fb"),/Excellent · 100%/);
+ assert.equal(await p.innerText(".fs-heard p"),fieldName);
+ assert.deepEqual(await p.evaluate(()=>window.__rd.state.attempts.at(-1).checks.map(c=>c.ok)),Array(5).fill(true));
+ await p.click(".fs-interpret summary");
+ assert.match(await p.innerText(".fs-interpret p"),/^Squawk Field traffic .*right downwind Runway 2 at 1,000 ft Squawk Field$/);
  await p.click("#fs-exit");
  await p.click("[data-tab='4']");
  const pattern=p.locator("#single-list details").filter({hasText:"You're on final for Runway 2."}).first();

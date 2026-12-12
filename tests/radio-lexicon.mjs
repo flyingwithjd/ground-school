@@ -165,7 +165,7 @@ console.log("Spacing calls preserve runway numbers and reject wrong runways acro
 // Exercise real final-call specs with combinations of independent dictation
 // errors. Rotate the closing form so both airport positions get coverage.
 const pattern=MISSION_CATALOG.find(m=>m.id==="sqf-pattern-first").build(callsign,{},"guided");
-const names=["Squawk Field","squawkfield","Scofield","Sco Field","Schofield","Sko-field","Scott Field",
+const names=["squac field","Squawk Field","squawkfield","Scofield","Sco Field","Schofield","Sko-field","Scott Field",
   "rockfield","quack field","squat field","squawfield","squad filled","kwock feeld"];
 const aliases=["oh","won","to","tree","for","fife","six","seven","ate","niner"];
 let combinations=0;
@@ -226,3 +226,30 @@ for(const word of ["to","too","two","2"]){
   assert.ok(evaluateTransmission("Skyhawk one seven "+word+" Sierra Papa",{callsign:true},tailCtx).perfect);
   assert.ok(!evaluateTransmission("Skyhawk one eight "+word+" Sierra Papa",{callsign:true},tailCtx).passed);
 }
+
+// Generate independent onset, vowel, final consonant and word boundary
+// changes in both CTAF address positions, including out-of-dictionary words.
+const rw2=runwayPlan("KSQF",{field:2}).scenario(pattern).steps[0].evalSpec;
+const rw2ctx={voice:true,callsign,airport:createAirport("KSQF",{field:2})};
+const transcript="squac field traffic Skyhawk 575 Yankee right down when Runway 2 at 1,000 ft squawkfield";
+const replay=evaluateTransmission(transcript,rw2,rw2ctx);
+assert.equal(replay.score,100);
+assert.deepEqual(replay.checklist.map(c=>c.ok),Array(5).fill(true));
+const heardName=name=>interpretTransmission(name+" traffic Skyhawk 575 Yankee right down one for runway 2 "+name,rw2,rw2ctx);
+let airportForms=0;
+for(const initial of ["squ","skw","sqw","scw","qu"])for(const vowel of ["a","aw","o","au","oa"])
+  for(const last of ["c","k","ck","q","que"])for(const split of [""," ","-"])for(const end of ["field","filled","feeld","feel"]){
+    const name=initial+vowel+last+split+end;
+    assert.equal(heardName(name),"Squawk Field traffic Skyhawk 575 Yankee right downwind for runway 2 Squawk Field",name);
+    airportForms++;
+  }
+for(const name of ["Squac","Bakersfield","Springfield","Clark Field","Lake Field","Sky Field","Squawk Tower","Squawk Regional","Squac Airport"]){
+  assert.equal(heardName(name),name+" traffic Skyhawk 575 Yankee right downwind for runway 2 "+name);
+}
+assert.equal(interpretTransmission("Skyhawk passing squac field northbound",rw2,rw2ctx),"Skyhawk passing squac field northbound");
+assert.equal(interpretTransmission(transcript,rw2,{...rw2ctx,voice:false}),transcript);
+for(const role of ["Tower","Approach","Ground","Departure"]){
+  assert.equal(matchRadioPhrases("squac "+role+" Skyhawk 575 Yankee",ctx),"Squawk "+role+" Skyhawk 575 Yankee");
+  assert.equal(matchRadioPhrases("squac field "+role+" Skyhawk 575 Yankee",ctx),"squac field "+role+" Skyhawk 575 Yankee");
+}
+console.log(airportForms,"generated airport pronunciations passed in both opening and closing positions.");

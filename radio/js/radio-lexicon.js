@@ -1,4 +1,4 @@
-import {decodeRadioIntents} from "./radio-intent.js?v=5080fa52ea";
+import {decodeRadioIntents} from "./radio-intent.js?v=a9d23feb0b";
 
 // Shared speech vocabulary. Choose by airport environment, never by the answer
 // key. Each row is a spoken phrase followed by its common dictation variants.
@@ -73,18 +73,25 @@ function soundKey(s) {
     .replace(/aw|au|al(?=k)/g,"o").replace(/ee|ie(?=l)/g,"i").replace(/([flkts])\1+/g,"$1");
 }
 
-// Dictation may drop the initial S, medial W or final consonant before
-// "field" ("quack", "Scott", "Scofield"). Require both sounds and an
-// airport position in a CTAF call. Never apply this to a tower or tail.
+// Dictation frequently invents spellings for the fictional station name.
+// Fold hard C/Q/K sounds within that syllable only, before joining "field".
+// The clipped pronunciation needs the second syllable as corroboration.
+function squawkSound(name,withField) {
+  const key=soundKey(name.toLowerCase().replace(/(?:que|[cq]+)$/,"k"))
+    .replace(/^sch/,"sk").replace(/^(s?)[cq]w/,"$1kw")
+    .replace(/^sq/,"skw").replace(/([ao])\1+/g,"$1").replace(/o[aw](?=[ktd]|$)/,"o");
+  if(/^skw[ao][ktd]$/.test(key))return true;
+  return withField && /^(?:skw?[ao][ktd]?|kw[ao][ktd]|rok)$/.test(key);
+}
+
 export function matchFieldName(text) {
   const repair=(original,name,field)=>{
-    const first=soundKey(name).replace(/^sch/,"sk").replace(/ow$/,"o");
-    const second=soundKey(field).replace(/led$/,"ld");
-    if(!/^(?:skw?[ao][ktd]?|kw[ao][ktd]|rok)$/.test(first) || !/^f[ie]lds?$/.test(second))return original;
+    const end=soundKey(field).replace(/led$/,"ld");
+    if(!squawkSound(name,true) || !/^f[ie]ld?s?$/.test(end))return original;
     return "Squawk Field";
   };
-  return text.replace(/^\s*([a-z]{3,10})[\s-]*((?:f|ph)[a-z]{3,6})\b(?=[\s,.:;-]+traffic\b)/i,repair)
-    .replace(/\b([a-z]{3,10})[\s-]*((?:f|ph)[a-z]{3,6})\b(?=(?:[\s,.-]+traffic)?[\s,.!?]*$)/i,repair);
+  return text.replace(/^\s*([a-z]{3,10})[\s‑–-]*((?:f|ph)[a-z]{3,6})\b(?=[\s,.:;-]+traffic\b)/i,repair)
+    .replace(/\b([a-z]{3,10})[\s‑–-]*((?:f|ph)[a-z]{3,6})\b(?=(?:[\s,.-]+traffic)?[\s,.!?]*$)/i,repair);
 }
 
 function index(rows) {
@@ -238,6 +245,15 @@ function runwaySpeech(text,support){
 const protectedWord=/^(?:no|not|never|negative|unable|cancel|cancelled|canceled|without|don|do|left|right|center|north|east|south|west|zero|one|two|three|four|five|six|seven|eight|nine|niner)$/i;
 export function matchRadioPhrases(raw,{airport,alternatives=[]}={}) {
   const {exact,fuzzy}=vocabulary(airport);
+  // Only repair the station name in an addressed call. Preserve the role
+  // spoken by the pilot and never turn "Squawk Field Tower" into "Squawk Tower".
+  if(airport?.type==="towered"){
+    raw=raw.replace(/^\s*([a-z]{3,10})[\s-]*(tower|ground|approach|departure)\b/i,
+      (original,name,role)=>{
+        const station=airport.freqs?.[role.toLowerCase()]?.label;
+        return station?.startsWith("Squawk ") && squawkSound(name,false) ? station : original;
+      });
+  }
   const words=[...raw.matchAll(/[a-z0-9]+/gi)];
   const support=alternatives.map(s=>" "+s.toLowerCase().replace(/[^a-z0-9]+/g," ")+" ");
   let result="",cursor=0;
