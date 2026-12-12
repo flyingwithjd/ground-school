@@ -16,7 +16,7 @@ for (const voice of Object.values(phrases)) {
   for(const id of Object.values(voice))assert.ok(existsSync(new URL("../radio/audio/"+id+".mp3",import.meta.url)),id);
 }
 const fails=new Map();
-let count=0;
+let count=0,voiceCount=0;
 for(let n=1;n<=36;n++) for(const tail of ["N831FW","N172SP","N72JD"])for(const m of situations){
   const callsign=buildCallsign(tail);
   const selection={field:n,tower:n};
@@ -37,10 +37,23 @@ for(let n=1;n<=36;n++) for(const tail of ["N831FW","N172SP","N72JD"])for(const m
       count++;
       if(!result.perfect)fails.set("grade "+s.id,[input,result.summary,normalizeAviationText(input).digitText]);
     }
+    // Simulate common dictation errors throughout each exchange, including
+    // callsigns and traffic sequence, without sending the grader an answer.
+    const heard=spokenExample(s.hint).replace(/\bsquawk field\b/gi,"Scofield")
+      .replace(/\btwo\b/gi,"to").replace(/\bfour\b/gi,"for")
+      .replace(/\bright\b/gi,"write").replace(/\bdownwind\b/gi,"down when");
+    for(const input of [heard,heard.replace(/[,.]/g,"")]){
+      // With no pause, "one for departure" needs independent evidence for 14.
+      const alternatives=/runway (one|to|three) for departure/i.test(input)
+        ? [input.replace(/ for departure/i," four departure")] : [];
+      const result=evaluateTransmission(input,s.evalSpec,{...ctx,voice:true,alternatives});
+      voiceCount++;
+      if(!result.perfect)fails.set("voice "+s.id,[input,result.summary,result.polishTips]);
+    }
     const bad=s.builder.map(b=>b.opts.at(-1) && b.label!=="Aircraft"?b.opts.at(-1):b.opts[0]).join(", ");
     if(evaluateTransmission(bad,s.evalSpec,ctx).passed)fails.set("bad "+s.id,bad);
   }
 }
 for(const [k,v] of fails)console.log(k,v);
 assert.equal(fails.size,0);
-console.log(situations.length,"situations,",count,"example checks across 36 runway settings passed");
+console.log(situations.length,"situations,",count,"example checks and",voiceCount,"simulated transcripts across 36 runway settings passed");

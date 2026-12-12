@@ -12,8 +12,10 @@ try {
    const tower=location.search.includes("radio-continue");
    const spacing=location.search.includes("radio-spacing");
    const occupied=location.search.includes("radio-occupied");
-   localStorage.setItem("sqs.radio.v1",JSON.stringify({natural:false,tail:tower||occupied||spacing?"N575Y":"N831FW",runways:{field:spacing?34:occupied?11:30,tower:location.search.includes("rw12")?12:30},inputMode:"ptt",light:true}));
-   if(tower||occupied||spacing) speechSynthesis.speak=u=>{u.onstart?.();setTimeout(()=>u.onend?.(),10)};
+   const final=location.search.includes("rw02");
+   const practice=tower||occupied||spacing||final;
+   localStorage.setItem("sqs.radio.v1",JSON.stringify({natural:false,tail:practice?"N575Y":"N831FW",runways:{field:final?2:spacing?34:occupied?11:30,tower:location.search.includes("rw12")?12:30},inputMode:"ptt",light:true}));
+   if(practice) speechSynthesis.speak=u=>{u.onstart?.();setTimeout(()=>u.onend?.(),10)};
    window.SpeechRecognitionPhrase=class{constructor(phrase){this.phrase=phrase}};
    window.SpeechRecognition=window.webkitSpeechRecognition=class {
      phrases=[];
@@ -67,6 +69,22 @@ try {
  await p.click("#fs-reset");
  await p.click("#confirm-reset");
  assert.deepEqual(await p.evaluate(()=>[window.__rd.state.stepIdx,window.__rd.state.attempts.length]),[0,0]);
+ await p.goto("http://127.0.0.1:8765/radio/?flight=sqf-pattern-first&rw02");
+ await p.click("#fs-exit");
+ await p.click("[data-tab='4']");
+ const pattern=p.locator("#single-list details").filter({hasText:"You're on final for Runway 2."}).first();
+ await pattern.locator("summary").click();
+ await pattern.locator(".rd-answer").filter({hasText:"You're on final for Runway 2."}).first().click();
+ for(const opening of ["squawkfield","Scofield"]){
+   const raw=opening+" traffic Skyhawk 575 Yankee final Runway to full stop squawkfield";
+   await say(raw);
+   assert.match(await p.innerText(".fs-fb"),/Excellent · 100%/);
+   assert.equal(await p.innerText(".fs-heard p"),raw);
+   await p.click(".fs-interpret summary");
+   assert.match(await p.innerText(".fs-interpret"),/Squawk Field traffic.*Runway 2 full stop Squawk Field/);
+   assert.deepEqual(await p.evaluate(()=>window.__rd.state.attempts.at(-1).checks.map(c=>c.ok)),Array(6).fill(true));
+   if(opening==="squawkfield")await p.click("#fs-retry-btn");
+ }
  await p.goto("http://127.0.0.1:8765/radio/?flight=radio-spacing");
  await p.click("#fs-listen-next");
  await say("squawkfield traffic Skyhawk 75 Yankee extending right down when Runway 34 to follow squawk field");

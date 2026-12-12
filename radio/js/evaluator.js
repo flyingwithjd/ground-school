@@ -3,8 +3,8 @@
 // real-world slang ("nineteen one", "point niner", "wilco"), mandatory readbacks (AIM 4-4-7),
 // and returns a full item-by-item checklist for crisp retryable feedback.
 
-import {matchFieldName,matchRadioPhrases,WORD_TO_DIGIT,COMPOUND_NUMS} from "./radio-lexicon.js?v=c81dabce9f";
-import { PHONETIC, speakRunway } from "./callsign.js?v=c81dabce9f";
+import {matchFieldName,matchRadioPhrases,startsRadioPhrase,WORD_TO_DIGIT,COMPOUND_NUMS} from "./radio-lexicon.js?v=651b45da8b";
+import { PHONETIC, speakRunway } from "./callsign.js?v=651b45da8b";
 
 const PHONETIC_TO_CHAR = {};
 for (const [ch, word] of Object.entries(PHONETIC)) {
@@ -206,7 +206,7 @@ export function normalizeAviationText(raw) {
   const isPreposition = (w,i) => {
     if (w !== "to" && w !== "for") return false;
     if (w === "to" && /^(?:climb|climbing|descend|descending|up|down)$/.test(words[i-1])) return true;
-    return afterRunway(i) || /^(?:follow|join|avoid|the|a|an|departure|takeoff|landing|full|touch|stop|low|approach|option|traffic|runway|taxi|north|south|east|west|northbound|southbound|eastbound|westbound|land|depart|remain|cross|parking|pattern|closed)$/.test(words[i+1]);
+    return afterRunway(i) || startsRadioPhrase(w,words[i+1]);
   };
 
   // Convert words to digit tokens
@@ -261,8 +261,12 @@ function matchesCallsign(norm, callsign, allowAbbrev = true) {
   for (let i=0; i<parts.length; i++) {
     if (!/^n?\d+[a-z]{0,2}$/.test(parts[i])) continue;
     let id = parts[i].replace(/^n/,"");
-    while (i+1<parts.length && !["for","to","too"].includes(norm.words[i+1])) {
+    while (i+1<parts.length) {
       if (norm.words[i+2]==="miles") break;
+      // A digit or phonetic letter continues a registration ("one seven
+      // to Sierra Papa"). A following request ends it ("575 for taxi").
+      if (["for","to"].includes(norm.words[i+1]) && (startsRadioPhrase(norm.words[i+1],norm.words[i+2]) ||
+          !/^(?:\d+[a-z]{0,2}|[a-z]{1,2})$/.test(parts[i+2]))) break;
       const next = parts[i+1];
       if (/^\d+[a-z]{0,2}$/.test(next) && !/[a-z]$/.test(id) ||
           /^[a-z]$/.test(next) && !/[a-z]{2}$/.test(id) && norm.words[i+1]!=="a" ||
@@ -462,7 +466,13 @@ export function evaluateTransmission(rawText, spec, ctx) {
       : towered ? opts.some(o=>norm.text.startsWith(o+" "))
       : opts.some(o => norm.text.includes(o));
     if (brief && !ok) coachAirport=true;
-    else checkItem(ok, spec.facilityLabel || `Facility (${opts[0]})`, towered || Boolean(spec.facilityCritical));
+    else {
+      const station=towered && Object.values(airport.freqs || {}).find(f=>f.label?.toLowerCase()===opts[0]);
+      checkItem(ok, spec.facilityLabel || station?.label || `Facility (${opts[0]})`, towered || Boolean(spec.facilityCritical));
+      if (!ok && station && airport.id==="KSQR" && /^squawk field (?:tower|ground|approach|departure|traffic)\b/.test(norm.text)) {
+        polishTips.push(`Squawk Field is non-towered. You’re at Squawk Regional. Start with “${station.label}”.`);
+      }
+    }
   }
 
   // 2. Callsign — always required
@@ -542,8 +552,9 @@ export function evaluateTransmission(rawText, spec, ctx) {
   // 4b. Runway assignment / readback
   if (spec.runway) {
     const assigned = spec.holdShort ? norm.digitText.replace(/\bhold(?:ing)? short (?:of )?(?:the )?(?:runway )?\d+(?:\s*(?:left|right|center|l|r|c))?\b/g,"") : norm.digitText;
-    // Isolate numbers used for positions and abbreviated registrations from runway calls.
+    // Exclude positions, traffic sequence and registrations from runway calls.
     const runwayText = assigned.replace(/\b\d+ (?:miles?|nm)\b/g,"")
+      .replace(/\brunway number\b/g,"runway").replace(/\bnumber \d+\b/g,"")
       .replace(/\b(?:skyhawk|cessna|archer|piper|november|cherokee|bonanza) \d+[a-z]{0,2}\b/g,"");
     // On a single strip, “runway three zero, right closed traffic” describes a turn.
     const numbered=/[lrc]$/i.test(spec.runway)?assigned:

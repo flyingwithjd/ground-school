@@ -1,7 +1,7 @@
-import {buildEncounter} from "./encounters.js?v=c81dabce9f";
+import {buildEncounter} from "./encounters.js?v=651b45da8b";
 // Short radio exchanges, in teaching order. All distances, positions and runway
 // references use the same airport frame as the full flights (runwayPlan).
-import {AIRPORTS} from "./airports.js?v=c81dabce9f";
+import {AIRPORTS} from "./airports.js?v=651b45da8b";
 const traffic=[
   ["Bonanza eight eight Bravo","Bonanza 88B","bonanza","traffic2"],
   ["Skyhawk five zero niner Kilo","Skyhawk 509K","c172","traffic3"],
@@ -149,7 +149,7 @@ ground("intersection","Full length needed","twy_b_f",({listen,say})=>{
 });
 tower("short","Departure delayed","hs_28r",({say})=>{
   say("At Mike, ready to depart. Call Tower holding short of Runway 28R.",
-    "holding short Runway 28R at Mike, ready for departure","lined up Runway 28R",{holdShort:"28R",keywords:kw("ready|departure")},"hold short Runway 28R, landing traffic");
+    "holding short Runway 28R at Mike, ready for departure","lined up Runway 28R",{holdShort:"28R",keywords:kw("Ready for departure|ready|departure")},"hold short Runway 28R, landing traffic");
   say("Read back the hold instruction with the parallel designator.","hold short Runway 28R","cleared for takeoff Runway 28R",{holdShort:"28R"});
 });
 tower("lineup","One clearance at a time","hs_28r",({listen,say})=>{

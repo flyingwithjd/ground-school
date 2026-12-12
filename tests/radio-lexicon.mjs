@@ -3,6 +3,7 @@ import {buildCallsign,speakRunway} from "../radio/js/callsign.js";
 import {normalizeAviationText,createSpeechRecognizer,evaluateTransmission,interpretTransmission} from "../radio/js/evaluator.js";
 import {speechHints,matchRadioPhrases} from "../radio/js/radio-lexicon.js";
 import {createAirport,randomWeather} from "../radio/data/airports.js";
+import {MISSION_CATALOG} from "../radio/data/missions.js";
 import {situations} from "../radio/data/situations.js";
 import {runwayPlan} from "../radio/data/runways.js";
 
@@ -160,3 +161,68 @@ for(const [input,expected] of [
   assert.equal(normalizeAviationText(input).digitText,expected);
 }
 console.log("Spacing calls preserve runway numbers and reject wrong runways across all 36 headings.");
+
+// Exercise real final-call specs with combinations of independent dictation
+// errors. Rotate the closing form so both airport positions get coverage.
+const pattern=MISSION_CATALOG.find(m=>m.id==="sqf-pattern-first").build(callsign,{},"guided");
+const names=["Squawk Field","squawkfield","Scofield","Sco Field","Schofield","Sko-field","Scott Field",
+  "rockfield","quack field","squat field","squawfield","squad filled","kwock feeld"];
+const aliases=["oh","won","to","tree","for","fife","six","seven","ate","niner"];
+let combinations=0;
+for(let n=1;n<=36;n++){
+  const airport=createAirport("KSQF",{field:n});
+  const spec=runwayPlan("KSQF",{field:n}).scenario(pattern).steps.find(s=>s.id==="pf-final").evalSpec;
+  const grade=(text,voice=true)=>evaluateTransmission(text,spec,{voice,callsign,airport});
+  const digits=[...String(n)].map(d=>aliases[d]);
+  // A pause disambiguates "one for, full stop" from "one, for full stop".
+  const variants=new Set([String(n),speakRunway(n),digits.join(" ")+(n>9 && n%10===4?",":""),digits.join("")]);
+  for(const [i,name] of names.entries()){
+    for(const number of variants){
+      for(const intent of ["full stop","touch and go","low approach","stop and go"]){
+        const closing=names[(i+n)%names.length];
+        const text=`${name} traffic Skyhawk 575 Yankee final Runway ${number} ${intent} ${closing}`;
+        const result=grade(text);
+        assert.ok(result.perfect,text+" for "+n+" "+result.summary);
+        combinations++;
+      }
+    }
+  }
+  const call=number=>`Scofield traffic Skyhawk 575 Yankee final Runway ${number} full stop squawkfield`;
+  for(const wrong of [n%36+1,n+" left",n+" right",n+"2",""]){
+    assert.ok(!grade(call(wrong)).passed,call(wrong)+" for "+n);
+  }
+  if(n===2){
+    for(const opening of ["squawkfield","Scofield"]){
+      const text=call("to").replace("Scofield",opening);
+      const result=grade(text);
+      assert.equal(result.score,100,text);
+      assert.equal(result.checklist.filter(c=>c.ok).length,6);
+      assert.equal(interpretTransmission(text,spec,{voice:true,airport}),"Squawk Field traffic Skyhawk 575 Yankee final Runway 2 full stop Squawk Field");
+    }
+    assert.ok(!grade(call("to"),false).passed);
+    for(const phrase of ["two miles final","number two final","final to","final runway to the ramp","final runway for","final runway to left"]){
+      assert.ok(!grade(call("to").replace("final Runway to",phrase)).passed,phrase);
+    }
+    for(const other of ["Clark Field","Springfield","Sky Field","Squawk Regional","Squawk Tower","Scott Tower"]){
+      assert.ok(!grade(call("to").replace("Scofield",other)).checklist[0].ok,other);
+    }
+  }
+}
+console.log(combinations,"combined final-call transcripts passed across 36 runways.");
+
+// A second transcript can resolve a homophone, never an explicit error.
+const hear=(text,...alternatives)=>matchRadioPhrases(text,{...field,alternatives});
+const ambiguous="runway one for departure";
+assert.equal(hear(ambiguous),ambiguous);
+assert.equal(hear(ambiguous,"runway one four departure"),"runway 14 departure");
+assert.equal(hear(ambiguous,"runway 14 departure"),"runway 14 departure");
+assert.equal(hear(ambiguous,"runway 14 departure","runway 1 for departure"),ambiguous);
+for(const input of ["runway 1 for departure","runway 15 departure","runway three for departure",
+    "runway one for departure runway 15","runway 34 to follow","runway two for the option","final to full stop"]){
+  assert.equal(hear(input,"runway 14 departure"),input);
+}
+const tailCtx={...field,callsign:buildCallsign("N172SP")};
+for(const word of ["to","too","two","2"]){
+  assert.ok(evaluateTransmission("Skyhawk one seven "+word+" Sierra Papa",{callsign:true},tailCtx).perfect);
+  assert.ok(!evaluateTransmission("Skyhawk one eight "+word+" Sierra Papa",{callsign:true},tailCtx).passed);
+}

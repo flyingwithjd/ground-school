@@ -1,6 +1,6 @@
 // Each random draw keeps its original teaching objective, but places it in a
 // longer sequence. The flight seed fixes the choices for Restart lesson.
-import {AIRPORTS} from "./airports.js?v=c81dabce9f";
+import {AIRPORTS} from "./airports.js?v=651b45da8b";
 const pick=list=>list[Math.floor(Math.random()*list.length)];
 const check=(...keys)=>keys.map(k=>({label:k.split("|")[0],any:k.split("|"),critical:true}));
 const right={runway:"28R",runwayCritical:true};
@@ -121,7 +121,7 @@ export function buildEncounter(anchor,cases,cs,weather,options) {
         {runway:"28L",runwayCritical:true,taxiways:["A","M"],taxiCritical:true},"cross Runway 28L","Runway 28L, taxi via Alfa Mike");
       move("Follow the route you copied.","Taxi and hold short",["twy_a_f","twy_a_c","twy_a_d","twy_a_m","hs_28l"]);
       call("tower","Switch to Tower and report ready at Mike for Runway 28L.","holding short Runway 28L at Mike, ready for departure",
-        {holdShort:"28L",keywords:check("ready|departure")},"holding short Runway 28R");
+        {holdShort:"28L",keywords:check("Ready for departure|ready|departure")},"holding short Runway 28R");
       call("tower","Read back your clearance.","Runway 28L, cleared for takeoff",
         {runway:"28L",runwayCritical:true,keywords:check("cleared for takeoff|cleared takeoff")},"line up and wait","Runway 28L, cleared for takeoff");
       move("Final and runway checked.","Depart on the far runway",["rwy_28l_lu","rwy_28l_md","upwind_28l"]);
@@ -142,7 +142,7 @@ export function buildEncounter(anchor,cases,cs,weather,options) {
       "Enter the runway","Taxi instructions stop at the hold line.");
     if(key==="blocked"||(!["short","lineup"].includes(key)&&Math.random()<.35)){
       call("tower","Switch to Tower. Report ready at Mike for Runway 28R.","holding short Runway 28R at Mike, ready for departure",
-        {holdShort:"28R",keywords:check("ready|departure")},"lined up Runway 28R");
+        {holdShort:"28R",keywords:check("Ready for departure|ready|departure")},"lined up Runway 28R");
       part("blocked");
     }else part("short");
     const lineup=key==="lineup" || (key!=="straight" && Math.random()<.45);

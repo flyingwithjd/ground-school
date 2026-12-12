@@ -70,12 +70,14 @@ function soundKey(s) {
     .replace(/aw|au|al(?=k)/g,"o").replace(/ee|ie(?=l)/g,"i").replace(/([flkts])\1+/g,"$1");
 }
 
-// A clipped initial S or weak W is common in "Squawk". Require the field
-// sound too and restrict the relaxed match to the two airport slots.
+// Dictation may drop the initial S, medial W or final consonant before
+// "field" ("quack", "Scott", "Scofield"). Require both sounds and an
+// airport position in a CTAF call. Never apply this to a tower or tail.
 export function matchFieldName(text) {
   const repair=(original,name,field)=>{
-    const syllable=soundKey(name);
-    if(!/^(?:s?kw[ao][kt]|sk[ao][kt]|rok)$/.test(syllable) || soundKey(field).replace(/led$/,"ld")!=="fild")return original;
+    const first=soundKey(name).replace(/^sch/,"sk").replace(/ow$/,"o");
+    const second=soundKey(field).replace(/led$/,"ld");
+    if(!/^(?:skw?[ao][ktd]?|kw[ao][ktd]|rok)$/.test(first) || !/^f[ie]lds?$/.test(second))return original;
     return "Squawk Field";
   };
   return text.replace(/^\s*([a-z]{3,10})[\s-]*((?:f|ph)[a-z]{3,6})\b(?=[\s,.:;-]+traffic\b)/i,repair)
@@ -143,11 +145,45 @@ const suffixes=[
   ["left",/left$|lift$|lefft$|lef$|l$/],
 ];
 
-function runwaySpeech(text){
+// A connector can end an existing number. An explicit "runway" opens
+// a number slot before an intention ("runway to full stop"). Keep true
+// connectors in "runway three to follow" and "runway two for departure".
+export function startsRadioPhrase(word,next,runwayDigits=null) {
+  if(word!=="to" && word!=="for")return false;
+  if(/^(?:full|touch|stop|low|approach|option|departure|takeoff|landing|traffic|pattern|closed)$/.test(next)){
+    if(runwayDigits===0)return false;
+    if(runwayDigits===1 && word==="to" && /^(?:full|touch|stop|low|departure)$/.test(next))return false;
+    return true;
+  }
+  return /^(?:follow|join|avoid|the|a|an|runway|taxi|north|south|east|west|northbound|southbound|eastbound|westbound|land|depart|remain|cross|parking)$/.test(next);
+}
+
+// "One for departure" normally means 1 for departure. Recover 14
+// only when another transcript explicitly gives the same two sounds
+// as digits in the same phrase. Never choose by the lesson's answer.
+function corroboratesFour(number,next,support){
+  let confirmed=false;
+  for(const alt of support){
+    const slots=alt.split(" runway ");
+    if(slots.length!==2)continue;
+    const [a,b,c]=slots[1].split(" ");
+    if(b==="for"){
+      if(/^\d+$/.test(a))return false;
+      continue;
+    }
+    const value=b===next ? numbers.get(a) : c===next ? numbers.get(a+" "+b) : null;
+    if(value!==number)return false;
+    confirmed=true;
+  }
+  return confirmed;
+}
+
+function runwaySpeech(text,support){
   // A runway phrase, a bare readback, or the start of an instruction
   // opens a slot. A callsign, frequency, heading or position does not.
   const slot=/(?:\b(?:runway|cross(?:ing)?|hold(?:ing)? short(?: of)?|continu(?:e|ing)|cleared (?:to land|for takeoff)|correction|downwind|base|final)\b|^)[\s,.:–-]*/gi;
   let result="",cursor=0;
+  const single=text.match(/\brunway\b/gi)?.length===1;
   for(const m of text.matchAll(slot)){
     const start=m.index+m[0].length;
     if(start<cursor)continue;
@@ -159,8 +195,27 @@ function runwaySpeech(text){
     for(let i=tokens.length;i>0;i--){
       const spoken=tokens.slice(0,i).map(t=>t[0]).join(" ").toLowerCase();
       const key=spoken.replaceAll(" ","");
-      // "Niner" is a complete digit, never "nine R".
-      if(numbers.has(key))continue;
+      // Use the same bounded number grammar with or without a parallel
+      // suffix. Do this before the general number/phrase normalizer, so the
+      // interpretation shown to the student includes the repaired number.
+      const plain=numbers.get(spoken) ?? numbers.get(key);
+      if(plain){
+        // Without "runway", "final to ..." or "downwind for ..." may just
+        // introduce an intention. Never infer a missing runway from these.
+        if(!/^runway\b/i.test(m[0]) || i>2)continue;
+        const last=tokens[i-1][0].toLowerCase();
+        const next=tokens[i]?.[0].toLowerCase();
+        if(startsRadioPhrase(last,next,i-1)){
+          if(i!==2 || last!=="for" || /^\d/.test(spoken) || !single ||
+              !corroboratesFour(plain,next,support))continue;
+        }
+        // Leave clear speech alone, including "niner" (never "nine R").
+        if(!/\b(?:to|for)\b/.test(spoken) && (i>1 || /^\d+$/.test(key) ||
+          WORD_TO_DIGIT[key] || COMPOUND_NUMS[key]))break;
+        result+=text.slice(cursor,start)+plain;
+        cursor=start+tokens[i-1].index+tokens[i-1][0].length;
+        break;
+      }
       const side=suffixes.find(([,pattern])=>pattern.test(key));
       if(!side)continue;
       const value=key.replace(side[1],"");
@@ -210,5 +265,9 @@ export function matchRadioPhrases(raw,{airport,alternatives=[]}={}) {
     cursor=end;
     i=j-1;
   }
-  return runwaySpeech(result+raw.slice(cursor));
+  // Sequence numbers have their own cue, often immediately before
+  // "runway". Do not let "number to" turn into a runway assignment.
+  const repaired=(result+raw.slice(cursor)).replace(/\bnumber\s+(to|for)\b/gi,
+    (_,word)=>"number "+WORD_TO_DIGIT[word.toLowerCase()]);
+  return runwaySpeech(repaired,support);
 }

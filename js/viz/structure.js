@@ -5,11 +5,11 @@
 // with leader lines to the part they name.
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { buildPlane } from "./c172-model.js?v=c81dabce9f";
-import { buildClassic } from "./classic-models.js?v=c81dabce9f";
-import { frame, chips } from "./base.js?v=c81dabce9f";
-import { viewControl, sideName } from "./viewctl.js?v=c81dabce9f";
-import { h, s, reduced, clamp } from "../core/util.js?v=c81dabce9f";
+import { buildPlane } from "./c172-model.js?v=651b45da8b";
+import { buildClassic } from "./classic-models.js?v=651b45da8b";
+import { frame, chips } from "./base.js?v=651b45da8b";
+import { viewControl, sideName } from "./viewctl.js?v=651b45da8b";
+import { h, s, reduced, clamp } from "../core/util.js?v=651b45da8b";
 
 const ACC = 0x3b82f6, INK = 0xf2f1ec, BG = 0x0a0a0b, D = Math.PI / 180;
 const TYPES = {

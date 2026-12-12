@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {MISSION_CATALOG,generateRandomMission,secondLeg} from "../radio/data/missions.js";
+import {runwayPlan} from "../radio/data/runways.js";
 import {situations} from "../radio/data/situations.js";
 import {buildEncounter} from "../radio/data/encounters.js";
 import {buildCallsign} from "../radio/js/callsign.js";
@@ -61,6 +62,21 @@ for(const id of ["radio-searching","radio-sighted"]){
    assert.equal(grade(s,"traffic not in sight Skyhawk 575Y").contact,"searching");
  }
 }
+// The tower belongs to Squawk Regional. A position report and a
+// departure request are separate parts of this first call.
+const crossing=situations.find(m=>m.id==="radio-crossing");
+const far=runwayPlan("KSQR",{tower:5}).scenario(buildEncounter(crossing,situations,callsign,weather,{}));
+const first=far.steps.find(s=>s.evalSpec?.holdShort==="5L");
+const heard="squawkfield Tower Skyhawk 575 Yankee holding short of Runway five left";
+const towerCall=text=>evaluateTransmission(text,first.evalSpec,{...ctx,voice:true});
+assert.deepEqual(towerCall(heard).missingCritical,["Squawk Tower","Ready for departure"]);
+assert.match(towerCall(heard).polishTips.join(" "),/Squawk Field is non-towered.*Squawk Regional.*Squawk Tower/);
+const corrected=heard.replace("squawkfield","Squawk");
+assert.deepEqual(towerCall(corrected).missingCritical,["Ready for departure"]);
+assert.ok(towerCall(corrected+" at Mike ready for departure").perfect);
+assert.ok(!towerCall(heard+" at Mike ready for departure").passed);
+assert.ok(!towerCall(corrected.replace("Tower","Ground")+" ready for departure").passed);
+
 const leg=secondLeg.build(callsign,weather,"guided");
 assert.equal(leg.initialTraffic.length,0);
 assert.equal(leg.steps.find(s=>s.stageTraffic).id,"inbound-leg");
