@@ -3,8 +3,8 @@
 // real-world slang ("nineteen one", "point niner", "wilco"), mandatory readbacks (AIM 4-4-7),
 // and returns a full item-by-item checklist for crisp retryable feedback.
 
-import {matchFieldName,matchRadioPhrases,WORD_TO_DIGIT,COMPOUND_NUMS} from "./radio-lexicon.js?v=7372c953a7";
-import { PHONETIC, speakRunway } from "./callsign.js?v=7372c953a7";
+import {matchFieldName,matchRadioPhrases,WORD_TO_DIGIT,COMPOUND_NUMS} from "./radio-lexicon.js?v=c81dabce9f";
+import { PHONETIC, speakRunway } from "./callsign.js?v=c81dabce9f";
 
 const PHONETIC_TO_CHAR = {};
 for (const [ch, word] of Object.entries(PHONETIC)) {
@@ -189,10 +189,25 @@ export function normalizeAviationText(raw) {
 
   const words = s.split(" ").filter(Boolean);
 
-  // Keep prepositions out of number groups ("30 for departure" otherwise becomes 34).
-  // Retain speech homophones inside numeric phrases and callsigns.
-  const isPreposition = (w,i) => (w==="to" && /^(?:climb|climbing|descend|descending|up|down)$/.test(words[i-1])) || (w === "for" || w === "to") &&
-    /^(?:the|a|an|departure|takeoff|landing|full|touch|stop|low|approach|option|traffic|runway|taxi|north|south|east|west|northbound|southbound|eastbound|westbound|land|depart|remain|cross|parking|pattern|closed)$/.test(words[i+1]);
+  // "To" and "for" may be digits inside a runway number, but never a
+  // third digit ("runway three four to follow"). Keep this independent
+  // of the assigned runway and leave explicit extra digits intact.
+  const runwayLead = /^(?:runway|downwind|crosswind|base|final|cross|crossing|short)$/;
+  const digit = w => WORD_TO_DIGIT[w] ?? w;
+  const afterRunway = i => {
+    const last = words[i-1], prev = words[i-2];
+    if (runwayLead.test(prev)) {
+      // Spoken tens can still take a ones digit, e.g. "thirty for".
+      return /^\d{2}$/.test(last) || /^(?:1\d|[4-9])$/.test(COMPOUND_NUMS[last] ?? digit(last));
+    }
+    return runwayLead.test(words[i-3]) && /^(?:\d|20|30)$/.test(COMPOUND_NUMS[prev] ?? digit(prev))
+      && /^\d$/.test(digit(last));
+  };
+  const isPreposition = (w,i) => {
+    if (w !== "to" && w !== "for") return false;
+    if (w === "to" && /^(?:climb|climbing|descend|descending|up|down)$/.test(words[i-1])) return true;
+    return afterRunway(i) || /^(?:follow|join|avoid|the|a|an|departure|takeoff|landing|full|touch|stop|low|approach|option|traffic|runway|taxi|north|south|east|west|northbound|southbound|eastbound|westbound|land|depart|remain|cross|parking|pattern|closed)$/.test(words[i+1]);
+  };
 
   // Convert words to digit tokens
   let digitText = words

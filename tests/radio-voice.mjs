@@ -10,9 +10,10 @@ try {
  await p.addInitScript(()=>{
    localStorage.setItem("sqs.access","1");
    const tower=location.search.includes("radio-continue");
+   const spacing=location.search.includes("radio-spacing");
    const occupied=location.search.includes("radio-occupied");
-   localStorage.setItem("sqs.radio.v1",JSON.stringify({natural:false,tail:tower||occupied?"N575Y":"N831FW",runways:{field:occupied?11:30,tower:location.search.includes("rw12")?12:30},inputMode:"ptt",light:true}));
-   if(tower||occupied) speechSynthesis.speak=u=>{u.onstart?.();setTimeout(()=>u.onend?.(),10)};
+   localStorage.setItem("sqs.radio.v1",JSON.stringify({natural:false,tail:tower||occupied||spacing?"N575Y":"N831FW",runways:{field:spacing?34:occupied?11:30,tower:location.search.includes("rw12")?12:30},inputMode:"ptt",light:true}));
+   if(tower||occupied||spacing) speechSynthesis.speak=u=>{u.onstart?.();setTimeout(()=>u.onend?.(),10)};
    window.SpeechRecognitionPhrase=class{constructor(phrase){this.phrase=phrase}};
    window.SpeechRecognition=window.webkitSpeechRecognition=class {
      phrases=[];
@@ -66,6 +67,11 @@ try {
  await p.click("#fs-reset");
  await p.click("#confirm-reset");
  assert.deepEqual(await p.evaluate(()=>[window.__rd.state.stepIdx,window.__rd.state.attempts.length]),[0,0]);
+ await p.goto("http://127.0.0.1:8765/radio/?flight=radio-spacing");
+ await p.click("#fs-listen-next");
+ await say("squawkfield traffic Skyhawk 75 Yankee extending right down when Runway 34 to follow squawk field");
+ assert.match(await p.innerText(".fs-fb"),/Good call · 92%/);
+ assert.deepEqual(await p.evaluate(()=>window.__rd.state.attempts.at(-1).checks.map(c=>c.ok)),Array(6).fill(true));
  await p.goto("http://127.0.0.1:8765/radio/?flight=radio-occupied");
  await p.click("#fs-listen-next");
  await say("going around Skyhawk 575 Yankee");

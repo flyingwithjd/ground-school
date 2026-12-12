@@ -4,9 +4,9 @@ import * as THREE from "three";
 import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
-import { buildPlane } from "./c172-model.js?v=7372c953a7";
-import { viewControl, sideName } from "./viewctl.js?v=7372c953a7";
-import { reduced, clamp } from "../core/util.js?v=7372c953a7";
+import { buildPlane } from "./c172-model.js?v=c81dabce9f";
+import { viewControl, sideName } from "./viewctl.js?v=c81dabce9f";
+import { reduced, clamp } from "../core/util.js?v=c81dabce9f";
 const ACC = 0x3b82f6, INK = 0xf2f1ec, BG = 0x0a0a0b, D = Math.PI / 180;
 const s5 = (t) => { t = clamp(t, 0, 1); return t * t * t * (t * (t * 6 - 15) + 10); };
 export const VIEWS = {

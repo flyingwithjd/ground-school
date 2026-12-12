@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import {buildCallsign} from "../radio/js/callsign.js";
-import {createSpeechRecognizer,evaluateTransmission,interpretTransmission} from "../radio/js/evaluator.js";
+import {buildCallsign,speakRunway} from "../radio/js/callsign.js";
+import {normalizeAviationText,createSpeechRecognizer,evaluateTransmission,interpretTransmission} from "../radio/js/evaluator.js";
 import {speechHints,matchRadioPhrases} from "../radio/js/radio-lexicon.js";
 import {createAirport,randomWeather} from "../radio/data/airports.js";
 import {situations} from "../radio/data/situations.js";
@@ -133,3 +133,30 @@ for(const bad of ["one to write left","one to left","one to","one to not right",
   assert.ok(!voiceCall(bad,"12R").passed,bad);
 }
 console.log("Runway speech across 36 numbers, three sides and conflicting or missing values passed.");
+
+const spacing=situations.find(m=>m.id==="radio-spacing");
+for(let n=1;n<=36;n++){
+  const airport=createAirport("KSQF",{field:n}), weather=randomWeather("KSQF",airport);
+  const spec=runwayPlan("KSQF",{field:n}).scenario(spacing.build(callsign,weather)).steps.at(-1).evalSpec;
+  const call=num=>`squawkfield traffic Skyhawk 75 Yankee extending right down when Runway ${num} to follow squawk field`;
+  const score=text=>evaluateTransmission(text,spec,{voice:true,airport,weather,callsign});
+  for(const num of [n,speakRunway(n),String(n).split("").map(d=>spoken[d]).join(" ")]){
+    const result=score(call(num));
+    assert.ok(result.passed && result.checklist.every(c=>c.ok),call(num));
+    assert.equal(score(call(num).replace("75 Yankee","575 Yankee")).score,100,call(num));
+  }
+  for(const wrong of [n%36+1,n+"2",...(n===32?[3,30]:[])]){
+    assert.ok(!score(call(wrong)).passed,call(wrong)+" for runway "+n);
+  }
+}
+for(const [input,expected] of [
+  ["runway 34 to make room","runway 34 to make room"],
+  ["base three four for spacing","base 34 for spacing"],
+  ["runway thirty for to follow","runway 34 to follow"],
+  ["runway three for to follow","runway 34 to follow"],
+  ["runway 34 two follow","runway 342 follow"],
+  ["heading three four to","heading 342"],
+]){
+  assert.equal(normalizeAviationText(input).digitText,expected);
+}
+console.log("Spacing calls preserve runway numbers and reject wrong runways across all 36 headings.");
